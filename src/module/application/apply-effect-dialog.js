@@ -1,0 +1,227 @@
+import { appliedEffectData, proposedTiming, recipientChoices, validateSnapshot } from '../utils/applied-effects.js';
+import { EFFECT_TARGETS, formatContribution } from '../utils/effect-contributions.js';
+
+/**
+ * The review dialog of Apply effect: a thin caller of `utils/applied-effects.js`. It shows what a card's cast snapshot
+ * gives a recipient, offers the user's targeted tokens and Self, and on confirmation creates the applied effects on
+ * the chosen recipient. It reads only the snapshot, never the cast item, and never rolls or spends anything.
+ */
+export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplicationMixin(
+  foundry.applications.api.ApplicationV2,
+) {
+  static DEFAULT_OPTIONS = {
+    // Keep the parchment palette until the dialogs support both colour schemes.
+    classes: ['oq', 'oq-dialog', 'apply-effect', 'themed', 'theme-light'],
+    tag: 'form',
+    position: { width: 480 },
+    window: { title: 'OQ.Apply.Title' },
+    form: { handler: ApplyEffectDialog.#onConfirm, closeOnSubmit: true },
+  };
+
+  static PARTS = {
+    form: { template: 'systems/oq/templates/applications/apply-effect-dialog.hbs' },
+    footer: { template: 'templates/generic/form-footer.hbs' },
+  };
+
+  /**
+   * Opens the dialog of a card, or brings an open one to the front.
+   * @param {ChatMessage} message
+   */
+  static async open(message) {
+    const existing = foundry.applications.instances.get(ApplyEffectDialog.dialogId(message));
+    if (existing?.rendered) {
+      existing.bringToFront();
+      return existing;
+    }
+    return new ApplyEffectDialog({ message }).render({ force: true });
+  }
+
+  static dialogId(message) {
+    return `ApplyEffectDialog-${message.id}`;
+  }
+
+  /**
+   * @param {object} options
+   * @param {ChatMessage} options.message the card applied from
+   */
+  constructor({ message, ...options }) {
+    super({ ...options, id: ApplyEffectDialog.dialogId(message) });
+    this.message = message;
+    this.snapshot = message.getFlag(CONFIG.OQ.SYSTEM_ID, CONFIG.OQ.ChatConfig.MessageFlags.castSnapshot);
+    /** The recipients offered at the last render, by key. */
+    this.choices = [];
+  }
+
+  get title() {
+    return game.i18n.format('OQ.Apply.Title', { source: this.snapshot?.sourceName ?? '' });
+  }
+
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    const snapshot = this.snapshot;
+    const { choices, selected } = recipientChoices({
+      targets: targetedCandidates(),
+      self: speakerCandidate(snapshot.speaker),
+      isGM: game.user.isGM,
+    });
+    this.choices = choices;
+    const now = clockNow();
+    const entries = await Promise.all(snapshot.templates.map((entry) => entryContext(entry, now)));
+    return Object.assign(context, {
+      rootId: this.id,
+      sourceName: snapshot.sourceName,
+      casterName: this.message.alias,
+      magnitude: snapshot.magnitude,
+      entries,
+      recipients: choices.map((choice) => ({ ...choice, checked: choice.key === selected })),
+      buttons: [
+        {
+          type: 'submit',
+          icon: 'fa-solid fa-wand-magic-sparkles',
+          label: 'OQ.Apply.Confirm',
+          disabled: !selected,
+        },
+      ],
+    });
+  }
+
+  /** Picking a recipient the user may apply to enables Confirm; recipients they may not apply to can't be picked. */
+  _onChangeForm(formConfig, event) {
+    super._onChangeForm(formConfig, event);
+    if (event.target.name === 'recipient') {
+      this.element.querySelector('button[type=submit]').disabled = !this.#selectedChoice(event.target.value);
+    }
+  }
+
+  #selectedChoice(key) {
+    return this.choices.find((choice) => choice.key === key && choice.permitted);
+  }
+
+  /**
+   * Creates the applied effects on the chosen recipient, once its permission is checked again.
+   * @this {ApplyEffectDialog}
+   */
+  static async #onConfirm(event, form, formData) {
+    const choice = this.#selectedChoice(formData.object.recipient);
+    const actor = choice && recipientActor(choice);
+    if (!actor || !(game.user.isGM || actor.isOwner)) {
+      ui.notifications.warn('OQ.Apply.NotPermitted', { localize: true });
+      return;
+    }
+    const snapshot = this.snapshot;
+    if (!validateSnapshot(snapshot).valid) return;
+    const now = clockNow();
+    const applicationId = foundry.utils.randomID();
+    const sourceName = game.i18n.format('OQ.Apply.SourceName', {
+      source: snapshot.sourceName,
+      caster: this.message.alias,
+    });
+    const data = snapshot.templates.map((entry) =>
+      appliedEffectData(snapshot, entry, {
+        sourceName,
+        messageId: this.message.id,
+        applicationId,
+        start: proposedTiming(entry.duration, now).start,
+      }),
+    );
+    await actor.createEmbeddedDocuments('ActiveEffect', data);
+    ui.notifications.info(
+      game.i18n.format('OQ.Apply.Applied', {
+        effects: data.map(({ name }) => name).join(', '),
+        recipient: choice.name,
+      }),
+    );
+  }
+}
+
+/**
+ * The world time and the viewed combat's round, if it has started.
+ * @returns {{worldTime: number, combat: {id: string, round: number}|null}}
+ */
+function clockNow() {
+  const combat = game.combat?.started ? { id: game.combat.id, round: game.combat.round } : null;
+  return { worldTime: game.time.worldTime, combat };
+}
+
+/** The user's targeted tokens that have an actor, as recipient candidates. */
+function targetedCandidates() {
+  return [...game.user.targets]
+    .map((token) => token.document)
+    .filter((token) => token.actor)
+    .map((token) => ({
+      tokenUuid: token.uuid,
+      actorUuid: token.actor.uuid,
+      linked: token.actorLink,
+      name: token.name,
+      owned: token.actor.isOwner,
+    }));
+}
+
+/**
+ * The cast's speaker as it is now: its token when the card recorded one that still exists, otherwise its actor.
+ * @param {{actorUuid: string, tokenUuid: string|null}} speaker
+ * @returns {object|null}
+ */
+function speakerCandidate({ actorUuid, tokenUuid }) {
+  const token = tokenUuid ? foundry.utils.fromUuidSync(tokenUuid) : null;
+  if (token?.actor) {
+    return {
+      tokenUuid: token.uuid,
+      actorUuid: token.actor.uuid,
+      linked: token.actorLink,
+      name: token.name,
+      owned: token.actor.isOwner,
+    };
+  }
+  const actor = foundry.utils.fromUuidSync(actorUuid);
+  return actor
+    ? { tokenUuid: null, actorUuid: actor.uuid, linked: true, name: actor.name, owned: actor.isOwner }
+    : null;
+}
+
+/**
+ * The actor a recipient choice stands for: an unlinked token's own synthetic actor, otherwise the world actor.
+ * @param {{key: string, tokenUuid: string|null, actorUuid: string}} choice
+ * @returns {Actor|null}
+ */
+function recipientActor({ key, tokenUuid, actorUuid }) {
+  if (tokenUuid && key === tokenUuid) return foundry.utils.fromUuidSync(tokenUuid)?.actor ?? null;
+  return foundry.utils.fromUuidSync(actorUuid);
+}
+
+/** One snapshot entry as the dialog shows it. */
+async function entryContext(entry, now) {
+  const timing = proposedTiming(entry.duration, now);
+  return {
+    name: entry.name,
+    img: entry.img,
+    changes: entry.changes.map((change) => ({
+      target: game.i18n.localize(EFFECT_TARGETS[change.target]?.label ?? change.target),
+      amount: formatContribution(change),
+      minimum: change.minimum,
+      hasMinimum: change.minimum !== undefined,
+    })),
+    rulesText: await foundry.applications.ux.TextEditor.implementation.enrichHTML(entry.rulesText ?? ''),
+    duration: durationLabel(entry.duration),
+    start: game.time.calendar.format(timing.start.worldTime),
+    deadline: deadlineLabel(timing),
+    outsideCombat: timing.outsideCombat ?? false,
+  };
+}
+
+function durationLabel({ clock, unit, amount }) {
+  if (clock === 'rounds') return game.i18n.format('OQ.Apply.DurationRounds', { amount });
+  if (clock === 'worldTime') {
+    return game.i18n.format('OQ.Apply.DurationTime', {
+      amount,
+      unit: game.i18n.localize(`OQ.Effects.TimeUnits.${unit}`),
+    });
+  }
+  return game.i18n.localize('OQ.Effects.Clocks.none');
+}
+
+function deadlineLabel({ deadline }) {
+  if (!deadline) return game.i18n.localize('OQ.Apply.NoDeadline');
+  if (deadline.round !== undefined) return game.i18n.format('OQ.Apply.DeadlineRound', { round: deadline.round });
+  return game.time.calendar.format(deadline.worldTime);
+}

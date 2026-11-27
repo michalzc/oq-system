@@ -12,4 +12,29 @@ _id: g6dVEuxsN0egrt3O
 img: systems/oq/assets/icons/themed/magic-swirl.svg
 type: spell
 _key: '!items!g6dVEuxsN0egrt3O'
-effects: []
+effects:
+  - _id: JQMDBtdJBZBhSZFV
+    _key: '!items.effects!g6dVEuxsN0egrt3O.JQMDBtdJBZBhSZFV'
+    name: Protection
+    img: systems/oq/assets/icons/themed/magic-swirl.svg
+    type: base
+    disabled: false
+    transfer: false
+    description: |-
+      <p>For every point of the magnitude of this spell, the armour of the target
+      gains one additional armour point.</p>
+    system:
+      role: applyToRecipient
+      sourceName: ''
+      changes:
+        - key: ''
+          target: ap
+          type: add
+          value: 1
+          perMagnitude: true
+          phase: initial
+      templateDuration:
+        clock: worldTime
+        unit: minutes
+        base: 10
+        perMagnitude: 0

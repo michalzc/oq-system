@@ -60,6 +60,30 @@ OQ:
     Cast: Cast
     ShortDescription:
       title: Edit short description of
+  Apply:
+    Applied: '{effects} applied to {recipient}.'
+    ApplyEffect: Apply effect
+    CastBy: 'Cast by {caster} at magnitude {magnitude}.'
+    Confirm: Apply
+    Deadline: Ends
+    DeadlineRound: 'At the start of round {round}'
+    DurationRounds: '{amount} rounds'
+    DurationTime: '{amount} {unit}'
+    InvalidSnapshot: >-
+      This card's record of the cast is incomplete, so it can't be applied. Apply the effect by hand: see "Applying an
+      effect by hand" on the Magic page of the System Documentation.
+    NeedsOwner: Needs its owner or a GM
+    NoDeadline: When someone ends it
+    NoRecipients: No recipients. Target a token, or check that the caster still exists.
+    NotPermitted: Only a GM or the recipient's owner can apply an effect to it.
+    OutsideCombat: Outside combat, a duration in rounds won't end by itself. End the effect when it runs out.
+    Recipient: Recipient
+    RecipientHint: Your targeted tokens and the caster. Only a GM or a recipient's owner can apply to it.
+    Self: Self
+    SourceName: '{source}, cast by {caster}'
+    Start: Starts
+    Targeted: Targeted
+    Title: 'Apply effect: {source}'
   Effects:
     AddChange: Add change
     AddEffect: Add effect

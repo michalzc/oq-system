@@ -49,6 +49,29 @@ export class OQEffectDataModel extends foundry.data.ActiveEffectTypeDataModel {
         },
         { required: false, nullable: true },
       ),
+      // Where an applied effect came from and when it started, recorded once at application. Absent on other effects.
+      applied: new fields.SchemaField(
+        {
+          templateKey: new fields.StringField({ required: true, blank: false }),
+          sourceName: new fields.StringField({ required: true, blank: true }),
+          sourceUuid: new fields.StringField({ required: false, blank: true }),
+          sourceType: new fields.StringField({ required: false, blank: true }),
+          messageId: new fields.StringField({ required: true, blank: false }),
+          applicationId: new fields.StringField({ required: true, blank: false }),
+          magnitude: new fields.NumberField({ required: false, nullable: true }),
+          duration: new fields.SchemaField({
+            clock: new fields.StringField({ required: true, blank: false, initial: 'none', choices: DURATION_CLOCKS }),
+            unit: new fields.StringField({ required: false, blank: false, choices: TIME_UNITS }),
+            amount: new fields.NumberField({ required: false, nullable: true }),
+          }),
+          start: new fields.SchemaField({
+            worldTime: new fields.NumberField({ required: true, nullable: false, initial: 0 }),
+            combatId: new fields.StringField({ required: false, blank: false }),
+            round: new fields.NumberField({ required: false, nullable: true }),
+          }),
+        },
+        { required: false, nullable: true },
+      ),
     };
   }
 }

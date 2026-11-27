@@ -12,8 +12,11 @@ import { ACTOR_TARGETS, effectListEntry } from './effect-contributions.js';
 /** The clocks a template's duration may run on. Rounds are combat rounds; world time is counted in `TIME_UNITS`. */
 export const DURATION_CLOCKS = Object.freeze(['none', 'rounds', 'worldTime']);
 
+/** The units of a world-time duration, with their length in seconds. */
+const UNIT_SECONDS = Object.freeze({ seconds: 1, minutes: 60, hours: 3600, days: 86400 });
+
 /** The units of a world-time duration. */
-export const TIME_UNITS = Object.freeze(['seconds', 'minutes', 'hours', 'days']);
+export const TIME_UNITS = Object.freeze(Object.keys(UNIT_SECONDS));
 
 /**
  * A template's duration at a cast magnitude: its base amount plus the increase per magnitude.
@@ -59,5 +62,178 @@ export function resolveTemplate(template, magnitude, item) {
       perMagnitude ? { ...change, value: change.value * magnitude } : change,
     ),
     duration: resolveDuration(template.system?.templateDuration, magnitude),
+  };
+}
+
+/** The format version of cast snapshots this module writes and reads. */
+export const SNAPSHOT_VERSION = 1;
+
+/** The test outcomes that record a cast snapshot. */
+const SUCCESSFUL_OUTCOMES = Object.freeze(['success', 'criticalSuccess']);
+
+/**
+ * The structured record of a successful cast that its chat card keeps, so applying it never reads the source again.
+ * @param {object} cast
+ * @param {{name: string, uuid: string, type: string}} cast.source the cast item
+ * @param {string} [cast.spellType] the spell type, for spells
+ * @param {{actorUuid: string, tokenUuid?: string|null}} cast.speaker who cast it, for Self
+ * @param {number} cast.magnitude
+ * @param {string} cast.outcome a `RollConfig.rollResults` value
+ * @param {Array<{template: object, item: {uuid: string, compendiumSource?: string|null}}>} cast.templates the item's
+ *   templates, with the item bearing them for their keys
+ * @returns {object|undefined} undefined unless the test succeeded and the item has templates
+ */
+export function castSnapshot({ source, spellType, speaker, magnitude, outcome, templates }) {
+  if (!SUCCESSFUL_OUTCOMES.includes(outcome) || !templates.length) return undefined;
+  return {
+    version: SNAPSHOT_VERSION,
+    sourceName: source.name,
+    sourceUuid: source.uuid,
+    sourceType: source.type,
+    ...(spellType ? { spellType } : {}),
+    speaker: { actorUuid: speaker.actorUuid, tokenUuid: speaker.tokenUuid ?? null },
+    magnitude,
+    outcome,
+    templates: templates.map(({ template, item }) => resolveTemplate(template, magnitude, item)),
+  };
+}
+
+const isObject = (value) => typeof value === 'object' && value !== null;
+const isText = (value) => typeof value === 'string' && value.length > 0;
+
+function isValidTemplateEntry(entry) {
+  return (
+    isObject(entry) &&
+    isText(entry.key) &&
+    isText(entry.name) &&
+    Array.isArray(entry.changes) &&
+    entry.changes.every((change) => isObject(change) && isText(change.target) && Number.isFinite(change.value)) &&
+    isObject(entry.duration) &&
+    DURATION_CLOCKS.includes(entry.duration.clock)
+  );
+}
+
+/**
+ * Whether a card's stored snapshot can be applied. A card with an invalid one offers Apply effect disabled, pointing at
+ * the manual recipe; it never falls back to the current source.
+ * @param {*} snapshot
+ * @returns {{valid: true}|{valid: false, reason: 'version'|'fields'}}
+ */
+export function validateSnapshot(snapshot) {
+  if (!isObject(snapshot)) return { valid: false, reason: 'fields' };
+  if (snapshot.version !== SNAPSHOT_VERSION) return { valid: false, reason: 'version' };
+  const valid =
+    isText(snapshot.sourceName) &&
+    isObject(snapshot.speaker) &&
+    isText(snapshot.speaker.actorUuid) &&
+    Number.isFinite(snapshot.magnitude) &&
+    SUCCESSFUL_OUTCOMES.includes(snapshot.outcome) &&
+    Array.isArray(snapshot.templates) &&
+    snapshot.templates.length > 0 &&
+    snapshot.templates.every(isValidTemplateEntry);
+  return valid ? { valid: true } : { valid: false, reason: 'fields' };
+}
+
+/**
+ * The key of a recipient: a linked token or a bare actor is its actor, an unlinked token its own synthetic actor.
+ * @param {{tokenUuid?: string|null, actorUuid: string, linked?: boolean}} candidate
+ * @returns {string}
+ */
+export function recipientKey({ tokenUuid, actorUuid, linked }) {
+  return tokenUuid && !linked ? tokenUuid : actorUuid;
+}
+
+/**
+ * The recipients the review dialog offers: the user's targeted tokens, then Self (the cast's speaker). Only a GM or
+ * the recipient's owner may apply to it; owning the caster or authoring the card grants nothing. The first permitted
+ * targeted recipient is selected.
+ * @param {object} options
+ * @param {Array<{tokenUuid: string, actorUuid: string, linked: boolean, name: string, owned: boolean}>} options.targets
+ *   the targeted tokens, `owned` when the user owns the token's actor
+ * @param {{tokenUuid?: string|null, actorUuid: string, linked?: boolean, name: string, owned: boolean}|null} options.self
+ *   the speaker as it is now, or null when it is gone
+ * @param {boolean} options.isGM
+ * @returns {{choices: Array<{key: string, name: string, tokenUuid: string|null, actorUuid: string, self: boolean,
+ *   targeted: boolean, permitted: boolean}>, selected: string|undefined}}
+ */
+export function recipientChoices({ targets, self, isGM }) {
+  const choices = new Map();
+  const add = (candidate, role) => {
+    const key = recipientKey(candidate);
+    const choice = choices.get(key) ?? {
+      key,
+      name: candidate.name,
+      tokenUuid: candidate.tokenUuid ?? null,
+      actorUuid: candidate.actorUuid,
+      self: false,
+      targeted: false,
+      permitted: isGM || candidate.owned,
+    };
+    choice[role] = true;
+    choices.set(key, choice);
+  };
+  for (const target of targets) add(target, 'targeted');
+  if (self) add(self, 'self');
+  const list = [...choices.values()];
+  return { choices: list, selected: list.find(({ targeted, permitted }) => targeted && permitted)?.key };
+}
+
+/**
+ * When an application starting now would start and end. A world-time duration ends that many seconds later. A round
+ * duration starts in the current combat round and ends at the start of the round after its last; outside combat it
+ * has no deadline and won't expire by itself. The declaration-phase rule and the GM's elapsed correction come with the
+ * clocks (Clk1).
+ * @param {{clock: string, unit?: string, amount?: number}} duration a recorded duration
+ * @param {{worldTime: number, combat: {id: string, round: number}|null}} now
+ * @returns {{start: {worldTime: number, combatId?: string, round?: number},
+ *   deadline: {worldTime: number}|{combatId: string, round: number}|null, outsideCombat?: true}}
+ */
+export function proposedTiming(duration, { worldTime, combat }) {
+  if (duration.clock === 'worldTime') {
+    return { start: { worldTime }, deadline: { worldTime: worldTime + duration.amount * UNIT_SECONDS[duration.unit] } };
+  }
+  if (duration.clock === 'rounds') {
+    if (!combat) return { start: { worldTime }, deadline: null, outsideCombat: true };
+    return {
+      start: { worldTime, combatId: combat.id, round: combat.round },
+      deadline: { combatId: combat.id, round: combat.round + duration.amount },
+    };
+  }
+  return { start: { worldTime }, deadline: null };
+}
+
+/**
+ * The creation data of the effect one snapshot entry gives its recipient: the recorded changes, rules text and icon,
+ * and where it came from. It is an ordinary actor effect, without a role, whose lifecycle is its own.
+ * @param {object} snapshot a valid cast snapshot
+ * @param {object} entry one of its `templates`
+ * @param {object} application
+ * @param {string} application.sourceName what the effect's Source shows, such as the spell and its caster
+ * @param {string} application.messageId the card applied from
+ * @param {string} application.applicationId the confirmation
+ * @param {object} application.start from `proposedTiming`
+ * @returns {object}
+ */
+export function appliedEffectData(snapshot, entry, { sourceName, messageId, applicationId, start }) {
+  return {
+    name: entry.name,
+    img: entry.img,
+    description: entry.rulesText ?? '',
+    disabled: false,
+    system: {
+      sourceName,
+      changes: entry.changes.map((change) => ({ key: '', ...change, phase: 'initial' })),
+      applied: {
+        templateKey: entry.key,
+        sourceName: snapshot.sourceName,
+        sourceUuid: snapshot.sourceUuid,
+        sourceType: snapshot.sourceType,
+        messageId,
+        applicationId,
+        magnitude: snapshot.magnitude,
+        duration: entry.duration,
+        start,
+      },
+    },
   };
 }

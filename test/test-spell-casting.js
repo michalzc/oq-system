@@ -66,6 +66,8 @@ function spell(parent = actor(), system = {}) {
     parent,
     name: 'Heal',
     uuid: `${parent.uuid}.Item.${id}`,
+    // No effect templates: casts record no snapshot.
+    effects: [],
     system: {
       type: 'personal',
       skillReference: 'magic',
@@ -273,6 +275,59 @@ describe('Spell casting', function () {
     );
     assert.equal(caster.system.attributes.mp.value, 0);
     assert.equal(dialogs.length, 0);
+  });
+
+  describe('cast snapshots', function () {
+    function protection(caster, { disabled = false } = {}) {
+      const item = spell(caster);
+      const template = {
+        _id: 'protectionTmpl01',
+        name: 'Protection',
+        img: 'protection.svg',
+        description: '',
+        disabled,
+        system: {
+          role: 'applyToRecipient',
+          changes: [{ key: '', target: 'ap', type: 'add', value: 1, perMagnitude: true, phase: 'initial' }],
+          templateDuration: { clock: 'worldTime', unit: 'minutes', base: 10, perMagnitude: 0 },
+        },
+      };
+      return Object.assign(item, {
+        name: 'Protection',
+        type: 'spell',
+        _stats: { compendiumSource: 'Compendium.oq.spells.Item.protection000001' },
+        effects: [{ ...template, toObject: () => structuredClone(template) }],
+      });
+    }
+
+    beforeEach(function () {
+      CONFIG.OQ.ChatConfig.MessageFlags = { scope: 'oq', key: 'messageType', castSnapshot: 'castSnapshot' };
+    });
+
+    it('records Protection 3 on the card of a successful cast, without touching MP again', async function () {
+      const caster = actor();
+      await protection(caster).rollItemTest(true);
+
+      const snapshot = messages[0].flags.oq.castSnapshot;
+      assert.equal(snapshot.magnitude, 3);
+      assert.deepEqual(snapshot.templates[0].changes, [{ target: 'ap', type: 'add', value: 3 }]);
+      assert.equal(
+        snapshot.templates[0].key,
+        'Compendium.oq.spells.Item.protection000001.ActiveEffect.protectionTmpl01',
+      );
+      assert.equal(caster.system.attributes.mp.value, 7);
+    });
+
+    it('records nothing for a failed cast or a disabled template', async function () {
+      rollSteps.push({ total: 90 });
+      await protection(actor()).rollItemTest(true);
+      await protection(actor(), { disabled: true }).rollItemTest(true);
+
+      assert.deepEqual(
+        messages.map((message) => message.flags.oq.castSnapshot),
+        [undefined, undefined],
+      );
+    });
   });
 
   it('rejects zero MP and unaffordable non-variable shift-click casts', async function () {

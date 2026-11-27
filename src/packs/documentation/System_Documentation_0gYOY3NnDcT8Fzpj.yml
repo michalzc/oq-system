@@ -520,8 +520,45 @@ pages:
             <li><strong>Lasts</strong>: the base amount, with the unit of world time (seconds, minutes, hours or days).</li>
             <li><strong>Increase per magnitude</strong>: added to the base amount once per point of the cast magnitude.</li>
         </ul>
-        <p>For example, the SRD's Protection: an effect named <em>Protection</em> with one change, armour points, add 1, per
-            magnitude ticked; the spell's rules text; and a duration of 10 minutes of world time.</p>
+        <p>For example, the SRD's Protection ships with this template: an effect named <em>Protection</em> with one change,
+            armour points, add 1, per magnitude ticked; the spell's rules text; and a duration of 10 minutes of world time.</p>
+        <p>A disabled template is left out of new casts.</p>
+
+        <h2>Applying an effect</h2>
+        <p>When a spell with enabled templates is cast with a test that succeeds (a success or a critical success), its chat
+            card records the cast: the spell and its caster, the magnitude, and each template as it resolves at that magnitude,
+            with its changes, rules text, icon and duration. The card then shows <strong>Apply effect</strong>. Failed and
+            fumbled casts, and spells without templates, show no button.</p>
+        <p>The card keeps what was cast. Changing the spell afterwards, giving it away or deleting it changes neither the card
+            nor what it applies. Applying never rolls again and never spends magic points.</p>
+        <p>Clicking <strong>Apply effect</strong> opens a review dialogue. It lists the recipients you can choose: the tokens
+            you have targeted and <em>Self</em>, the caster. A targeted token you may apply to is selected. Below, each effect
+            shows its changes (Protection at magnitude 3: armour points +3), its rules text, its duration, when it starts (now)
+            and when it ends. <strong>Apply</strong> gives the chosen recipient its own copy of each effect, named after the
+            template, with <em>Protection, cast by</em> the caster as its source; cancelling the dialogue changes nothing. The
+            applied effect is an ordinary effect in the recipient's Effects list: disable or delete it there. It keeps no link
+            to the spell, so it stays when the spell changes or is gone.</p>
+        <p>Permissions:</p>
+        <ul>
+            <li>Anyone who can read the card's content sees Apply effect. A whispered card shows it only to its recipients,
+                and a blind card only to GMs.</li>
+            <li>Only a GM or the recipient's owner can apply an effect to it. Owning the caster or having made the card is not
+                enough: other recipients are listed as <em>Needs its owner or a GM</em> and can't be chosen. Ask the
+                recipient's player, or the GM, to click Apply effect on the same card.</li>
+            <li>An unlinked token gets the effect on its own actor, not on the actor it was made from.</li>
+        </ul>
+        <p>Durations are recorded but don't run out yet: end an effect by deleting it when its time is up. A duration in
+            rounds applied outside combat has no end round.</p>
+        <h3>Applying an effect by hand</h3>
+        <p>Cards from earlier versions have no Apply effect. A card whose record of the cast is incomplete shows the button
+            disabled. In both cases, build the effect on the recipient yourself:</p>
+        <ol>
+            <li>Open the recipient's sheet and click <strong>Add effect</strong> in its Effects list.</li>
+            <li>Name the effect after the spell and set the source to the spell and its caster, for example <em>Protection,
+                cast by Aria</em>.</li>
+            <li>Add the changes at the magnitude shown on the card: Protection cast at magnitude 3 is armour points, add 3.</li>
+            <li>Copy the spell's rules text, and delete the effect when the spell ends.</li>
+        </ol>
 
         <h2>Casting</h2>
         <p>Click a spell's name on the actor sheet to cast it. Shift-click casts at the highest magnitude without asking.</p>
