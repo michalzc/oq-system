@@ -62,6 +62,7 @@ OQ:
       title: Edit short description of
   Apply:
     Applied: '{effects} applied to {recipient}.'
+    AlreadyApplied: '{recipient} already has this application.'
     ApplyEffect: Apply effect
     CastBy: 'Cast by {caster} at magnitude {magnitude}.'
     Confirm: Apply
@@ -69,10 +70,15 @@ OQ:
     DeadlineRound: 'At the start of round {round}'
     DurationRounds: '{amount} rounds'
     DurationTime: '{amount} {unit}'
+    Earlier: 'Applied from this card before:'
+    Failed: 'The effect could not be applied to {recipient}. Try again.'
+    Kept: '{recipient} keeps its earlier application; nothing was applied.'
     InvalidSnapshot: >-
       This card's record of the cast is incomplete, so it can't be applied. Apply the effect by hand: see "Applying an
       effect by hand" on the Magic page of the System Documentation.
     NeedsOwner: Needs its owner or a GM
+    NewApplication: New application
+    NewApplicationHint: Unticked, the recipient keeps what it has and nothing is applied.
     NoDeadline: When someone ends it
     NoRecipients: No recipients. Target a token, or check that the caster still exists.
     NotPermitted: Only a GM or the recipient's owner can apply an effect to it.
@@ -82,6 +88,11 @@ OQ:
     Self: Self
     SourceName: '{source}, cast by {caster}'
     Start: Starts
+    States:
+      active: active
+      disabled: disabled
+      ended: ended
+      expired: expired
     Targeted: Targeted
     Title: 'Apply effect: {source}'
   Effects:

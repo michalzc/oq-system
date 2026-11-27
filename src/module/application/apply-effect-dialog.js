@@ -1,10 +1,23 @@
-import { appliedEffectData, proposedTiming, recipientChoices, validateSnapshot } from '../utils/applied-effects.js';
+import {
+  appliedEffectData,
+  appliedEffectId,
+  applicationPlan,
+  proposedTiming,
+  recipientChoices,
+  validateSnapshot,
+  withReceipts,
+  writeOutcome,
+} from '../utils/applied-effects.js';
 import { EFFECT_TARGETS, formatContribution } from '../utils/effect-contributions.js';
 
 /**
  * The review dialog of Apply effect: a thin caller of `utils/applied-effects.js`. It shows what a card's cast snapshot
  * gives a recipient, offers the user's targeted tokens and Self, and on confirmation creates the applied effects on
  * the chosen recipient. It reads only the snapshot, never the cast item, and never rolls or spends anything.
+ *
+ * One open dialog is one confirmation, with one application id: a double submission, or a retry of a recipient it
+ * already wrote, derives the same effect ids and so cannot create a second effect. A recipient with an earlier
+ * application from the card is kept as it is unless its "new application" is ticked.
  */
 export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplicationMixin(
   foundry.applications.api.ApplicationV2,
@@ -50,7 +63,12 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
     this.snapshot = message.getFlag(CONFIG.OQ.SYSTEM_ID, CONFIG.OQ.ChatConfig.MessageFlags.castSnapshot);
     /** The recipients offered at the last render, by key. */
     this.choices = [];
+    /** This confirmation. */
+    this.applicationId = foundry.utils.randomID();
   }
+
+  /** Whether a confirmation is being written; further submissions are ignored meanwhile. */
+  #writing = false;
 
   get title() {
     return game.i18n.format('OQ.Apply.Title', { source: this.snapshot?.sourceName ?? '' });
@@ -73,7 +91,12 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
       casterName: this.message.alias,
       magnitude: snapshot.magnitude,
       entries,
-      recipients: choices.map((choice) => ({ ...choice, checked: choice.key === selected })),
+      recipients: choices.map((choice, index) => ({
+        ...choice,
+        index,
+        checked: choice.key === selected,
+        ...this.#repeatContext(choice),
+      })),
       buttons: [
         {
           type: 'submit',
@@ -93,15 +116,45 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
     }
   }
 
+  /**
+   * The earlier applications from this card to a recipient the user may apply to, with the state of their effects.
+   * @param {object} choice
+   * @returns {{earlier: object[], requiresNewApplication: boolean}}
+   */
+  #repeatContext(choice) {
+    const actor = choice.permitted ? recipientActor(choice) : null;
+    if (!actor) return { earlier: [], requiresNewApplication: false };
+    const { earlier, requiresNewApplication } = this.#plan(actor, false);
+    return {
+      earlier: earlier.map((receipt) => ({
+        confirmed: game.time.calendar.format(receipt.confirmedTime),
+        state: `OQ.Apply.States.${receipt.state}`,
+      })),
+      requiresNewApplication,
+    };
+  }
+
+  #plan(actor, newApplication) {
+    return applicationPlan({
+      receipts: actor.system.applicationReceipts ?? [],
+      effects: actor.effects.contents,
+      messageId: this.message.id,
+      applicationId: this.applicationId,
+      newApplication,
+    });
+  }
+
   #selectedChoice(key) {
     return this.choices.find((choice) => choice.key === key && choice.permitted);
   }
 
   /**
-   * Creates the applied effects on the chosen recipient, once its permission is checked again.
+   * Writes the confirmation to the chosen recipient, once its permission is checked again: the applied effects with ids
+   * derived from this confirmation, then their receipts. Nothing is written to the card.
    * @this {ApplyEffectDialog}
    */
   static async #onConfirm(event, form, formData) {
+    if (this.#writing) return;
     const choice = this.#selectedChoice(formData.object.recipient);
     const actor = choice && recipientActor(choice);
     if (!actor || !(game.user.isGM || actor.isOwner)) {
@@ -110,24 +163,64 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
     }
     const snapshot = this.snapshot;
     if (!validateSnapshot(snapshot).valid) return;
+    const notify = (key, level = 'info') => ui.notifications[level](game.i18n.format(key, { recipient: choice.name }));
+
+    const plan = this.#plan(actor, Boolean(formData.object[`newApplication.${this.choices.indexOf(choice)}`]));
+    if (plan.action === 'keep') return notify('OQ.Apply.Kept');
+    if (plan.action === 'alreadyApplied') return notify('OQ.Apply.AlreadyApplied');
+
+    this.#writing = true;
+    form.querySelector('button[type=submit]')?.setAttribute('disabled', '');
+    try {
+      await this.#write(actor, choice);
+    } finally {
+      this.#writing = false;
+    }
+  }
+
+  /** Creates the effects and their receipts, and reports the outcome. */
+  async #write(actor, choice) {
+    const snapshot = this.snapshot;
     const now = clockNow();
-    const applicationId = foundry.utils.randomID();
     const sourceName = game.i18n.format('OQ.Apply.SourceName', {
       source: snapshot.sourceName,
       caster: this.message.alias,
     });
-    const data = snapshot.templates.map((entry) =>
-      appliedEffectData(snapshot, entry, {
+    const effects = snapshot.templates.map((entry, index) => ({
+      _id: appliedEffectId(this.applicationId, choice.key, index),
+      ...appliedEffectData(snapshot, entry, {
         sourceName,
         messageId: this.message.id,
-        applicationId,
+        applicationId: this.applicationId,
         start: proposedTiming(entry.duration, now).start,
       }),
-    );
-    await actor.createEmbeddedDocuments('ActiveEffect', data);
+    }));
+    try {
+      await actor.createEmbeddedDocuments('ActiveEffect', effects, { keepId: true });
+    } catch (error) {
+      // Another submission of this confirmation may have written them already; the outcome below tells.
+      console.warn('OQ | Apply effect', error);
+    }
+    const plannedEffectIds = effects.map(({ _id }) => _id);
+    const outcome = writeOutcome({ plannedEffectIds, effectIdsNow: actor.effects.map(({ id }) => id) });
+    if (outcome === 'failed') {
+      ui.notifications.error(game.i18n.format('OQ.Apply.Failed', { recipient: choice.name }));
+      return;
+    }
+    const receipts = effects.map(({ _id, system }) => ({
+      applicationId: this.applicationId,
+      messageId: this.message.id,
+      templateKey: system.applied.templateKey,
+      sourceName: snapshot.sourceName,
+      effectId: _id,
+      confirmedTime: now.worldTime,
+    }));
+    const stored = actor.system.applicationReceipts ?? [];
+    const updated = withReceipts(stored, receipts);
+    if (updated.length !== stored.length) await actor.update({ 'system.applicationReceipts': updated });
     ui.notifications.info(
       game.i18n.format('OQ.Apply.Applied', {
-        effects: data.map(({ name }) => name).join(', '),
+        effects: effects.map(({ name }) => name).join(', '),
         recipient: choice.name,
       }),
     );

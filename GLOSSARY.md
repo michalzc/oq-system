@@ -51,6 +51,11 @@ An ability may supply passive effects as well as effect templates used explicitl
 **Applied effect**:
 A particular instance of an ongoing benefit or restriction on a recipient, with its own duration and ending.
 
+**Application receipt**:
+A short record on a recipient of one effect applied to it from a chat card: the card, the confirmation, the effect
+and, once it ended, when. It lets the card show earlier applications without anyone editing the caster's message, and
+never recreates an effect.
+
 **Condition**:
 A named state affecting a creature's actions or circumstances. Its precise consequences and ending can depend on
 what caused it.

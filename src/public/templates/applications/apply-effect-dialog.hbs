@@ -18,6 +18,21 @@
             <span class="hint">{{ localize 'OQ.Apply.NeedsOwner' }}</span>
           {{/unless}}
         </label>
+        {{#if recipient.earlier.length}}
+          <div class="earlier-applications">
+            <p>{{ localize 'OQ.Apply.Earlier' }}</p>
+            <ul>
+              {{#each recipient.earlier as |receipt|}}
+                <li>{{receipt.confirmed}}: {{ localize receipt.state }}</li>
+              {{/each}}
+            </ul>
+            <label class="new-application">
+              <input type="checkbox" name="newApplication.{{recipient.index}}">
+              {{ localize 'OQ.Apply.NewApplication' }}
+            </label>
+            <p class="hint">{{ localize 'OQ.Apply.NewApplicationHint' }}</p>
+          </div>
+        {{/if}}
       {{else}}
         <p class="hint">{{ localize 'OQ.Apply.NoRecipients' }}</p>
       {{/each}}

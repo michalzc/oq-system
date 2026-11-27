@@ -18,18 +18,68 @@ world actors and on unlinked token actors.
 
 **Blocked by:** 02 (Apply effect from a successful spell card)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A confirmed application writes the applied effect, then the receipt, on the recipient (world actor or unlinked
+- [x] A confirmed application writes the applied effect, then the receipt, on the recipient (world actor or unlinked
       token actor); nothing is written to the caster's message.
-- [ ] The dialog shows earlier receipts for this card with the current state of their effect; applying again needs a
+- [x] The dialog shows earlier receipts for this card with the current state of their effect; applying again needs a
       per-recipient "new application" tick, and unticked the recipient is kept as is.
-- [ ] Applied effect ids derive from application id and recipient; double submission yields one effect and one receipt.
-- [ ] Deleting an applied effect marks its receipt ended with the end time.
-- [ ] Duplicating, exporting and importing an actor keeps its receipts, which refer only to the copy's own effects.
-- [ ] Applied-effects module tests: repeat detection from receipts, the new-application requirement, deterministic
+- [x] Applied effect ids derive from application id and recipient; double submission yields one effect and one receipt.
+- [x] Deleting an applied effect marks its receipt ended with the end time.
+- [x] Duplicating, exporting and importing an actor keeps its receipts, which refer only to the copy's own effects.
+- [x] Applied-effects module tests: repeat detection from receipts, the new-application requirement, deterministic
       effect ids and outcomes for an already-written recipient.
-- [ ] The Magic documentation page explains receipts and repeat applications.
-- [ ] Manual: the spec's App1 rows "Click again; keep", "Double-click confirm on a new application" and "Delete the
+- [x] The Magic documentation page explains receipts and repeat applications.
+- [x] Manual: the spec's App1 rows "Click again; keep", "Double-click confirm on a new application" and "Delete the
       applied effect; reopen the card as ally owner" pass, with reloads, on linked and unlinked tokens.
-- [ ] `yarn test`, `yarn lint` and `yarn build` pass.
+- [x] `yarn test`, `yarn lint` and `yarn build` pass.
+
+## Comments
+
+### 2026-11-27: v14 check, caller-supplied ids
+
+`keepId` is honoured by the server (`common/abstract/document.mjs:481` only strips `_id` client-side for
+`fromSource`-style construction). An embedded create on a token actor is rerouted to the token's ActorDelta with the
+same operation (`client/data/client-backend.mjs` `#adjustActorDeltaRequest`), so the id is kept there too. Confirmed in
+the world: two parallel `createEmbeddedDocuments('ActiveEffect', [{_id}], {keepId: true})` on a world actor and on an
+unlinked token actor each created one effect with the given id; the second was rejected ("The _id [...] already exists
+within the parent collection: Actor/ActorDelta").
+
+### 2026-11-27: implementation notes
+
+- One open dialog is one confirmation: `applicationId` is drawn when the dialog opens. Effect ids come from
+  `appliedEffectId(applicationId, recipientKey, templateIndex)` (FNV-1a based, 16 letters/digits). The confirm handler
+  also ignores submissions while one is writing and disables the button.
+- Write order: effects (`keepId: true`), then receipts. A failed create is followed by `writeOutcome`, which reports
+  applied when every planned id exists (an earlier submission wrote them), and failed otherwise.
+- Receipts: `system.applicationReceipts` on characters and NPCs (`applicationId`, `messageId`, `templateKey`,
+  `sourceName`, `effectId`, `confirmedTime` in world time, `endedTime`). `withReceipts` adds each once.
+- `OQActiveEffect#_onDelete` marks the receipt ended on the deleting user's client (`endReceipts`), skipped when the
+  whole actor is gone.
+- `applicationPlan` decides per recipient: `apply`, `keep` (earlier receipts from this card, "new application"
+  unticked) or `alreadyApplied` (this confirmation's receipt exists). States: active, disabled, expired (core
+  `duration.expired`, for Clk1), ended (receipt ended or effect gone).
+
+### 2026-11-27: manual QA
+
+Foundry 14.370, world `oq-dev`; GM client and player Edek (owns "QA App1 Ally", not the GM's card:
+`canUserModify(update)` false). Card: Protection 3 from "QA App1 PC".
+
+- Apply to ally: AP 2 → 5, effect id derived (`w1K3iPMZ4re74zYr`), one receipt.
+- Click again; keep: dialog lists "Applied from this card before: ... active" with an unticked New application;
+  Apply → "QA App1 Ally keeps its earlier application; nothing was applied.", AP 5, one effect, one receipt.
+- Double-click confirm on a new application (two clicks plus a `requestSubmit`): AP 8, one new effect, one new
+  receipt.
+- Delete the applied effect; reopen the card as ally owner: Edek deleted it from the ally's Effects list; its receipt
+  got `endedTime`; reopening listed it "ended" and the other "active"; Apply unticked wrote nothing. After deleting the
+  other too, both "ended"; ticking New application applied again (AP 5, a third receipt, open).
+- Reload: AP 5, receipts ended, ended, open.
+- Unlinked NPC token: apply, then click again shows the earlier application "active"; unticked keeps it. Receipt and
+  effect on the token actor; base actor has none.
+- Duplicate the ally (`Actor.create(ally.toObject())`): same effect ids, receipts refer to the copy's own effect;
+  deleting the copy's effect ended only the copy's receipt. Export/import (`toCompendium` → `importFromJSON`) kept
+  the effects and receipts.
+- No console errors on either client.
+
+Not checked: two different users confirming at once from their own dialogs (two confirmations by design, each
+needing the tick once the other's receipt exists).

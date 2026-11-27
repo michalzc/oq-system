@@ -237,3 +237,104 @@ export function appliedEffectData(snapshot, entry, { sourceName, messageId, appl
     },
   };
 }
+
+const ID_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+
+/** A 32-bit FNV-1a hash of the text, started from the seed. */
+function fnv1a(text, seed) {
+  let hash = (0x811c9dc5 ^ seed) >>> 0;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash;
+}
+
+/**
+ * The document id of the effect one confirmation gives one recipient for one template. Derived, not random, so a
+ * double submission or a retry of an already-written recipient cannot create a second effect: the second write of the
+ * same id is refused.
+ * @param {string} applicationId the confirmation
+ * @param {string} recipientKey from `recipientKey`
+ * @param {number} templateIndex the entry's index in the snapshot's `templates`
+ * @returns {string} 16 letters and digits, a valid document id
+ */
+export function appliedEffectId(applicationId, recipientKey, templateIndex) {
+  const text = `${applicationId}|${recipientKey}|${templateIndex}`;
+  let id = '';
+  for (let i = 0; i < 16; i++) id += ID_ALPHABET[fnv1a(text, Math.imul(i + 1, 0x9e3779b9)) % ID_ALPHABET.length];
+  return id;
+}
+
+/**
+ * The state of the effect an application receipt refers to, among the recipient's current effects.
+ * @returns {'active'|'disabled'|'expired'|'ended'}
+ */
+function receiptState(receipt, effects) {
+  if (receipt.endedTime !== undefined && receipt.endedTime !== null) return 'ended';
+  const effect = effects.find((candidate) => (candidate.id ?? candidate._id) === receipt.effectId);
+  if (!effect) return 'ended';
+  if (effect.duration?.expired) return 'expired';
+  return effect.disabled ? 'disabled' : 'active';
+}
+
+/**
+ * What a confirmation does to one recipient, from the application receipts the recipient keeps. A recipient with an
+ * earlier application from this card is kept as it is unless its "new application" is ticked; one this confirmation
+ * already wrote (a double submission, a retry) is reported as applied and written again by nothing.
+ * @param {object} options
+ * @param {object[]} options.receipts the recipient's application receipts
+ * @param {object[]} options.effects the recipient's effects: `id` or `_id`, `disabled`, `duration.expired`
+ * @param {string} options.messageId the card applied from
+ * @param {string} options.applicationId this confirmation
+ * @param {boolean} options.newApplication whether the recipient's "new application" is ticked
+ * @returns {{earlier: Array<object>, requiresNewApplication: boolean, action: 'apply'|'keep'|'alreadyApplied'}}
+ *   `earlier`: this card's receipts, each with the `state` of its effect
+ */
+export function applicationPlan({ receipts, effects, messageId, applicationId, newApplication }) {
+  const earlier = receipts
+    .filter((receipt) => receipt.messageId === messageId)
+    .map((receipt) => ({ ...receipt, state: receiptState(receipt, effects) }));
+  const requiresNewApplication = earlier.some((receipt) => receipt.applicationId !== applicationId);
+  let action = 'apply';
+  if (earlier.some((receipt) => receipt.applicationId === applicationId)) action = 'alreadyApplied';
+  else if (requiresNewApplication && !newApplication) action = 'keep';
+  return { earlier, requiresNewApplication, action };
+}
+
+/**
+ * The receipts with the new ones added, each application's effect once.
+ * @param {object[]} receipts
+ * @param {object[]} added
+ * @returns {object[]}
+ */
+export function withReceipts(receipts, added) {
+  const known = (candidate) =>
+    receipts.some(
+      (receipt) => receipt.applicationId === candidate.applicationId && receipt.effectId === candidate.effectId,
+    );
+  return [...receipts, ...added.filter((receipt) => !known(receipt))];
+}
+
+/**
+ * The receipts with the one of a deleted effect marked ended at the given time. An ended receipt keeps its time.
+ * @param {object[]} receipts
+ * @param {string} effectId
+ * @param {number} time world time
+ * @returns {object[]} the same array when no receipt changes
+ */
+export function endReceipts(receipts, effectId, time) {
+  const ending = (receipt) => receipt.effectId === effectId && (receipt.endedTime ?? null) === null;
+  if (!receipts.some(ending)) return receipts;
+  return receipts.map((receipt) => (ending(receipt) ? { ...receipt, endedTime: time } : receipt));
+}
+
+/**
+ * The outcome of writing one recipient: applied when every planned effect exists afterwards, whether this write made
+ * it or an earlier submission of the same confirmation did.
+ * @param {{plannedEffectIds: string[], effectIdsNow: string[]}} write
+ * @returns {'applied'|'failed'}
+ */
+export function writeOutcome({ plannedEffectIds, effectIdsNow }) {
+  return plannedEffectIds.every((id) => effectIdsNow.includes(id)) ? 'applied' : 'failed';
+}

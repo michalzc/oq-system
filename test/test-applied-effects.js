@@ -2,12 +2,17 @@ import assert from 'assert';
 import { activeEffectChanges, attributeContribution } from '../src/module/utils/effect-contributions.js';
 import {
   appliedEffectData,
+  appliedEffectId,
+  applicationPlan,
+  endReceipts,
   castSnapshot,
   proposedTiming,
   recipientChoices,
   resolveTemplate,
   templateKey,
   validateSnapshot,
+  withReceipts,
+  writeOutcome,
 } from '../src/module/utils/applied-effects.js';
 
 const SRD_PROTECTION = 'Compendium.oq.spells.Item.g6dVEuxsN0egrt3O';
@@ -351,6 +356,131 @@ describe('applied-effects', function () {
         duration: { clock: 'worldTime', unit: 'minutes', amount: 10 },
         start: { worldTime: 1000 },
       });
+    });
+  });
+
+  describe('appliedEffectId', function () {
+    const ally = 'Actor.ally000000000001';
+
+    it('derives the same document id from the same confirmation, recipient and template', function () {
+      const id = appliedEffectId('application00001', ally, 0);
+      assert.match(id, /^[a-zA-Z0-9]{16}$/);
+      assert.strictEqual(appliedEffectId('application00001', ally, 0), id);
+    });
+
+    it('derives another id for another confirmation, recipient or template', function () {
+      const id = appliedEffectId('application00001', ally, 0);
+      assert.notStrictEqual(appliedEffectId('application00002', ally, 0), id);
+      assert.notStrictEqual(appliedEffectId('application00001', 'Scene.s.Token.goblin0000000001', 0), id);
+      assert.notStrictEqual(appliedEffectId('application00001', ally, 1), id);
+    });
+  });
+
+  describe('applicationPlan', function () {
+    const receipt = (extra = {}) => ({
+      applicationId: 'application00001',
+      messageId: 'message000000001',
+      templateKey: `${SRD_PROTECTION}.ActiveEffect.tmplProtection01`,
+      sourceName: 'Protection',
+      effectId: 'effect0000000001',
+      confirmedTime: 1000,
+      ...extra,
+    });
+    const effect = (extra = {}) => ({ _id: 'effect0000000001', disabled: false, ...extra });
+    const plan = (options) =>
+      applicationPlan({
+        messageId: 'message000000001',
+        applicationId: 'application00002',
+        newApplication: false,
+        ...options,
+      });
+
+    it('applies to a recipient without earlier applications from this card', function () {
+      const other = receipt({ messageId: 'message000000002' });
+      assert.deepStrictEqual(plan({ receipts: [other], effects: [effect()] }), {
+        earlier: [],
+        requiresNewApplication: false,
+        action: 'apply',
+      });
+    });
+
+    it('shows the earlier application from this card with the state of its effect', function () {
+      const states = (effects, extra) =>
+        plan({ receipts: [receipt(extra)], effects }).earlier.map(({ state }) => state);
+      assert.deepStrictEqual(states([effect()]), ['active']);
+      assert.deepStrictEqual(states([effect({ disabled: true })]), ['disabled']);
+      assert.deepStrictEqual(states([effect({ duration: { expired: true } })]), ['expired']);
+      assert.deepStrictEqual(states([], { endedTime: 1300 }), ['ended']);
+      // Deleted where its receipt could not be marked: the effect is gone all the same.
+      assert.deepStrictEqual(states([]), ['ended']);
+    });
+
+    it('keeps the recipient as it is when it was applied before and new application is not ticked', function () {
+      const kept = plan({ receipts: [receipt()], effects: [effect()] });
+      assert.strictEqual(kept.requiresNewApplication, true);
+      assert.strictEqual(kept.action, 'keep');
+    });
+
+    it('needs the tick even when the earlier application ended', function () {
+      assert.strictEqual(plan({ receipts: [receipt({ endedTime: 1300 })], effects: [] }).action, 'keep');
+      const ticked = plan({ receipts: [receipt({ endedTime: 1300 })], effects: [], newApplication: true });
+      assert.strictEqual(ticked.action, 'apply');
+    });
+
+    it('reports a recipient this confirmation already wrote as applied, tick or not', function () {
+      const written = receipt({ applicationId: 'application00002' });
+      assert.strictEqual(plan({ receipts: [written], effects: [effect()] }).action, 'alreadyApplied');
+      assert.strictEqual(
+        plan({ receipts: [written], effects: [effect()], newApplication: true }).action,
+        'alreadyApplied',
+      );
+    });
+  });
+
+  describe('application receipts', function () {
+    const receipt = (effectId, extra = {}) => ({
+      applicationId: 'application00001',
+      messageId: 'message000000001',
+      templateKey: 'key',
+      sourceName: 'Protection',
+      effectId,
+      confirmedTime: 1000,
+      ...extra,
+    });
+
+    it('adds a receipt once, however often the same write is reported', function () {
+      const once = withReceipts([], [receipt('effect0000000001')]);
+      assert.deepStrictEqual(withReceipts(once, [receipt('effect0000000001')]), once);
+      assert.strictEqual(withReceipts(once, [receipt('effect0000000002')]).length, 2);
+    });
+
+    it("marks the receipt of a deleted effect ended, and leaves the others and an ended one's time alone", function () {
+      const receipts = [
+        receipt('effect0000000001'),
+        receipt('effect0000000002'),
+        receipt('effect0000000003', { endedTime: 1100 }),
+      ];
+      const ended = endReceipts(receipts, 'effect0000000001', 1300);
+      assert.deepStrictEqual(
+        ended.map(({ endedTime }) => endedTime),
+        [1300, undefined, 1100],
+      );
+      assert.strictEqual(endReceipts(ended, 'effect0000000003', 1400)[2].endedTime, 1100);
+    });
+
+    it('tells when there is no receipt to end', function () {
+      const receipts = [receipt('effect0000000001')];
+      assert.strictEqual(endReceipts(receipts, 'unrelated0000001', 1300), receipts);
+    });
+  });
+
+  describe('writeOutcome', function () {
+    it('reports applied when every planned effect exists, whether this write or an earlier one made it', function () {
+      assert.strictEqual(writeOutcome({ plannedEffectIds: ['a', 'b'], effectIdsNow: ['x', 'a', 'b'] }), 'applied');
+    });
+
+    it('reports failed when a planned effect is missing after the write', function () {
+      assert.strictEqual(writeOutcome({ plannedEffectIds: ['a', 'b'], effectIdsNow: ['a'] }), 'failed');
     });
   });
 });
