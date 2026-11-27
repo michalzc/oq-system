@@ -498,6 +498,31 @@ pages:
         <p>Tables referred to by spell descriptions, such as <em>Fear Effects</em> or <em>Illusions</em>, are in the
             @UUID[Compendium.oq.oq-system-documentation.JournalEntry.tQAx53vXPFGozPEk]{Spells Results} journal.</p>
 
+        <h2>Effect templates</h2>
+        <p>A spell can carry <strong>effect templates</strong>: the effects a successful cast places on its recipient. They
+            are listed in the spell's <strong>Effects</strong> section and edited in the effect editor, like an actor's own
+            effects (see the <em>Actors</em> page) and a weapon's (see <em>Item effects</em> on the <em>Items</em> page). Each
+            row shows the template's icon, name, role and state. <strong>Add effect</strong> creates a new template and opens
+            it in the editor.</p>
+        <p>A spell's effects have the role <strong>Apply to recipient</strong>. Such an effect is a template and stays
+            dormant: whether it is enabled or not, it changes neither the spell nor the actor who knows the spell. A character
+            with Protection in their spell list gains no armour points from it. Only an applied copy of the template, on the
+            recipient of a cast, takes effect.</p>
+        <p>A template offers the same changes as an actor effect: armour points, movement rate and the characteristics. Each
+            change has a <strong>Per magnitude</strong> box. Ticked, the value counts once per point of the magnitude the
+            spell is cast at: +1 armour point per magnitude gives +3 armour points at magnitude 3. Unticked, the value is the
+            same at every magnitude.</p>
+        <p>The template's <strong>Duration</strong> says how long an applied copy lasts. The template itself never runs
+            out.</p>
+        <ul>
+            <li><strong>Clock</strong>: <em>No duration</em> (the effect lasts until someone ends it), <em>Rounds</em> (combat
+                rounds) or <em>World time</em>.</li>
+            <li><strong>Lasts</strong>: the base amount, with the unit of world time (seconds, minutes, hours or days).</li>
+            <li><strong>Increase per magnitude</strong>: added to the base amount once per point of the cast magnitude.</li>
+        </ul>
+        <p>For example, the SRD's Protection: an effect named <em>Protection</em> with one change, armour points, add 1, per
+            magnitude ticked; the spell's rules text; and a duration of 10 minutes of world time.</p>
+
         <h2>Casting</h2>
         <p>Click a spell's name on the actor sheet to cast it. Shift-click casts at the highest magnitude without asking.</p>
         <h3>Spells using magic points</h3>

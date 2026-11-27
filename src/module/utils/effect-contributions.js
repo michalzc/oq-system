@@ -42,11 +42,27 @@ export const ACTOR_TARGETS = Object.freeze(['ap', 'mr', ...CHARACTERISTICS]);
 
 /**
  * The roles an item-borne effect may have, each with whether it transfers to the item's owner and the targets it may
- * name. "This item" changes only the weapon bearing it.
+ * name. "This item" changes only the weapon bearing it. "Apply to recipient" is a dormant template: it never counts
+ * anywhere, enabled or not, until a cast places a copy of it on a recipient.
  */
 export const EFFECT_ROLES = Object.freeze({
   thisItem: { label: 'OQ.Effects.Roles.thisItem', transfer: false, targets: Object.freeze(['weaponDamage']) },
+  applyToRecipient: {
+    label: 'OQ.Effects.Roles.applyToRecipient',
+    transfer: false,
+    targets: ACTOR_TARGETS,
+    dormant: true,
+  },
 });
+
+/**
+ * Whether an effect is a dormant template, which no calculation reads.
+ * @param {object} effect plain effect data or an effect document
+ * @returns {boolean}
+ */
+export function isTemplate(effect) {
+  return EFFECT_ROLES[effect.system?.role]?.dormant ?? false;
+}
 
 /**
  * The `transfer` an effect's role requires, which no other setting may change.
@@ -92,6 +108,7 @@ function isManagedChange(change, targets) {
 }
 
 function isActive(effect) {
+  if (isTemplate(effect)) return false;
   // Effect documents also report suppression through `active`; plain data has only `disabled`.
   return effect.active ?? !effect.disabled;
 }
@@ -126,7 +143,12 @@ export function effectListEntry(effect, targets = ACTOR_TARGETS) {
     enabled,
     changes: changes
       .filter(managed)
-      .map((change) => withMinimum(change, { target: change.target, type: change.type, value: change.value })),
+      .map((change) =>
+        withPerMagnitude(
+          change,
+          withMinimum(change, { target: change.target, type: change.type, value: change.value }),
+        ),
+      ),
     // Made by a macro or module (keeping core behaviour), or naming a target this version does not know.
     otherChanges: changes
       .filter((change) => !managed(change))
@@ -138,19 +160,23 @@ export function effectListEntry(effect, targets = ACTOR_TARGETS) {
  * The changes an effect editor saves: the stored changes it does not manage, exactly as stored, followed by the edited
  * OpenQuest changes.
  * @param {object[]} storedChanges the effect's stored changes
- * @param {Array<{target: string, type: string, value: number|string|null}>} edited the OpenQuest changes from the
- *   editor; a damage term is saved as typed, trimmed
+ * @param {Array<{target: string, type: string, value: number|string|null, minimum?: *, perMagnitude?: boolean}>}
+ *   edited the OpenQuest changes from the editor; a damage term is saved as typed, trimmed; `perMagnitude` is kept only
+ *   when set
  * @param {readonly string[]} [targets] the targets the effect may name, from `effectTargets`; actor targets by default
  * @returns {object[]}
  */
 export function effectChangesToSave(storedChanges, edited, targets = ACTOR_TARGETS) {
   return [
     ...storedChanges.filter((change) => !isManagedChange(change, targets)),
-    ...edited.map(({ target, type, value, minimum }) => ({
+    ...edited.map(({ target, type, value, minimum, perMagnitude }) => ({
       key: '',
-      ...withMinimum(
-        { target, minimum },
-        { target, type, value: EFFECT_TARGETS[target].formula ? String(value ?? '').trim() : Number(value) || 0 },
+      ...withPerMagnitude(
+        { perMagnitude },
+        withMinimum(
+          { target, minimum },
+          { target, type, value: EFFECT_TARGETS[target].formula ? String(value ?? '').trim() : Number(value) || 0 },
+        ),
       ),
       phase: 'initial',
     })),
@@ -202,6 +228,11 @@ function changeValue(change) {
 function withMinimum(change, fields) {
   const minimum = changeMinimum(change);
   return minimum === undefined ? fields : { ...fields, minimum };
+}
+
+/** The given fields of a change, plus its per-magnitude mark, if set (spell templates only). */
+function withPerMagnitude(change, fields) {
+  return change.perMagnitude ? { ...fields, perMagnitude: true } : fields;
 }
 
 /** The minimum a change sets, if its target allows one. */

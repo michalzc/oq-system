@@ -13,6 +13,40 @@
     {{formGroup fields.transfer value=source.transfer rootId=rootId}}
   {{/if}}
 
+  {{#if templateDuration}}
+    <fieldset class="template-duration">
+      <legend>{{localize 'OQ.Effects.Duration'}}</legend>
+      <p class="hint">{{localize 'OQ.Effects.DurationHint'}}</p>
+      <div class="form-group">
+        <label for="{{rootId}}-duration-clock">{{localize 'OQ.Effects.Clock'}}</label>
+        <div class="form-fields">
+          <select class="clock" id="{{rootId}}-duration-clock" name="system.templateDuration.clock">
+            {{selectOptions templateDuration.clockOptions selected=templateDuration.value.clock localize=true}}
+          </select>
+        </div>
+      </div>
+      {{!-- Fields that do not apply to the clock are hidden, but still saved, so the stored duration stays whole. --}}
+      <div class="form-group"{{#unless templateDuration.hasAmount}} hidden{{/unless}}>
+        <label for="{{rootId}}-duration-base">{{localize 'OQ.Effects.DurationBase'}}</label>
+        <div class="form-fields">
+          <input type="number" min="0" step="any" id="{{rootId}}-duration-base" name="system.templateDuration.base"
+                 value="{{templateDuration.value.base}}">
+          <select class="unit" name="system.templateDuration.unit" aria-label="{{localize 'OQ.Effects.TimeUnit'}}"
+                  {{#unless templateDuration.hasUnit}}hidden{{/unless}}>
+            {{selectOptions templateDuration.unitOptions selected=templateDuration.value.unit localize=true}}
+          </select>
+        </div>
+      </div>
+      <div class="form-group"{{#unless (and templateDuration.hasAmount templateDuration.perMagnitude)}} hidden{{/unless}}>
+        <label for="{{rootId}}-duration-per-magnitude">{{localize 'OQ.Effects.DurationPerMagnitude'}}</label>
+        <div class="form-fields">
+          <input type="number" min="0" step="any" id="{{rootId}}-duration-per-magnitude"
+                 name="system.templateDuration.perMagnitude" value="{{templateDuration.value.perMagnitude}}">
+        </div>
+      </div>
+    </fieldset>
+  {{/if}}
+
   {{#if offersChanges}}
     <fieldset class="oq-changes">
       <legend>{{localize 'OQ.Effects.Changes'}}</legend>
@@ -22,6 +56,9 @@
           <span class="type">{{localize 'OQ.Effects.Operation'}}</span>
           <span class="value">{{localize 'OQ.Effects.Value'}}</span>
           <span class="minimum" data-tooltip="{{localize 'OQ.Effects.MinimumHint'}}">{{localize 'OQ.Effects.Minimum'}}</span>
+          {{#if perMagnitude}}
+            <span class="per-magnitude" data-tooltip="{{localize 'OQ.Effects.PerMagnitudeHint'}}">{{localize 'OQ.Effects.PerMagnitude'}}</span>
+          {{/if}}
           <span class="controls"></span>
         </div>
         <ol>
@@ -46,6 +83,12 @@
                        aria-label="{{localize 'OQ.Effects.Minimum'}}" data-tooltip="{{localize 'OQ.Effects.MinimumHint'}}">
               {{else}}
                 <span class="minimum"></span>
+              {{/if}}
+              {{#if @root.perMagnitude}}
+                <span class="per-magnitude">
+                  <input type="checkbox" name="oqChanges.{{index}}.perMagnitude" {{checked change.perMagnitude}}
+                         aria-label="{{localize 'OQ.Effects.PerMagnitude'}}" data-tooltip="{{localize 'OQ.Effects.PerMagnitudeHint'}}">
+                </span>
               {{/if}}
               <span class="controls">
                 {{#if @root.editable}}

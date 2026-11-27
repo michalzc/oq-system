@@ -64,10 +64,21 @@ OQ:
     AddChange: Add change
     AddEffect: Add effect
     ChangedByEffects: Changed by effects
+    Clock: Clock
+    Clocks:
+      none: No duration
+      rounds: Rounds
+      worldTime: World time
     DamageTermHint: A dice or number term, such as 1D4, +2 or -1.
     Changes: Changes
     DeleteChange: Delete change
     DeleteEffect: Delete effect
+    Duration: Duration
+    DurationBase: Lasts
+    DurationHint: >-
+      How long an applied copy lasts. The template itself never runs out; the duration starts when the effect is
+      applied to a recipient.
+    DurationPerMagnitude: Increase per magnitude
     Disable: Disable
     EditEffect: Edit effect
     EditorLabel: OpenQuest effect editor
@@ -88,13 +99,19 @@ OQ:
       add: Add
       multiply: Multiply by
       override: Set to
+    PerMagnitude: Per magnitude
+    PerMagnitudeHint: The value counts once per point of the cast magnitude, so +1 at magnitude 3 applies +3.
     OtherChanges: Other stored changes not managed by OpenQuest
     OtherChangesHint: Made by a macro or module. They are kept as stored and their behaviour is not guaranteed.
     Role: Role
     Roles:
       none: No role
+      applyToRecipient: Apply to recipient
       thisItem: This item
     RoleHint:
+      applyToRecipient: >-
+        A template, dormant on this spell: neither the spell nor its owner is affected. A successful cast records it,
+        and applying the cast gives the recipient its own copy.
       thisItem: Changes only this item, wherever it goes. Its owner is unaffected.
     RulesText: Rules text
     ShowRulesText: Show or hide the rules text
@@ -108,6 +125,12 @@ OQ:
       ap: Armour points
       mr: Movement rate
       weaponDamage: Weapon damage
+    TimeUnit: Unit
+    TimeUnits:
+      days: Days
+      hours: Hours
+      minutes: Minutes
+      seconds: Seconds
     Value: Value
     WithoutEffects: Without effects
   Errors:

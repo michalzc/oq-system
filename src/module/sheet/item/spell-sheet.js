@@ -2,6 +2,8 @@ import { OQBaseItemSheet } from './base-item-sheet.js';
 import _ from 'lodash-es';
 
 export class OQSpellSheet extends OQBaseItemSheet {
+  static EFFECT_ROLE_KEYS = ['applyToRecipient'];
+
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const itemConfig = CONFIG.OQ.ItemConfig;
