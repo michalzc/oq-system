@@ -83,3 +83,21 @@ Foundry 14.370, world `oq-dev`; GM client and player Edek (owns "QA App1 Ally", 
 
 Not checked: two different users confirming at once from their own dialogs (two confirmations by design, each
 needing the tick once the other's receipt exists).
+
+### 2026-11-27: review fixes
+
+From `/code-review master` (standards and spec reviewers):
+
+- Receipts are stored by applied effect id (`TypedObjectField`, keys validated as document ids) instead of an array,
+  so a write adds only its own keys and ending a receipt writes one `endedTime` path: concurrent applications or
+  deletions on one recipient can no longer drop each other's receipts. Pure helpers: `applicationReceipts`,
+  `receiptsToAdd`, `endedReceiptTime` (replacing `withReceipts`/`endReceipts`). The field was never released, so no
+  migration; the dev world's array data cleaned to `{}` on load.
+- "Two simultaneous submissions" means two submissions of one confirmation (spec, Application workflow: "a double
+  submission or a retry of an already-written recipient"). Two users confirming from their own dialogs are two
+  confirmations; the second sees the first's receipt only if it opens later. Revalidation before write is App2's.
+- The Magic page no longer lists "expired" among receipt states: applied effects can't expire before Clk1, which
+  makes the existing `expired` state reachable.
+
+Re-checked in the world after the change: apply (keyed receipt), double-click on a new application (one effect, one
+receipt), delete (only that receipt ended), reopen (ended + active), no console errors.

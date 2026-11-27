@@ -108,9 +108,16 @@ function isValidTemplateEntry(entry) {
     isText(entry.name) &&
     Array.isArray(entry.changes) &&
     entry.changes.every((change) => isObject(change) && isText(change.target) && Number.isFinite(change.value)) &&
-    isObject(entry.duration) &&
-    DURATION_CLOCKS.includes(entry.duration.clock)
+    isValidDuration(entry.duration)
   );
+}
+
+/** A recorded duration with what its clock needs: an amount for rounds, an amount and a unit for world time. */
+function isValidDuration(duration) {
+  if (!isObject(duration) || !DURATION_CLOCKS.includes(duration.clock)) return false;
+  if (duration.clock === 'none') return true;
+  if (!Number.isFinite(duration.amount)) return false;
+  return duration.clock === 'rounds' || TIME_UNITS.includes(duration.unit);
 }
 
 /**
@@ -271,7 +278,7 @@ export function appliedEffectId(applicationId, recipientKey, templateIndex) {
  * @returns {'active'|'disabled'|'expired'|'ended'}
  */
 function receiptState(receipt, effects) {
-  if (receipt.endedTime !== undefined && receipt.endedTime !== null) return 'ended';
+  if ((receipt.endedTime ?? null) !== null) return 'ended';
   const effect = effects.find((candidate) => (candidate.id ?? candidate._id) === receipt.effectId);
   if (!effect) return 'ended';
   if (effect.duration?.expired) return 'expired';
@@ -283,16 +290,17 @@ function receiptState(receipt, effects) {
  * earlier application from this card is kept as it is unless its "new application" is ticked; one this confirmation
  * already wrote (a double submission, a retry) is reported as applied and written again by nothing.
  * @param {object} options
- * @param {object[]} options.receipts the recipient's application receipts
+ * @param {Object<string, object>} options.receipts the recipient's application receipts, by effect id
  * @param {object[]} options.effects the recipient's effects: `id` or `_id`, `disabled`, `duration.expired`
  * @param {string} options.messageId the card applied from
  * @param {string} options.applicationId this confirmation
  * @param {boolean} options.newApplication whether the recipient's "new application" is ticked
  * @returns {{earlier: Array<object>, requiresNewApplication: boolean, action: 'apply'|'keep'|'alreadyApplied'}}
- *   `earlier`: this card's receipts, each with the `state` of its effect
+ *   `earlier`: this card's receipts, each with its `effectId` and the `state` of its effect
  */
 export function applicationPlan({ receipts, effects, messageId, applicationId, newApplication }) {
-  const earlier = receipts
+  const earlier = Object.entries(receipts)
+    .map(([effectId, receipt]) => ({ ...receipt, effectId }))
     .filter((receipt) => receipt.messageId === messageId)
     .map((receipt) => ({ ...receipt, state: receiptState(receipt, effects) }));
   const requiresNewApplication = earlier.some((receipt) => receipt.applicationId !== applicationId);
@@ -303,30 +311,44 @@ export function applicationPlan({ receipts, effects, messageId, applicationId, n
 }
 
 /**
- * The receipts with the new ones added, each application's effect once.
- * @param {object[]} receipts
- * @param {object[]} added
- * @returns {object[]}
+ * The application receipts of one write: one per applied effect, stored by the effect's id.
+ * @param {object} write
+ * @param {string} write.applicationId
+ * @param {string} write.messageId
+ * @param {string} write.sourceName the snapshot's source name
+ * @param {number} write.confirmedTime world time
+ * @param {Array<{_id: string, system: {applied: {templateKey: string}}}>} write.effects the written effects
+ * @returns {Object<string, object>} by effect id
  */
-export function withReceipts(receipts, added) {
-  const known = (candidate) =>
-    receipts.some(
-      (receipt) => receipt.applicationId === candidate.applicationId && receipt.effectId === candidate.effectId,
-    );
-  return [...receipts, ...added.filter((receipt) => !known(receipt))];
+export function applicationReceipts({ applicationId, messageId, sourceName, confirmedTime, effects }) {
+  return Object.fromEntries(
+    effects.map(({ _id, system }) => [
+      _id,
+      { applicationId, messageId, templateKey: system.applied.templateKey, sourceName, confirmedTime },
+    ]),
+  );
 }
 
 /**
- * The receipts with the one of a deleted effect marked ended at the given time. An ended receipt keeps its time.
- * @param {object[]} receipts
+ * The receipts not stored yet, so a write reported twice adds each once.
+ * @param {Object<string, object>} receipts the stored receipts, by effect id
+ * @param {Object<string, object>} added
+ * @returns {Object<string, object>}
+ */
+export function receiptsToAdd(receipts, added) {
+  return Object.fromEntries(Object.entries(added).filter(([effectId]) => !(effectId in receipts)));
+}
+
+/**
+ * The end time to record on the receipt of a deleted effect: undefined when it has no receipt or one already ended.
+ * @param {Object<string, object>} receipts by effect id
  * @param {string} effectId
  * @param {number} time world time
- * @returns {object[]} the same array when no receipt changes
+ * @returns {number|undefined}
  */
-export function endReceipts(receipts, effectId, time) {
-  const ending = (receipt) => receipt.effectId === effectId && (receipt.endedTime ?? null) === null;
-  if (!receipts.some(ending)) return receipts;
-  return receipts.map((receipt) => (ending(receipt) ? { ...receipt, endedTime: time } : receipt));
+export function endedReceiptTime(receipts, effectId, time) {
+  const receipt = receipts[effectId];
+  return receipt && (receipt.endedTime ?? null) === null ? time : undefined;
 }
 
 /**

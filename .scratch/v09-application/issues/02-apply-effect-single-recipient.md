@@ -94,3 +94,14 @@ linked token), "QA App1 NPC" (NPC, unlinked token).
 
 Not checked in a running world: the SRD Protection template from the pack (needs `yarn build:packs` with the world
 closed; `yarn check:packs` compiles it). Whispered (not blind) cards rely on the same `isContentVisible`.
+
+### 2026-11-27: review fixes
+
+- Self: the snapshot records the caster's own actor UUID (a token actor's names its token) instead of the base
+  actor's, so a caster whose unlinked token is gone offers no Self rather than falling back to the base actor.
+  Checked in the world with a card whose unlinked speaker token was deleted: no recipients.
+- `validateSnapshot` also requires a finite amount for rounds and world time, and a known unit for world time.
+  Confirm notifies when the snapshot is invalid instead of returning silently.
+- The dialog builds token candidates in one place (`tokenCandidate`).
+- Kept as designed: disabled templates are left out of new casts (documented on the Magic page), and an open dialog
+  for a card is brought to the front rather than replaced, keeping its one confirmation id.

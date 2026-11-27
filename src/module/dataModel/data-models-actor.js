@@ -68,24 +68,24 @@ function temporaryPoolsModel() {
 }
 
 /**
- * Application receipts: a short record of each effect applied to the actor from a chat card, so the card can show the
- * earlier application even after the effect ended, without anyone editing the caster's message. Receipts never
- * recreate effects. See `utils/applied-effects.js`.
- * @returns {ArrayField}
+ * Application receipts: a short record of each effect applied to the actor from a chat card, stored by the applied
+ * effect's id, so the card can show the earlier application even after the effect ended, without anyone editing the
+ * caster's message. Keyed storage lets each write touch only its own receipts. Receipts never recreate effects. See
+ * `utils/applied-effects.js`.
+ * @returns {TypedObjectField}
  */
 function applicationReceiptsModel() {
-  return new fields.ArrayField(
+  return new fields.TypedObjectField(
     new fields.SchemaField({
       applicationId: new fields.StringField({ required: true, blank: false }),
       messageId: new fields.StringField({ required: true, blank: false }),
       templateKey: new fields.StringField({ required: true, blank: false }),
       sourceName: new fields.StringField({ required: true, blank: true }),
-      effectId: new fields.StringField({ required: true, blank: false }),
       // World time.
       confirmedTime: new fields.NumberField({ required: true, nullable: false, initial: 0 }),
       endedTime: new fields.NumberField({ required: false, nullable: true }),
     }),
-    { required: true, initial: () => [] },
+    { required: true, initial: () => ({}), validateKey: (key) => foundry.data.validators.isValidId(key) },
   );
 }
 

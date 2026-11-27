@@ -2,10 +2,11 @@ import {
   appliedEffectData,
   appliedEffectId,
   applicationPlan,
+  applicationReceipts,
   proposedTiming,
   recipientChoices,
+  receiptsToAdd,
   validateSnapshot,
-  withReceipts,
   writeOutcome,
 } from '../utils/applied-effects.js';
 import { EFFECT_TARGETS, formatContribution } from '../utils/effect-contributions.js';
@@ -61,7 +62,7 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
     super({ ...options, id: ApplyEffectDialog.dialogId(message) });
     this.message = message;
     this.snapshot = message.getFlag(CONFIG.OQ.SYSTEM_ID, CONFIG.OQ.ChatConfig.MessageFlags.castSnapshot);
-    /** The recipients offered at the last render, by key. */
+    /** The recipients offered at the last render, from `recipientChoices`. */
     this.choices = [];
     /** This confirmation. */
     this.applicationId = foundry.utils.randomID();
@@ -136,7 +137,7 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
 
   #plan(actor, newApplication) {
     return applicationPlan({
-      receipts: actor.system.applicationReceipts ?? [],
+      receipts: actor.system.applicationReceipts ?? {},
       effects: actor.effects.contents,
       messageId: this.message.id,
       applicationId: this.applicationId,
@@ -162,7 +163,10 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
       return;
     }
     const snapshot = this.snapshot;
-    if (!validateSnapshot(snapshot).valid) return;
+    if (!validateSnapshot(snapshot).valid) {
+      ui.notifications.error('OQ.Apply.InvalidSnapshot', { localize: true });
+      return;
+    }
     const notify = (key, level = 'info') => ui.notifications[level](game.i18n.format(key, { recipient: choice.name }));
 
     const plan = this.#plan(actor, Boolean(formData.object[`newApplication.${this.choices.indexOf(choice)}`]));
@@ -207,17 +211,16 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
       ui.notifications.error(game.i18n.format('OQ.Apply.Failed', { recipient: choice.name }));
       return;
     }
-    const receipts = effects.map(({ _id, system }) => ({
+    const written = applicationReceipts({
       applicationId: this.applicationId,
       messageId: this.message.id,
-      templateKey: system.applied.templateKey,
       sourceName: snapshot.sourceName,
-      effectId: _id,
       confirmedTime: now.worldTime,
-    }));
-    const stored = actor.system.applicationReceipts ?? [];
-    const updated = withReceipts(stored, receipts);
-    if (updated.length !== stored.length) await actor.update({ 'system.applicationReceipts': updated });
+      effects,
+    });
+    // Only the new keys: receipts written meanwhile by others stay as they are.
+    const added = receiptsToAdd(actor.system.applicationReceipts ?? {}, written);
+    if (Object.keys(added).length) await actor.update({ system: { applicationReceipts: added } });
     ui.notifications.info(
       game.i18n.format('OQ.Apply.Applied', {
         effects: effects.map(({ name }) => name).join(', '),
@@ -236,36 +239,37 @@ function clockNow() {
   return { worldTime: game.time.worldTime, combat };
 }
 
+/**
+ * A token with an actor as a recipient candidate for `recipientChoices`.
+ * @param {TokenDocument} token
+ */
+function tokenCandidate(token) {
+  return {
+    tokenUuid: token.uuid,
+    actorUuid: token.actor.uuid,
+    linked: token.actorLink,
+    name: token.name,
+    owned: token.actor.isOwner,
+  };
+}
+
 /** The user's targeted tokens that have an actor, as recipient candidates. */
 function targetedCandidates() {
   return [...game.user.targets]
     .map((token) => token.document)
     .filter((token) => token.actor)
-    .map((token) => ({
-      tokenUuid: token.uuid,
-      actorUuid: token.actor.uuid,
-      linked: token.actorLink,
-      name: token.name,
-      owned: token.actor.isOwner,
-    }));
+    .map(tokenCandidate);
 }
 
 /**
- * The cast's speaker as it is now: its token when the card recorded one that still exists, otherwise its actor.
+ * The cast's speaker as it is now: its token when the card recorded one that still exists, otherwise its actor. A
+ * token actor's UUID names its token, so a caster whose unlinked token is gone offers no Self.
  * @param {{actorUuid: string, tokenUuid: string|null}} speaker
  * @returns {object|null}
  */
 function speakerCandidate({ actorUuid, tokenUuid }) {
   const token = tokenUuid ? foundry.utils.fromUuidSync(tokenUuid) : null;
-  if (token?.actor) {
-    return {
-      tokenUuid: token.uuid,
-      actorUuid: token.actor.uuid,
-      linked: token.actorLink,
-      name: token.name,
-      owned: token.actor.isOwner,
-    };
-  }
+  if (token?.actor) return tokenCandidate(token);
   const actor = foundry.utils.fromUuidSync(actorUuid);
   return actor
     ? { tokenUuid: null, actorUuid: actor.uuid, linked: true, name: actor.name, owned: actor.isOwner }
@@ -273,7 +277,8 @@ function speakerCandidate({ actorUuid, tokenUuid }) {
 }
 
 /**
- * The actor a recipient choice stands for: an unlinked token's own synthetic actor, otherwise the world actor.
+ * The actor a recipient choice stands for: an unlinked token's own synthetic actor (`recipientKey` keyed the choice by
+ * its token), otherwise the world actor.
  * @param {{key: string, tokenUuid: string|null, actorUuid: string}} choice
  * @returns {Actor|null}
  */

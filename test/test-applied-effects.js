@@ -4,14 +4,15 @@ import {
   appliedEffectData,
   appliedEffectId,
   applicationPlan,
-  endReceipts,
+  applicationReceipts,
+  endedReceiptTime,
   castSnapshot,
   proposedTiming,
   recipientChoices,
   resolveTemplate,
   templateKey,
   validateSnapshot,
-  withReceipts,
+  receiptsToAdd,
   writeOutcome,
 } from '../src/module/utils/applied-effects.js';
 
@@ -178,6 +179,21 @@ describe('applied-effects', function () {
         return validateSnapshot(snapshot);
       };
       for (const field of ['key', 'name', 'changes', 'duration']) assert.strictEqual(broken(field).valid, false, field);
+    });
+
+    it('refuses a duration whose clock lacks its amount or unit', function () {
+      const withDuration = (duration) => {
+        const snapshot = valid();
+        snapshot.templates[0].duration = duration;
+        return validateSnapshot(snapshot).valid;
+      };
+      assert.strictEqual(withDuration({ clock: 'worldTime', amount: 10 }), false);
+      assert.strictEqual(withDuration({ clock: 'worldTime', unit: 'fortnights', amount: 10 }), false);
+      assert.strictEqual(withDuration({ clock: 'worldTime', unit: 'minutes' }), false);
+      assert.strictEqual(withDuration({ clock: 'rounds' }), false);
+      assert.strictEqual(withDuration({ clock: 'rounds', amount: 2 }), true);
+      assert.strictEqual(withDuration({ clock: 'worldTime', unit: 'minutes', amount: 10 }), true);
+      assert.strictEqual(withDuration({ clock: 'none' }), true);
     });
 
     it('refuses something that is not a snapshot at all', function () {
@@ -387,11 +403,13 @@ describe('applied-effects', function () {
       ...extra,
     });
     const effect = (extra = {}) => ({ _id: 'effect0000000001', disabled: false, ...extra });
-    const plan = (options) =>
+    // Receipts are stored by the id of their effect.
+    const plan = ({ receipts, ...options }) =>
       applicationPlan({
         messageId: 'message000000001',
         applicationId: 'application00002',
         newApplication: false,
+        receipts: Object.fromEntries(receipts.map(({ effectId, ...stored }) => [effectId, stored])),
         ...options,
       });
 
@@ -438,39 +456,45 @@ describe('applied-effects', function () {
   });
 
   describe('application receipts', function () {
-    const receipt = (effectId, extra = {}) => ({
+    const stored = (extra = {}) => ({
       applicationId: 'application00001',
       messageId: 'message000000001',
       templateKey: 'key',
       sourceName: 'Protection',
-      effectId,
       confirmedTime: 1000,
       ...extra,
     });
 
-    it('adds a receipt once, however often the same write is reported', function () {
-      const once = withReceipts([], [receipt('effect0000000001')]);
-      assert.deepStrictEqual(withReceipts(once, [receipt('effect0000000001')]), once);
-      assert.strictEqual(withReceipts(once, [receipt('effect0000000002')]).length, 2);
-    });
-
-    it("marks the receipt of a deleted effect ended, and leaves the others and an ended one's time alone", function () {
-      const receipts = [
-        receipt('effect0000000001'),
-        receipt('effect0000000002'),
-        receipt('effect0000000003', { endedTime: 1100 }),
+    it('records one receipt per applied effect, by its id', function () {
+      const effects = [
+        { _id: 'effect0000000001', system: { applied: { templateKey: 'keyA' } } },
+        { _id: 'effect0000000002', system: { applied: { templateKey: 'keyB' } } },
       ];
-      const ended = endReceipts(receipts, 'effect0000000001', 1300);
-      assert.deepStrictEqual(
-        ended.map(({ endedTime }) => endedTime),
-        [1300, undefined, 1100],
-      );
-      assert.strictEqual(endReceipts(ended, 'effect0000000003', 1400)[2].endedTime, 1100);
+      const receipts = applicationReceipts({
+        applicationId: 'application00001',
+        messageId: 'message000000001',
+        sourceName: 'Protection',
+        confirmedTime: 1000,
+        effects,
+      });
+      assert.deepStrictEqual(receipts, {
+        effect0000000001: stored({ templateKey: 'keyA' }),
+        effect0000000002: stored({ templateKey: 'keyB' }),
+      });
     });
 
-    it('tells when there is no receipt to end', function () {
-      const receipts = [receipt('effect0000000001')];
-      assert.strictEqual(endReceipts(receipts, 'unrelated0000001', 1300), receipts);
+    it('adds only the receipts not stored yet, however often the same write is reported', function () {
+      const receipts = { effect0000000001: stored() };
+      const added = { effect0000000001: stored(), effect0000000002: stored() };
+      assert.deepStrictEqual(receiptsToAdd(receipts, added), { effect0000000002: stored() });
+      assert.deepStrictEqual(receiptsToAdd({ ...receipts, ...added }, added), {});
+    });
+
+    it("ends the receipt of a deleted effect, and leaves an ended one's time alone", function () {
+      const receipts = { effect0000000001: stored(), effect0000000003: stored({ endedTime: 1100 }) };
+      assert.strictEqual(endedReceiptTime(receipts, 'effect0000000001', 1300), 1300);
+      assert.strictEqual(endedReceiptTime(receipts, 'effect0000000003', 1400), undefined);
+      assert.strictEqual(endedReceiptTime(receipts, 'unrelated0000001', 1300), undefined);
     });
   });
 

@@ -124,10 +124,8 @@ export class OQSpell extends OQBaseItem {
     return castSnapshot({
       source: { name: this.name, uuid: this.uuid, type: this.type },
       spellType: this.system.type,
-      speaker: {
-        actorUuid: (this.parent.isToken && this.parent.token.baseActor?.uuid) || this.parent.uuid,
-        tokenUuid: speakerToken,
-      },
+      // The caster's own UUID: a token actor's names its token, so Self never falls back to the base actor.
+      speaker: { actorUuid: this.parent.uuid, tokenUuid: speakerToken },
       magnitude,
       outcome,
       templates,
