@@ -60,14 +60,60 @@ OQ:
     Cast: Cast
     ShortDescription:
       title: Edit short description of
+  Apply:
+    Applied: '{effects} applied to {recipient}.'
+    AlreadyApplied: '{recipient} already has this application.'
+    ApplyEffect: Apply effect
+    CastBy: 'Cast by {caster} at magnitude {magnitude}.'
+    Confirm: Apply
+    Deadline: Ends
+    DeadlineRound: 'At the start of round {round}'
+    DurationRounds: '{amount} rounds'
+    DurationTime: '{amount} {unit}'
+    Earlier: 'Applied from this card before:'
+    Failed: 'The effect could not be applied to {recipient}. Try again.'
+    Kept: '{recipient} keeps its earlier application; nothing was applied.'
+    InvalidSnapshot: >-
+      This card's record of the cast is incomplete, so it can't be applied. Apply the effect by hand: see "Applying an
+      effect by hand" on the Magic page of the System Documentation.
+    NeedsOwner: Needs its owner or a GM
+    NewApplication: New application
+    NewApplicationHint: Unticked, the recipient keeps what it has and nothing is applied.
+    NoDeadline: When someone ends it
+    NoRecipients: No recipients. Target a token, or check that the caster still exists.
+    NotPermitted: Only a GM or the recipient's owner can apply an effect to it.
+    OutsideCombat: Outside combat, a duration in rounds won't end by itself. End the effect when it runs out.
+    Recipient: Recipient
+    RecipientHint: Your targeted tokens and the caster. Only a GM or a recipient's owner can apply to it.
+    Self: Self
+    SourceName: '{source}, cast by {caster}'
+    Start: Starts
+    States:
+      active: active
+      disabled: disabled
+      ended: ended
+      expired: expired
+    Targeted: Targeted
+    Title: 'Apply effect: {source}'
   Effects:
     AddChange: Add change
     AddEffect: Add effect
     ChangedByEffects: Changed by effects
+    Clock: Clock
+    Clocks:
+      none: No duration
+      rounds: Rounds
+      worldTime: World time
     DamageTermHint: A dice or number term, such as 1D4, +2 or -1.
     Changes: Changes
     DeleteChange: Delete change
     DeleteEffect: Delete effect
+    Duration: Duration
+    DurationBase: Lasts
+    DurationHint: >-
+      How long an applied copy lasts. The template itself never runs out; the duration starts when the effect is
+      applied to a recipient.
+    DurationPerMagnitude: Increase per magnitude
     Disable: Disable
     EditEffect: Edit effect
     EditorLabel: OpenQuest effect editor
@@ -88,13 +134,19 @@ OQ:
       add: Add
       multiply: Multiply by
       override: Set to
+    PerMagnitude: Per magnitude
+    PerMagnitudeHint: The value counts once per point of the cast magnitude, so +1 at magnitude 3 applies +3.
     OtherChanges: Other stored changes not managed by OpenQuest
     OtherChangesHint: Made by a macro or module. They are kept as stored and their behaviour is not guaranteed.
     Role: Role
     Roles:
       none: No role
+      applyToRecipient: Apply to recipient
       thisItem: This item
     RoleHint:
+      applyToRecipient: >-
+        A template, dormant on this spell: neither the spell nor its owner is affected. A successful cast records it,
+        and applying the cast gives the recipient its own copy.
       thisItem: Changes only this item, wherever it goes. Its owner is unaffected.
     RulesText: Rules text
     ShowRulesText: Show or hide the rules text
@@ -108,6 +160,12 @@ OQ:
       ap: Armour points
       mr: Movement rate
       weaponDamage: Weapon damage
+    TimeUnit: Unit
+    TimeUnits:
+      days: Days
+      hours: Hours
+      minutes: Minutes
+      seconds: Seconds
     Value: Value
     WithoutEffects: Without effects
   Errors:

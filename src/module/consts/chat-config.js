@@ -7,6 +7,8 @@ export const ChatConfig = {
     key: 'messageType',
     updateFromChat: 'updateFromChat',
     hasRollDamage: 'hasRollDamage',
+    // The cast snapshot of a successful spell card with effect templates, read by Apply effect.
+    castSnapshot: 'castSnapshot',
   },
   AdjustmentType: {
     mp: 'mp',

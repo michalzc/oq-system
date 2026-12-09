@@ -1,3 +1,4 @@
+import { DURATION_CLOCKS, TIME_UNITS } from '../utils/applied-effects.js';
 import { EFFECT_ROLES } from '../utils/effect-contributions.js';
 
 const fields = foundry.data.fields;
@@ -28,6 +29,8 @@ export class OQEffectDataModel extends foundry.data.ActiveEffectTypeDataModel {
           target: new fields.StringField({ required: false, blank: true }),
           // The rule's floor for the effective value (Slow: 1m), on targets that allow one. Absent when not set.
           minimum: new fields.NumberField({ required: false, nullable: true }),
+          // On spell templates: the value counts once per point of the cast magnitude. Absent when not set.
+          perMagnitude: new fields.BooleanField({ required: false, initial: undefined }),
         }),
       ),
       // Readable text, so it survives the deletion of whatever the effect came from.
@@ -35,6 +38,40 @@ export class OQEffectDataModel extends foundry.data.ActiveEffectTypeDataModel {
       // What an item-borne effect does (`EFFECT_ROLES`), which also fixes its `transfer`. Absent on actor effects and
       // on item effects stored before v0.9.
       role: new fields.StringField({ required: false, blank: false, choices: () => Object.keys(EFFECT_ROLES) }),
+      // How long an applied copy of a template lasts. Kept out of core's duration fields so core never tracks or
+      // expires a template. Absent on other effects.
+      templateDuration: new fields.SchemaField(
+        {
+          clock: new fields.StringField({ required: true, blank: false, initial: 'none', choices: DURATION_CLOCKS }),
+          unit: new fields.StringField({ required: true, blank: false, initial: 'minutes', choices: TIME_UNITS }),
+          base: new fields.NumberField({ required: true, nullable: false, initial: 0, min: 0 }),
+          perMagnitude: new fields.NumberField({ required: true, nullable: false, initial: 0, min: 0 }),
+        },
+        { required: false, nullable: true },
+      ),
+      // Where an applied effect came from and when it started, recorded once at application. Absent on other effects.
+      applied: new fields.SchemaField(
+        {
+          templateKey: new fields.StringField({ required: true, blank: false }),
+          sourceName: new fields.StringField({ required: true, blank: true }),
+          sourceUuid: new fields.StringField({ required: false, blank: true }),
+          sourceType: new fields.StringField({ required: false, blank: true }),
+          messageId: new fields.StringField({ required: true, blank: false }),
+          applicationId: new fields.StringField({ required: true, blank: false }),
+          magnitude: new fields.NumberField({ required: false, nullable: true }),
+          duration: new fields.SchemaField({
+            clock: new fields.StringField({ required: true, blank: false, initial: 'none', choices: DURATION_CLOCKS }),
+            unit: new fields.StringField({ required: false, blank: false, choices: TIME_UNITS }),
+            amount: new fields.NumberField({ required: false, nullable: true }),
+          }),
+          start: new fields.SchemaField({
+            worldTime: new fields.NumberField({ required: true, nullable: false, initial: 0 }),
+            combatId: new fields.StringField({ required: false, blank: false }),
+            round: new fields.NumberField({ required: false, nullable: true }),
+          }),
+        },
+        { required: false, nullable: true },
+      ),
     };
   }
 }

@@ -1,10 +1,12 @@
 import { handleDamageRollChatMessage } from '../chat-handlers/updates-from-chat.js';
+import { addApplyEffectButton } from '../chat-handlers/apply-effect-from-chat.js';
 import { onHotbarDrop } from '../utils/item-macro.js';
 import { refreshTemporaryPointBars, showTemporaryPointsOnHud } from '../canvas/token.js';
 
 export function registerCustomHookHandlers() {
   Hooks.on('renderChatMessageHTML', handleDamageRollChatMessage);
   Hooks.on('renderChatMessageHTML', markNpcMessage);
+  Hooks.on('renderChatMessageHTML', addApplyEffectButton);
   Hooks.on('hotbarDrop', onHotbarDrop);
   Hooks.on('renderTokenHUD', showTemporaryPointsOnHud);
   Hooks.on('updateActor', refreshTemporaryPointBars);

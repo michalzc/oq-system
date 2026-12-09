@@ -1,0 +1,70 @@
+<div class="apply-effect-dialog">
+  <header class="dialog-header">
+    <h1>{{sourceName}}</h1>
+  </header>
+  <section class="dialog-body">
+    <p class="cast">{{ localize 'OQ.Apply.CastBy' caster=casterName magnitude=magnitude }}</p>
+
+    <fieldset class="recipients">
+      <legend>{{ localize 'OQ.Apply.Recipient' }}</legend>
+      {{#each recipients as |recipient|}}
+        <label class="recipient{{#unless recipient.permitted}} not-permitted{{/unless}}">
+          <input type="radio" name="recipient" value="{{recipient.key}}" {{checked recipient.checked}}
+                 {{disabled (not recipient.permitted)}}>
+          <span class="recipient-name">{{recipient.name}}</span>
+          {{#if recipient.self}}<span class="tag">{{ localize 'OQ.Apply.Self' }}</span>{{/if}}
+          {{#if recipient.targeted}}<span class="tag">{{ localize 'OQ.Apply.Targeted' }}</span>{{/if}}
+          {{#unless recipient.permitted}}
+            <span class="hint">{{ localize 'OQ.Apply.NeedsOwner' }}</span>
+          {{/unless}}
+        </label>
+        {{#if recipient.earlier.length}}
+          <div class="earlier-applications">
+            <p>{{ localize 'OQ.Apply.Earlier' }}</p>
+            <ul>
+              {{#each recipient.earlier as |receipt|}}
+                <li>{{receipt.confirmed}}: {{ localize receipt.state }}</li>
+              {{/each}}
+            </ul>
+            <label class="new-application">
+              <input type="checkbox" name="newApplication.{{recipient.index}}">
+              {{ localize 'OQ.Apply.NewApplication' }}
+            </label>
+            <p class="hint">{{ localize 'OQ.Apply.NewApplicationHint' }}</p>
+          </div>
+        {{/if}}
+      {{else}}
+        <p class="hint">{{ localize 'OQ.Apply.NoRecipients' }}</p>
+      {{/each}}
+      <p class="hint">{{ localize 'OQ.Apply.RecipientHint' }}</p>
+    </fieldset>
+
+    {{#each entries as |entry|}}
+      <fieldset class="applied-entry">
+        <legend><img class="entry-icon" src="{{entry.img}}" alt=""> {{entry.name}}</legend>
+        {{#if entry.changes.length}}
+          <ul class="changes">
+            {{#each entry.changes as |change|}}
+              <li><span class="target">{{change.target}}</span> <span class="amount">{{change.amount}}</span>
+                {{#if change.hasMinimum}}({{ localize 'OQ.Effects.MinimumOf' minimum=change.minimum }}){{/if}}</li>
+            {{/each}}
+          </ul>
+        {{else}}
+          <p class="hint">{{ localize 'OQ.Effects.NoChanges' }}</p>
+        {{/if}}
+        <div class="rules-text">{{{entry.rulesText}}}</div>
+        <dl class="timing">
+          <dt>{{ localize 'OQ.Effects.Duration' }}</dt>
+          <dd>{{entry.duration}}</dd>
+          <dt>{{ localize 'OQ.Apply.Start' }}</dt>
+          <dd>{{entry.start}}</dd>
+          <dt>{{ localize 'OQ.Apply.Deadline' }}</dt>
+          <dd>{{entry.deadline}}</dd>
+        </dl>
+        {{#if entry.outsideCombat}}
+          <p class="hint warning">{{ localize 'OQ.Apply.OutsideCombat' }}</p>
+        {{/if}}
+      </fieldset>
+    {{/each}}
+  </section>
+</div>

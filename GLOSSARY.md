@@ -33,6 +33,12 @@ the effect eligible; its numeric contribution applies only when that person choo
 
 **Effect template**:
 A reusable definition of an ongoing benefit or restriction that a spell or ability can place on a recipient.
+Recorded as an item effect with the role *Apply to recipient*; dormant on its item, it changes nothing until a cast
+is applied.
+
+**Cast snapshot**:
+The record a successful cast's chat card keeps of what was cast: source, caster, magnitude and each effect template
+resolved at that magnitude. Applying a cast reads only its snapshot, never the item as it is now.
 
 **Item-local effect**:
 A benefit or restriction that changes only the item bearing it, rather than its owner's general capabilities.
@@ -44,6 +50,11 @@ An ability may supply passive effects as well as effect templates used explicitl
 
 **Applied effect**:
 A particular instance of an ongoing benefit or restriction on a recipient, with its own duration and ending.
+
+**Application receipt**:
+A short record on a recipient of one effect applied to it from a chat card: the card, the confirmation, the effect
+and, once it ended, when. It lets the card show earlier applications without anyone editing the caster's message, and
+never recreates an effect.
 
 **Condition**:
 A named state affecting a creature's actions or circumstances. Its precise consequences and ending can depend on

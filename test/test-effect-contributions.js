@@ -139,6 +139,35 @@ describe('effect-contributions.js', function () {
       assert.strictEqual(roleTransfer({ transfer: true, system: {} }), undefined);
     });
 
+    it('offers "apply to recipient" templates the actor targets and never transfers them', function () {
+      assert.deepStrictEqual(
+        effectTargets({ system: { role: 'applyToRecipient' } }, 'Item'),
+        effectTargets({ system: {} }, 'Actor'),
+      );
+      assert.strictEqual(roleTransfer({ transfer: true, system: { role: 'applyToRecipient' } }), false);
+    });
+
+    it('lists and saves the per-magnitude mark of a template change', function () {
+      const targets = effectTargets({ system: { role: 'applyToRecipient' } }, 'Item');
+      const saved = effectChangesToSave(
+        [],
+        [
+          { target: 'ap', type: 'add', value: 1, perMagnitude: true },
+          { target: 'ap', type: 'add', value: 2, perMagnitude: false },
+        ],
+        targets,
+      );
+
+      assert.deepStrictEqual(saved, [
+        { key: '', target: 'ap', type: 'add', value: 1, perMagnitude: true, phase: 'initial' },
+        { key: '', target: 'ap', type: 'add', value: 2, phase: 'initial' },
+      ]);
+      assert.deepStrictEqual(effectListEntry({ system: { changes: saved } }, targets).changes, [
+        { target: 'ap', type: 'add', value: 1, perMagnitude: true },
+        { target: 'ap', type: 'add', value: 2 },
+      ]);
+    });
+
     it('offers item effects without a role, stored before v0.9, no targets at all', function () {
       assert.deepStrictEqual(effectTargets({ system: {} }, 'Item'), []);
     });
@@ -228,6 +257,16 @@ describe('effect-contributions.js', function () {
           value: 3,
         },
       ]);
+    });
+
+    it('leaves out "apply to recipient" templates, enabled or not: they wait for a cast to be applied', function () {
+      const dormant = (disabled) =>
+        effect('tmpl', 'Protection', [ap('add', 1)], {
+          disabled,
+          system: { role: 'applyToRecipient', changes: [ap('add', 1)] },
+        });
+
+      assert.deepStrictEqual(activeEffectChanges([dormant(false), dormant(true)]), []);
     });
 
     it('leaves out changes that change nothing: adding 0 or multiplying by 1', function () {

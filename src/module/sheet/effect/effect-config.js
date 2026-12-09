@@ -1,7 +1,9 @@
+import { DURATION_CLOCKS, TIME_UNITS } from '../../utils/applied-effects.js';
 import {
   EFFECT_ROLES,
   EFFECT_TARGETS,
   effectChangesToSave,
+  isTemplate,
   unreadableDamageTerms,
 } from '../../utils/effect-contributions.js';
 
@@ -11,7 +13,8 @@ const FormDataExtended = foundry.applications.ux.FormDataExtended;
  * The system effect editor, registered as the default sheet for every Active Effect. It edits name, icon, enabled, rules
  * text, source name and OpenQuest changes chosen from the curated vocabulary instead of free key/type/value rows: actor
  * targets on actor effects, its role's targets on an item effect with a role (`EFFECT_ROLES`). Stored changes it does not manage (made by macros or modules) are only listed, and saved back
- * exactly as stored. Statuses and duration stay hidden until the conditions and clocks chunks add them.
+ * exactly as stored. A template ("apply to recipient") also edits the duration its applied copies get, kept in its
+ * system data; core's statuses and duration stay hidden until the conditions and clocks chunks add them.
  */
 export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffectConfig {
   static DEFAULT_OPTIONS = {
@@ -44,18 +47,48 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
     return this.document.targets.length > 0;
   }
 
+  /** Spell templates may scale a change value or their duration with the cast magnitude; other effects may not. */
+  get offersPerMagnitude() {
+    return isTemplate(this.document._source) && this.document.parent?.type === 'spell';
+  }
+
+  /**
+   * The template duration fields, with the stored values or the field defaults.
+   * @param {boolean} perMagnitude whether the increase per magnitude is offered
+   */
+  #templateDurationContext(perMagnitude) {
+    const fields = this.document.system.schema.fields.templateDuration.fields;
+    const stored = this.document._source.system.templateDuration;
+    const value = Object.fromEntries(
+      Object.entries(fields).map(([key, field]) => [key, stored?.[key] ?? field.getInitialValue({})]),
+    );
+    return {
+      fields,
+      value,
+      clockOptions: Object.fromEntries(DURATION_CLOCKS.map((clock) => [clock, `OQ.Effects.Clocks.${clock}`])),
+      unitOptions: Object.fromEntries(TIME_UNITS.map((unit) => [unit, `OQ.Effects.TimeUnits.${unit}`])),
+      hasAmount: value.clock !== 'none',
+      hasUnit: value.clock === 'worldTime',
+      perMagnitude,
+    };
+  }
+
   async _preparePartContext(partId, context) {
     const partContext = await super._preparePartContext(partId, context);
     if (partId === 'details') {
       const entry = this.document.listEntry;
       const targetOptions = Object.fromEntries(this.document.targets.map((key) => [key, EFFECT_TARGETS[key].label]));
       const role = this.document._source.system.role;
+      const perMagnitude = this.offersPerMagnitude;
       Object.assign(partContext, {
+        perMagnitude,
+        templateDuration: isTemplate(this.document._source) && this.#templateDurationContext(perMagnitude),
         systemFields: this.document.system.schema.fields,
         offersChanges: this.offersChanges,
         role: role && { label: EFFECT_ROLES[role].label, hint: `OQ.Effects.RoleHint.${role}` },
         changes: entry.changes.map((change) => ({
           ...change,
+          perMagnitude: change.perMagnitude ?? false,
           allowsMinimum: EFFECT_TARGETS[change.target].allowsMinimum ?? false,
           isFormula: EFFECT_TARGETS[change.target].formula ?? false,
           targetOptions,
@@ -73,6 +106,8 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
     super._onChangeForm(formConfig, event);
     // Another target may allow other operations or a minimum: save, so the row is drawn again for its new target.
     if (event.target.matches('.oq-changes select.target')) this.submit();
+    // Another clock shows other duration fields.
+    if (event.target.matches('.template-duration select.clock')) this.submit();
   }
 
   _processFormData(event, form, formData) {

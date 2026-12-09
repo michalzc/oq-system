@@ -1,3 +1,4 @@
+import { endedReceiptTime } from '../utils/applied-effects.js';
 import { effectListEntry, effectTargets, isOpenQuestChange, roleTransfer } from '../utils/effect-contributions.js';
 
 export class OQActiveEffect extends foundry.documents.ActiveEffect {
@@ -30,6 +31,21 @@ export class OQActiveEffect extends foundry.documents.ActiveEffect {
     if ((await super._preUpdate(changes, options, user)) === false) return false;
     const transfer = roleTransfer({ system: { role: changes.system?.role ?? this._source.system.role } });
     if (transfer !== undefined && (changes.transfer ?? this._source.transfer) !== transfer) changes.transfer = transfer;
+  }
+
+  /**
+   * Deleting an applied effect marks its application receipt ended, so its card shows that the application ended.
+   * Only the deleting user's client writes it, on a world actor or an unlinked token's actor.
+   */
+  _onDelete(options, userId) {
+    super._onDelete(options, userId);
+    // On an unlinked token core deletes the delta's copy of the effect, whose parent is the ActorDelta.
+    const actor = this.parent?.documentName === 'ActorDelta' ? this.parent.syntheticActor : this.parent;
+    if (userId !== game.user.id || !this.system.applied || actor?.documentName !== 'Actor') return;
+    // The whole actor is being deleted: there is nothing to mark.
+    if (!actor.isToken && !game.actors.has(actor.id)) return;
+    const endedTime = endedReceiptTime(actor.system.applicationReceipts ?? {}, this.id, game.time.worldTime);
+    if (endedTime !== undefined) actor.update({ [`system.applicationReceipts.${this.id}.endedTime`]: endedTime });
   }
 
   /**

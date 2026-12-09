@@ -72,9 +72,10 @@ export async function evaluateTestRoll(rollData) {
  * @param {RollData} rollData
  * @param {TestRollResult} testRollResult
  * @param {object} [extraContext] Additional data for the chat template
+ * @param {object} [systemFlags] More flags of the message in the system's scope, such as a cast snapshot
  * @returns {Promise<void>}
  */
-export async function postTestRoll(rollData, testRollResult, extraContext = {}) {
+export async function postTestRoll(rollData, testRollResult, extraContext = {}, systemFlags = {}) {
   const { roll, rollResult } = testRollResult;
   const rollTypeLabel = `TYPES.Item.${rollData.rollType}`;
   const rollResults = CONFIG.OQ.RollConfig.rollResults;
@@ -91,7 +92,12 @@ export async function postTestRoll(rollData, testRollResult, extraContext = {}) 
   const template = TestRollTemplates[rollData.rollType];
   const messageContent = await renderTemplate(template, renderData);
   const messageFlags = CONFIG.OQ.ChatConfig.MessageFlags;
-  const flags = showDamageButton ? { [messageFlags.scope]: { [messageFlags.key]: messageFlags.hasRollDamage } } : {};
+  const flags = {
+    [messageFlags.scope]: {
+      ...(showDamageButton ? { [messageFlags.key]: messageFlags.hasRollDamage } : {}),
+      ...systemFlags,
+    },
+  };
   const messageData = {
     speaker: rollData.speaker,
     rolls: [roll],

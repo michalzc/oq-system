@@ -1,0 +1,336 @@
+import {
+  appliedEffectData,
+  appliedEffectId,
+  applicationPlan,
+  applicationReceipts,
+  proposedTiming,
+  recipientChoices,
+  receiptsToAdd,
+  validateSnapshot,
+  writeOutcome,
+} from '../utils/applied-effects.js';
+import { EFFECT_TARGETS, formatContribution } from '../utils/effect-contributions.js';
+
+/**
+ * The review dialog of Apply effect: a thin caller of `utils/applied-effects.js`. It shows what a card's cast snapshot
+ * gives a recipient, offers the user's targeted tokens and Self, and on confirmation creates the applied effects on
+ * the chosen recipient. It reads only the snapshot, never the cast item, and never rolls or spends anything.
+ *
+ * One open dialog is one confirmation, with one application id: a double submission, or a retry of a recipient it
+ * already wrote, derives the same effect ids and so cannot create a second effect. A recipient with an earlier
+ * application from the card is kept as it is unless its "new application" is ticked.
+ */
+export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplicationMixin(
+  foundry.applications.api.ApplicationV2,
+) {
+  static DEFAULT_OPTIONS = {
+    // Keep the parchment palette until the dialogs support both colour schemes.
+    classes: ['oq', 'oq-dialog', 'apply-effect', 'themed', 'theme-light'],
+    tag: 'form',
+    position: { width: 480 },
+    window: { title: 'OQ.Apply.Title' },
+    // Closed by the handler: a refused or failed confirmation keeps the dialog, and its application id, for a retry.
+    form: { handler: ApplyEffectDialog.#onConfirm, closeOnSubmit: false },
+  };
+
+  static PARTS = {
+    form: { template: 'systems/oq/templates/applications/apply-effect-dialog.hbs' },
+    footer: { template: 'templates/generic/form-footer.hbs' },
+  };
+
+  /**
+   * Opens the dialog of a card, or brings an open one to the front.
+   * @param {ChatMessage} message
+   */
+  static async open(message) {
+    const existing = foundry.applications.instances.get(ApplyEffectDialog.dialogId(message));
+    if (existing?.rendered) {
+      existing.bringToFront();
+      return existing;
+    }
+    return new ApplyEffectDialog({ message }).render({ force: true });
+  }
+
+  static dialogId(message) {
+    return `ApplyEffectDialog-${message.id}`;
+  }
+
+  /**
+   * @param {object} options
+   * @param {ChatMessage} options.message the card applied from
+   */
+  constructor({ message, ...options }) {
+    super({ ...options, id: ApplyEffectDialog.dialogId(message) });
+    this.message = message;
+    this.snapshot = message.getFlag(CONFIG.OQ.SYSTEM_ID, CONFIG.OQ.ChatConfig.MessageFlags.castSnapshot);
+    /** The recipients offered at the last render, from `recipientChoices`. */
+    this.choices = [];
+    /** This confirmation. */
+    this.applicationId = foundry.utils.randomID();
+  }
+
+  /** Whether a confirmation is being written; further submissions are ignored meanwhile. */
+  #writing = false;
+
+  get title() {
+    return game.i18n.format('OQ.Apply.Title', { source: this.snapshot?.sourceName ?? '' });
+  }
+
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    const snapshot = this.snapshot;
+    const { choices, selected } = recipientChoices({
+      targets: targetedCandidates(),
+      self: speakerCandidate(snapshot.speaker),
+      isGM: game.user.isGM,
+    });
+    this.choices = choices;
+    const now = clockNow();
+    const entries = await Promise.all(snapshot.templates.map((entry) => entryContext(entry, now)));
+    return Object.assign(context, {
+      rootId: this.id,
+      sourceName: snapshot.sourceName,
+      casterName: this.message.alias,
+      magnitude: snapshot.magnitude,
+      entries,
+      recipients: choices.map((choice, index) => ({
+        ...choice,
+        index,
+        checked: choice.key === selected,
+        ...this.#repeatContext(choice),
+      })),
+      buttons: [
+        {
+          type: 'submit',
+          icon: 'fa-solid fa-wand-magic-sparkles',
+          label: 'OQ.Apply.Confirm',
+          disabled: !selected,
+        },
+      ],
+    });
+  }
+
+  /** Picking a recipient the user may apply to enables Confirm; recipients they may not apply to can't be picked. */
+  _onChangeForm(formConfig, event) {
+    super._onChangeForm(formConfig, event);
+    if (event.target.name === 'recipient') {
+      this.element.querySelector('button[type=submit]').disabled = !this.#selectedChoice(event.target.value);
+    }
+  }
+
+  /**
+   * The earlier applications from this card to a recipient the user may apply to, with the state of their effects.
+   * @param {object} choice
+   * @returns {{earlier: object[], requiresNewApplication: boolean}}
+   */
+  #repeatContext(choice) {
+    const actor = choice.permitted ? recipientActor(choice) : null;
+    if (!actor) return { earlier: [], requiresNewApplication: false };
+    const { earlier, requiresNewApplication } = this.#plan(actor, false);
+    return {
+      earlier: earlier.map((receipt) => ({
+        confirmed: game.time.calendar.format(receipt.confirmedTime),
+        state: `OQ.Apply.States.${receipt.state}`,
+      })),
+      requiresNewApplication,
+    };
+  }
+
+  #plan(actor, newApplication) {
+    return applicationPlan({
+      receipts: actor.system.applicationReceipts ?? {},
+      effects: actor.effects.contents,
+      messageId: this.message.id,
+      applicationId: this.applicationId,
+      newApplication,
+    });
+  }
+
+  #selectedChoice(key) {
+    return this.choices.find((choice) => choice.key === key && choice.permitted);
+  }
+
+  /**
+   * Writes the confirmation to the chosen recipient, once its permission is checked again: the applied effects with ids
+   * derived from this confirmation, then their receipts. Nothing is written to the card.
+   * @this {ApplyEffectDialog}
+   */
+  static async #onConfirm(event, form, formData) {
+    if (this.#writing) return;
+    const choice = this.#selectedChoice(formData.object.recipient);
+    const actor = choice && recipientActor(choice);
+    if (!actor || !(game.user.isGM || actor.isOwner)) {
+      ui.notifications.warn('OQ.Apply.NotPermitted', { localize: true });
+      return;
+    }
+    const snapshot = this.snapshot;
+    if (!validateSnapshot(snapshot).valid) {
+      ui.notifications.error('OQ.Apply.InvalidSnapshot', { localize: true });
+      return;
+    }
+    const notify = (key, level = 'info') => ui.notifications[level](game.i18n.format(key, { recipient: choice.name }));
+
+    const plan = this.#plan(actor, Boolean(formData.object[`newApplication.${this.choices.indexOf(choice)}`]));
+    if (plan.action === 'keep' || plan.action === 'alreadyApplied') {
+      notify(plan.action === 'keep' ? 'OQ.Apply.Kept' : 'OQ.Apply.AlreadyApplied');
+      return this.close();
+    }
+
+    this.#writing = true;
+    const submit = form.querySelector('button[type=submit]');
+    submit?.setAttribute('disabled', '');
+    let applied;
+    try {
+      applied = await this.#write(actor, choice);
+    } finally {
+      this.#writing = false;
+      if (!applied) submit?.removeAttribute('disabled');
+    }
+    if (applied) return this.close();
+  }
+
+  /**
+   * Creates the effects and their receipts, and reports the outcome.
+   * @returns {Promise<boolean>} whether every effect was written
+   */
+  async #write(actor, choice) {
+    const snapshot = this.snapshot;
+    const now = clockNow();
+    const sourceName = game.i18n.format('OQ.Apply.SourceName', {
+      source: snapshot.sourceName,
+      caster: this.message.alias,
+    });
+    const effects = snapshot.templates.map((entry, index) => ({
+      _id: appliedEffectId(this.applicationId, choice.key, index),
+      ...appliedEffectData(snapshot, entry, {
+        sourceName,
+        messageId: this.message.id,
+        applicationId: this.applicationId,
+        start: proposedTiming(entry.duration, now).start,
+      }),
+    }));
+    try {
+      await actor.createEmbeddedDocuments('ActiveEffect', effects, { keepId: true });
+    } catch (error) {
+      // Another submission of this confirmation may have written them already; the outcome below tells.
+      console.warn('OQ | Apply effect', error);
+    }
+    const plannedEffectIds = effects.map(({ _id }) => _id);
+    const outcome = writeOutcome({ plannedEffectIds, effectIdsNow: actor.effects.map(({ id }) => id) });
+    if (outcome === 'failed') {
+      ui.notifications.error(game.i18n.format('OQ.Apply.Failed', { recipient: choice.name }));
+      return false;
+    }
+    const written = applicationReceipts({
+      applicationId: this.applicationId,
+      messageId: this.message.id,
+      sourceName: snapshot.sourceName,
+      confirmedTime: now.worldTime,
+      effects,
+    });
+    // Only the new keys: receipts written meanwhile by others stay as they are.
+    const added = receiptsToAdd(actor.system.applicationReceipts ?? {}, written);
+    if (Object.keys(added).length) await actor.update({ system: { applicationReceipts: added } });
+    ui.notifications.info(
+      game.i18n.format('OQ.Apply.Applied', {
+        effects: effects.map(({ name }) => name).join(', '),
+        recipient: choice.name,
+      }),
+    );
+    return true;
+  }
+}
+
+/**
+ * The world time and the viewed combat's round, if it has started.
+ * @returns {{worldTime: number, combat: {id: string, round: number}|null}}
+ */
+function clockNow() {
+  const combat = game.combat?.started ? { id: game.combat.id, round: game.combat.round } : null;
+  return { worldTime: game.time.worldTime, combat };
+}
+
+/**
+ * A token with an actor as a recipient candidate for `recipientChoices`.
+ * @param {TokenDocument} token
+ */
+function tokenCandidate(token) {
+  return {
+    tokenUuid: token.uuid,
+    actorUuid: token.actor.uuid,
+    linked: token.actorLink,
+    name: token.name,
+    owned: token.actor.isOwner,
+  };
+}
+
+/** The user's targeted tokens that have an actor, as recipient candidates. */
+function targetedCandidates() {
+  return [...game.user.targets]
+    .map((token) => token.document)
+    .filter((token) => token.actor)
+    .map(tokenCandidate);
+}
+
+/**
+ * The cast's speaker as it is now: its token when the card recorded one that still exists, otherwise its actor. A
+ * token actor's UUID names its token, so a caster whose unlinked token is gone offers no Self.
+ * @param {{actorUuid: string, tokenUuid: string|null}} speaker
+ * @returns {object|null}
+ */
+function speakerCandidate({ actorUuid, tokenUuid }) {
+  const token = tokenUuid ? foundry.utils.fromUuidSync(tokenUuid) : null;
+  if (token?.actor) return tokenCandidate(token);
+  const actor = foundry.utils.fromUuidSync(actorUuid);
+  return actor
+    ? { tokenUuid: null, actorUuid: actor.uuid, linked: true, name: actor.name, owned: actor.isOwner }
+    : null;
+}
+
+/**
+ * The actor a recipient choice stands for: an unlinked token's own synthetic actor (`recipientKey` keyed the choice by
+ * its token), otherwise the world actor.
+ * @param {{key: string, tokenUuid: string|null, actorUuid: string}} choice
+ * @returns {Actor|null}
+ */
+function recipientActor({ key, tokenUuid, actorUuid }) {
+  if (tokenUuid && key === tokenUuid) return foundry.utils.fromUuidSync(tokenUuid)?.actor ?? null;
+  return foundry.utils.fromUuidSync(actorUuid);
+}
+
+/** One snapshot entry as the dialog shows it. */
+async function entryContext(entry, now) {
+  const timing = proposedTiming(entry.duration, now);
+  return {
+    name: entry.name,
+    img: entry.img,
+    changes: entry.changes.map((change) => ({
+      target: game.i18n.localize(EFFECT_TARGETS[change.target]?.label ?? change.target),
+      amount: formatContribution(change),
+      minimum: change.minimum,
+      hasMinimum: change.minimum !== undefined,
+    })),
+    rulesText: await foundry.applications.ux.TextEditor.implementation.enrichHTML(entry.rulesText ?? ''),
+    duration: durationLabel(entry.duration),
+    start: game.time.calendar.format(timing.start.worldTime),
+    deadline: deadlineLabel(timing),
+    outsideCombat: timing.outsideCombat ?? false,
+  };
+}
+
+function durationLabel({ clock, unit, amount }) {
+  if (clock === 'rounds') return game.i18n.format('OQ.Apply.DurationRounds', { amount });
+  if (clock === 'worldTime') {
+    return game.i18n.format('OQ.Apply.DurationTime', {
+      amount,
+      unit: game.i18n.localize(`OQ.Effects.TimeUnits.${unit}`),
+    });
+  }
+  return game.i18n.localize('OQ.Effects.Clocks.none');
+}
+
+function deadlineLabel({ deadline }) {
+  if (!deadline) return game.i18n.localize('OQ.Apply.NoDeadline');
+  if (deadline.round !== undefined) return game.i18n.format('OQ.Apply.DeadlineRound', { round: deadline.round });
+  return game.time.calendar.format(deadline.worldTime);
+}

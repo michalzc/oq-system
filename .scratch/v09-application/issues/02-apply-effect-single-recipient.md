@@ -22,29 +22,86 @@ first).
 
 **Blocked by:** 01 (Dormant effect templates on spells)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Successful rolled spell cards with templates store a cast snapshot in system flags and show Apply effect; failed
+- [x] Successful rolled spell cards with templates store a cast snapshot in system flags and show Apply effect; failed
       and fumbled cards and spells without templates keep today's card.
-- [ ] Apply effect is offered only to users who can read the card's content (whisper and blind respected).
-- [ ] The dialog prefills the recipient from the user's targeted token and offers Self (the snapshot's speaker).
+- [x] Apply effect is offered only to users who can read the card's content (whisper and blind respected).
+- [x] The dialog prefills the recipient from the user's targeted token and offers Self (the snapshot's speaker).
       Only a GM or the recipient actor's owner can confirm; other recipients are listed as needing their owner or a GM
       and can't be selected. Owning the caster or authoring the card grants nothing.
-- [ ] The dialog shows recipient, recorded magnitude, resolved changes, rules text and proposed start and deadline;
+- [x] The dialog shows recipient, recorded magnitude, resolved changes, rules text and proposed start and deadline;
       cancel changes nothing.
-- [ ] Confirming creates one applied effect with the recorded values and source name; it survives edit, transfer and
+- [x] Confirming creates one applied effect with the recorded values and source name; it survives edit, transfer and
       deletion of the originating spell. The card shows the recorded source name when the source is gone.
-- [ ] Applying never rolls, never charges MP and never re-reads the live spell.
-- [ ] Pre-v0.9 cards offer no Apply effect and are unchanged. A v0.9 card whose snapshot fails validation shows Apply
+- [x] Applying never rolls, never charges MP and never re-reads the live spell.
+- [x] Pre-v0.9 cards offer no Apply effect and are unchanged. A v0.9 card whose snapshot fails validation shows Apply
       effect disabled with an explanation and a pointer to the manual recipe.
-- [ ] The SRD Protection spell ships with its template in the pack source (per-magnitude +1 AP, ten-minute world-time
-      duration); the coverage inventory row for Protection is updated once the inventory exists.
-- [ ] Applied-effects module tests: snapshot validation (unknown version, missing fields); recipient resolution of one
+- [x] The SRD Protection spell ships with its template in the pack source (per-magnitude +1 AP, ten-minute world-time
+      duration); the coverage inventory row for Protection is updated once the inventory exists. (No inventory yet:
+      content 01 creates it.)
+- [x] Applied-effects module tests: snapshot validation (unknown version, missing fields); recipient resolution of one
       targeted token and of Self from a speaker token; permission (GM, recipient owner, caster-only user); proposed start
       and deadline for world-time and round durations.
-- [ ] The Magic documentation page explains Apply effect, the review dialog and permissions, with the manual recipe for
+- [x] The Magic documentation page explains Apply effect, the review dialog and permissions, with the manual recipe for
       cards without a snapshot.
-- [ ] Manual: the spec's App1 rows "Edit or delete the caster's spell; ally owner applies", "Caster clicks Apply
+- [x] Manual: the spec's App1 rows "Edit or delete the caster's spell; ally owner applies", "Caster clicks Apply
       effect", "Protection cast failed", "Pre-v0.9 spell card" and "Blind cast card" pass, on a character and an NPC
       recipient, linked and unlinked token, with reloads.
-- [ ] `yarn test`, `yarn lint` and `yarn build` pass.
+- [x] `yarn test`, `yarn lint` and `yarn build` pass.
+
+## Comments
+
+### 2026-11-27: implementation notes
+
+- v14 visibility: `ChatMessage#isContentVisible` (`client/documents/chat-message.mjs:70`) is false for a blind card's
+  non-GM author and for whispered cards to non-recipients. The button is added in `renderChatMessageHTML` only when it
+  is true (`chat-handlers/apply-effect-from-chat.js`), so the card's stored HTML holds no button and each client
+  decides for itself.
+- Snapshot in `flags.oq.castSnapshot`, written by `OQSpell#castSnapshot` through `postTestRoll`'s new `systemFlags`
+  argument. Only enabled templates are recorded. Speaker: base actor UUID plus the speaker token's UUID (for Self).
+- Pure additions to `utils/applied-effects.js`: `castSnapshot`, `validateSnapshot`, `recipientKey`,
+  `recipientChoices`, `proposedTiming`, `appliedEffectData`. The dialog (`application/apply-effect-dialog.js`) is a
+  thin caller; it re-checks `game.user.isGM || actor.isOwner` on the resolved actor before writing.
+- Applied effect: `system.applied` (template key, source name/UUID/type, message id, application id, magnitude,
+  duration, start). Core duration fields stay empty (Clk1). Source shown as "Protection, cast by <caster>".
+- Round durations start in the viewed combat's current round and end at the start of round + amount; outside combat
+  they have no deadline and the dialog warns. The declaration rule and the GM elapsed field are Clk1's.
+- `test/test-spell-casting.js` spell stubs gain `effects: []`; new tests record the snapshot of a successful cast and
+  nothing for a failed one or a disabled template.
+
+### 2026-11-27: manual QA
+
+Foundry 14.370, world `oq-dev`. GM client, plus player Edek in an isolated browser context. Caster "QA App1 PC"
+(Protection with a hand-built template, +1 AP per magnitude, 10 minutes), ally "QA App1 Ally" (character, AP 2,
+linked token), "QA App1 NPC" (NPC, unlinked token).
+
+- Protection 3 succeeded (forced 10): MP 13 → 10, card shows Apply effect, snapshot +3 AP, 10 minutes.
+- Edit or delete the caster's spell; ally owner applies: spell set to magnitude 1 and its template to +9; GM targeted
+  the ally, dialog prefilled "QA App1 Ally (Targeted)" and offered "QA App1 PC (Self)", showed Armour points +3,
+  10 minutes, start and end 10 minutes later. Confirm: ally AP 2 → 5, one effect "Protection", source "Protection,
+  cast by QA App1 PC", caster MP still 10, no chat message. Spell deleted, reload: AP 5, card unchanged, the card still
+  applies (Self, after releasing targets: Confirm disabled until a recipient is picked; PC AP 0 → 3).
+- NPC on an unlinked token: token actor AP 0 → 3, one effect; base actor no effect, AP 0.
+- Caster clicks Apply effect (Edek owns the PC only): ally listed "Needs its owner or a GM", radio disabled, Confirm
+  disabled; a forced submit for the ally was refused with the notification and wrote nothing. After the GM gave Edek
+  the ally, Edek applied from the same card: AP 5 → 8 (a second Protection: repeats are ticket 03, duplicates App2).
+- Protection cast failed (80) and fumbled (99): no snapshot, no Apply effect.
+- Pre-v0.9 spell card: no Apply effect, card unchanged.
+- Blind cast card cast by Edek: Edek sees no Apply effect (`isContentVisible` false); the GM sees it.
+- A card with snapshot version 99: Apply effect disabled with the explanation and the manual-recipe pointer.
+- No console errors on either client.
+
+Not checked in a running world: the SRD Protection template from the pack (needs `yarn build:packs` with the world
+closed; `yarn check:packs` compiles it). Whispered (not blind) cards rely on the same `isContentVisible`.
+
+### 2026-11-27: review fixes
+
+- Self: the snapshot records the caster's own actor UUID (a token actor's names its token) instead of the base
+  actor's, so a caster whose unlinked token is gone offers no Self rather than falling back to the base actor.
+  Checked in the world with a card whose unlinked speaker token was deleted: no recipients.
+- `validateSnapshot` also requires a finite amount for rounds and world time, and a known unit for world time.
+  Confirm notifies when the snapshot is invalid instead of returning silently.
+- The dialog builds token candidates in one place (`tokenCandidate`).
+- Kept as designed: disabled templates are left out of new casts (documented on the Magic page), and an open dialog
+  for a card is brought to the front rather than replaced, keeping its one confirmation id.

@@ -10,6 +10,8 @@ import {
   spellMagicPointCost,
 } from '../../utils/magic.js';
 import { createChatMessage } from '../../utils/chat.js';
+import { castSnapshot } from '../../utils/applied-effects.js';
+import { isTemplate } from '../../utils/effect-contributions.js';
 import { promptSpellCast } from '../../application/spell-cast-dialog.js';
 
 const SpellCastTemplate = 'systems/oq/templates/chat/parts/spell-cast.hbs';
@@ -101,7 +103,33 @@ export class OQSpell extends OQBaseItem {
     const testRollResult = await evaluateTestRoll(castRollData);
     const mpSpent = spellCastingCost(testRollResult.rollResult, fullCost);
     await this.parent.spendMp(mpSpent);
-    await postTestRoll(castRollData, testRollResult, { rollable: true, mpSpent });
+    const snapshot = this.castSnapshot(castRollData, testRollResult.rollResult);
+    const flags = snapshot ? { [CONFIG.OQ.ChatConfig.MessageFlags.castSnapshot]: snapshot } : {};
+    await postTestRoll(castRollData, testRollResult, { rollable: true, mpSpent }, flags);
+  }
+
+  /**
+   * What the card of a cast records for Apply effect: the enabled templates resolved at the cast magnitude, with the
+   * spell and its caster. Undefined unless the test succeeded and the spell has templates.
+   * @param {{magnitude: number, speaker: object}} castRollData
+   * @param {string} outcome
+   * @returns {object|undefined}
+   */
+  castSnapshot({ magnitude, speaker }, outcome) {
+    const enabledTemplates = this.effects.filter((effect) => isTemplate(effect) && !effect.disabled);
+    if (!enabledTemplates.length) return undefined;
+    const item = { uuid: this.uuid, compendiumSource: this._stats.compendiumSource };
+    const templates = enabledTemplates.map((effect) => ({ template: effect.toObject(), item }));
+    const speakerToken = speaker?.scene && speaker.token ? `Scene.${speaker.scene}.Token.${speaker.token}` : null;
+    return castSnapshot({
+      source: { name: this.name, uuid: this.uuid, type: this.type },
+      spellType: this.system.type,
+      // The caster's own UUID: a token actor's names its token, so Self never falls back to the base actor.
+      speaker: { actorUuid: this.parent.uuid, tokenUuid: speakerToken },
+      magnitude,
+      outcome,
+      templates,
+    });
   }
 
   async castNoMagicPointsSpell(skipDialog) {

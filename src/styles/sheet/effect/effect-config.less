@@ -37,6 +37,11 @@
       min-width: 4em;
     }
 
+    .per-magnitude {
+      flex: 0 0 5em;
+      text-align: center;
+    }
+
     .controls {
       flex: 0 0 1.5em;
     }
@@ -44,6 +49,11 @@
     .add-change {
       margin-top: 0.25em;
     }
+  }
+
+  // `.form-group` sets a display, which would show the fields a clock does not use.
+  .template-duration [hidden] {
+    display: none;
   }
 
   .other-changes {
