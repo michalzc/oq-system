@@ -18,7 +18,9 @@ const langYamls = async () => {
 export function systemMeta() {
   return {
     name: 'system-meta',
-    async buildStart() {
+    // Not in buildStart: registering watch files that early makes the watcher lose the entry file once it is
+    // replaced by rename (sed -i, git checkout), so `start-dev reload` would load a stale build.
+    async renderStart() {
       this.addWatchFile(resolve(SRC, 'system.yaml'));
       this.addWatchFile(resolve(LANG));
       for (const n of await langYamls()) this.addWatchFile(resolve(LANG, n));

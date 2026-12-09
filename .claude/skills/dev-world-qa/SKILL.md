@@ -8,25 +8,44 @@ description: >-
 # In-world QA in the oq-dev world
 
 `start-dev` (see CLAUDE.md) runs Foundry on port 32000 with the `oq-dev` world and Chromium on `127.0.0.1:9222`, which
-the `chrome-devtools` MCP attaches to. Drive the world with `evaluate_script`, check with data reads and screenshots.
+the `chrome-devtools` MCP attaches to, and joins as Gamemaster. Drive the world with `evaluate_script`, check with data
+reads and screenshots.
 
 ## Steps
 
-1. **Attach.** `list_pages` shows `http://127.0.0.1:32000/game`. When the page or Foundry is missing, ask the user to
-   run `start-dev`; it starts processes they own. On `/setup` the world was shut down: ask the user before launching
-   it (`[data-package-id="oq-dev"] [data-action="worldLaunch"]`). On `/join`, log in as the GM (no password); the
-   navigation destroys the script, so wait for ready in the next one:
+1. **Start or attach.** Use `nix run .#start-dev --` over the `start-dev` on PATH: after a `flake.nix` edit, PATH keeps
+   the old build until direnv reloads. Check `nix run .#start-dev -- status > /dev/null 2>&1`: 0 ready, 1 starting or
+   restarting the world, 2 none runs. On 2, also check `curl -sf http://127.0.0.1:32000 > /dev/null`: Foundry may run
+   without `start-dev` (`start-foundry`).
+   - **Nothing runs:** start `nix run .#start-dev -- --headless --watch` in the background, its output in a log in the
+     scratchpad, and wait with
+     `timeout 300 sh -c 'until nix run .#start-dev -- status > /dev/null 2>&1; do sleep 2; done'`; on a timeout the
+     reason is in the log. It exits 1 at once if Foundry needs its license entered: ask the user to run `start-dev`
+     with a window once. Once ready the tab is on `/game` as Gamemaster; `list_pages`. Keep the session through review
+     so fixes are verified without a cold start, then stop it with TaskStop (the Chromium `ERROR:` lines a headless
+     session logs as it stops are harmless).
+   - **A session runs that this conversation did not start:** it is the user's. Attach and `reload` (step 2), but ask
+     before `restart-world`, and never stop it. Without `--watch`, `reload` exits 1: build and reload by hand (step 2).
+   - **Foundry runs without `start-dev`:** on `/setup` the world was shut down: ask the user before launching it
+     (`[data-package-id="oq-dev"] [data-action="worldLaunch"]`). On `/join`, log in as the GM (no password); the
+     navigation destroys the script, so wait for ready in the next one:
 
-   ```js
-   const form = document.getElementById('join-game-form');
-   form.querySelector('[name=userId]').value = [...form.userId.options].find((o) => o.text === 'Gamemaster').value;
-   setTimeout(() => form.querySelector('button[type=submit]').click(), 50);
-   ```
+     ```js
+     const form = document.getElementById('join-game-form');
+     form.querySelector('[name=userId]').value = [...form.userId.options].find((o) => o.text === 'Gamemaster').value;
+     setTimeout(() => form.querySelector('button[type=submit]').click(), 50);
+     ```
 
-2. **Rebuild.** `yarn build:code`, then `navigate_page` with `type: reload, ignoreCache: true`. Pack changes need
-   the world closed, not Foundry stopped: ask the user, return to Setup, run `yarn build:packs` (or `yarn build`),
-   then relaunch the world as in step 1. While the world runs, `yarn check:packs` only checks that they compile.
-3. **Wait for ready** at the start of every script that follows a reload:
+2. **Publish edits.** Check the exit code; the page keeps its id.
+   - Code, styles, templates, lang: `nix run .#start-dev -- reload`. Exit 1 with a build error means nothing was
+     reloaded: fix it and run `reload` again.
+   - `src/packs/`, `src/system.yaml`, `vite.config.js`: `nix run .#start-dev -- restart-world` (Setup, `yarn build`,
+     relaunch, join). If the build fails it exits 1 and the world stays in Setup with the watcher stopped: fix the build
+     and run it again. While the world runs, `yarn check:packs` only checks that the packs compile.
+   - `flake.nix`, `flake.lock`: stop the session and start again; Chromium restarts, so `list_pages` again.
+   - Without `start-dev`: `yarn build:code`, then `navigate_page` with `type: reload, ignoreCache: true`. Packs need the
+     world in Setup: ask the user, return to Setup, run `yarn build:packs`, relaunch the world as in step 1.
+3. **Wait for ready** at the start of every script that follows a reload you did not make with `start-dev reload`:
 
    ```js
    for (let i = 0; i < 60 && !game.ready; i++) await new Promise((r) => setTimeout(r, 500));
@@ -66,7 +85,9 @@ the `chrome-devtools` MCP attaches to. Drive the world with `evaluate_script`, c
    - Every control of a form the change touches, not only the ones the scenario needs: set each `select`/`input`
      and fire `change` on it while a `window` `error` listener records exceptions. Core listeners that throw on a
      change (see `docs/foundry-v14-notes.md`, Active Effects) leave no console warning and no visible trace.
-   - `list_console_messages` with `types: ["error", "warn"]`: none expected.
+   - `list_console_messages` with `types: ["error", "warn"]`: none expected. Errors logged at startup or during a
+     reload are also in the `start-dev` log: `grep -F '[browser]' "$LOG"` (trimmed to 12 lines; warnings are not
+     printed).
 6. **Record** the result in the ticket's `## Comments`: date, Foundry version, world, client (GM or player), each
    scenario with its observed values, and anything not checked.
 
@@ -74,7 +95,9 @@ the `chrome-devtools` MCP attaches to. Drive the world with `evaluate_script`, c
 
 Legacy data has to be stored by the old code. While the page still runs the previous build, create the fixtures
 (actors, unlinked tokens with deltas, a locked world compendium, an exported JSON kept in `localStorage`); then
-`yarn build:code` and reload into the new build, which runs the migration. Check what was stored with the raw
+`start-dev reload` (or `yarn build:code` and a reload) into the new build, which runs the migration. Under `--watch` the
+watcher rebuilds `build/` as soon as the migration is saved, so create the fixtures first, or open no new sheet or
+template meanwhile: templates load lazily from the new build. Check what was stored with the raw
 `modifyDocument` read above. To test a retry, pass `navigate_page` an `initScript` that waits for `window.Hooks` and
 registers a `preUpdateActor` hook returning `false` for one document while `options.diff === false`; answer the
 migration's dialog with Retry, then reload without the script.

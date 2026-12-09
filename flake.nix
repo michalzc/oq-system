@@ -29,6 +29,7 @@
           packageId = "oq";
           worldId = "oq-dev";
           worldTitle = "OpenQuest Development";
+          autoJoin = "Gamemaster";
           buildCommand = [
             "${yarn}/bin/yarn"
             "build"
@@ -51,7 +52,7 @@
       };
       packages.${system} = {
         foundryvtt = env.package;
-        foundryvtt-13 = env.package;
+        foundryvtt-14 = env.package;
         start-foundry = env.launcher;
         start-dev = env.devLauncher;
       };
