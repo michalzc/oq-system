@@ -29,7 +29,8 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
     tag: 'form',
     position: { width: 480 },
     window: { title: 'OQ.Apply.Title' },
-    form: { handler: ApplyEffectDialog.#onConfirm, closeOnSubmit: true },
+    // Closed by the handler: a refused or failed confirmation keeps the dialog, and its application id, for a retry.
+    form: { handler: ApplyEffectDialog.#onConfirm, closeOnSubmit: false },
   };
 
   static PARTS = {
@@ -170,19 +171,28 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
     const notify = (key, level = 'info') => ui.notifications[level](game.i18n.format(key, { recipient: choice.name }));
 
     const plan = this.#plan(actor, Boolean(formData.object[`newApplication.${this.choices.indexOf(choice)}`]));
-    if (plan.action === 'keep') return notify('OQ.Apply.Kept');
-    if (plan.action === 'alreadyApplied') return notify('OQ.Apply.AlreadyApplied');
+    if (plan.action === 'keep' || plan.action === 'alreadyApplied') {
+      notify(plan.action === 'keep' ? 'OQ.Apply.Kept' : 'OQ.Apply.AlreadyApplied');
+      return this.close();
+    }
 
     this.#writing = true;
-    form.querySelector('button[type=submit]')?.setAttribute('disabled', '');
+    const submit = form.querySelector('button[type=submit]');
+    submit?.setAttribute('disabled', '');
+    let applied;
     try {
-      await this.#write(actor, choice);
+      applied = await this.#write(actor, choice);
     } finally {
       this.#writing = false;
+      if (!applied) submit?.removeAttribute('disabled');
     }
+    if (applied) return this.close();
   }
 
-  /** Creates the effects and their receipts, and reports the outcome. */
+  /**
+   * Creates the effects and their receipts, and reports the outcome.
+   * @returns {Promise<boolean>} whether every effect was written
+   */
   async #write(actor, choice) {
     const snapshot = this.snapshot;
     const now = clockNow();
@@ -209,7 +219,7 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
     const outcome = writeOutcome({ plannedEffectIds, effectIdsNow: actor.effects.map(({ id }) => id) });
     if (outcome === 'failed') {
       ui.notifications.error(game.i18n.format('OQ.Apply.Failed', { recipient: choice.name }));
-      return;
+      return false;
     }
     const written = applicationReceipts({
       applicationId: this.applicationId,
@@ -227,6 +237,7 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
         recipient: choice.name,
       }),
     );
+    return true;
   }
 }
 
