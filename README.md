@@ -4,7 +4,7 @@ OpenQuest SRD system for Foundry VTT
 
 ## Status
 
-Beta. The current development version requires Foundry VTT 14 and targets 14.369; it was last verified in a running
+Beta. The current development version requires Foundry VTT 14 and targets 14.370; it was last verified in a running
 world on 14.368.
 Both actor sheets, all six item sheets, the dialogs and the combat tracker use ApplicationV2.
 Sheets and dialogs retain the light parchment theme. See [docs/migration-issues.md](docs/migration-issues.md) for
@@ -120,7 +120,7 @@ actors, items, magic, rolls, chat commands and the combat tracker.
 ## Development
 
 Building the system needs only Node.js (`^20.19` or `>=22.12`; Node.js 24 is recommended) and Yarn 1.
-Running Foundry VTT 14.369 also requires Node.js 24 (24.13.1 or later).
+Running Foundry VTT 14.370 also requires Node.js 24 (24.13.1 or later).
 Nix is optional: the [Nix environment](#nix-environment-optional) below adds pinned tooling, a packaged
 Foundry VTT and one-command launchers, but nothing in the build depends on it.
 
@@ -177,12 +177,12 @@ their colour tells users something wasn't migrated. Never use them in code, temp
 ### Nix environment (optional)
 
 The project uses the shared [foundry-dev](https://github.com/michalzc/foundry-dev) flake,
-pinned in `flake.lock`. `flake.nix` owns the Foundry 14.369 archive hash and Node.js 24 selection;
+pinned in `flake.lock`. `flake.nix` owns the Foundry 14.370 archive hash and Node.js 24 selection;
 Yarn uses the same Node.js version. Download your licensed Node.js archive, name it
-`FoundryVTT-14.369.zip`, and import it before entering the shell:
+`FoundryVTT-14.370.zip`, and import it before entering the shell:
 
 ```sh
-nix-store --add-fixed sha256 FoundryVTT-14.369.zip
+nix-store --add-fixed sha256 FoundryVTT-14.370.zip
 direnv allow
 # Or without direnv:
 nix develop
@@ -203,15 +203,29 @@ nix run .#start-dev -- --watch
 ```
 
 The launcher builds the system, links `build/` into `foundryvtt-data/Data/systems/oq`, starts Foundry
-on port 32000, creates or reuses the `oq-dev` world, and opens its join screen in Chromium.
-Select the GM/user in the browser. Stop any Foundry instance using this checkout's build before launching;
+on port 32000, creates or reuses the `oq-dev` world, and opens it in Chromium.
+Stop any Foundry instance using this checkout's build before launching;
 the initial build replaces compendium databases. Existing worlds are preserved and checked for the `oq` system.
 Use a separate data directory when switching Foundry major versions: a world created or opened by Foundry 14
 cannot be launched by Foundry 13. Set `FOUNDRY_DATA_PATH` to choose another data directory.
 
 `--watch` runs `yarn dev` after startup, watching code, Less styles, YAML metadata, and public assets.
-Refresh the browser after a rebuild; there is no automatic page reload. Ctrl+C or closing Chromium stops
-the processes started by the launcher.
+The launcher joins the world as Gamemaster (`autoJoin` in `flake.nix`); `--headless` runs Chromium without a
+window. The session's terminal prints build errors, Foundry's own output, and the Foundry tab's errors as
+`[browser]` lines. Ctrl+C or closing Chromium stops the processes started by the launcher.
+
+While a session runs, use these from another terminal:
+
+| Changed | Run |
+| --- | --- |
+| Code, styles, templates, language files (needs `--watch`) | `start-dev reload` |
+| `src/packs/`, `src/system.yaml`, `vite.config.js` | `start-dev restart-world` |
+| `flake.nix` or `flake.lock` | Ctrl+C, reload the shell, start again |
+
+`start-dev reload` waits for the watcher's rebuild and reloads the Foundry tab; if the build failed it prints the
+error and reloads nothing. `start-dev restart-world` returns the world to Setup, runs `yarn build`, and relaunches
+and joins the world, keeping Foundry and Chromium running. `start-dev status` exits 0 when the session is ready,
+1 while it is starting or restarting the world, and 2 when none runs.
 
 `start-dev` defaults to the `oq-dev` world and `foundryvtt-data` at the Git checkout root,
 including from subdirectories. Use `FOUNDRY_WORLD`, `FOUNDRY_PORT`, and `FOUNDRY_DATA_PATH` to override these
@@ -225,7 +239,8 @@ port and update the MCP endpoint accordingly. Occupied Foundry or debugging port
 
 On first use, enter the Foundry license and accept its terms in Chromium if requested. If the data directory
 requires administrator authentication, set `FOUNDRY_ADMIN_PASSWORD` and optionally `FOUNDRY_ADMIN_USERNAME`,
-or create and launch `oq-dev` manually in Chromium when prompted. Player login remains interactive.
+or create and launch `oq-dev` manually in Chromium when prompted. Headless sessions cannot answer these prompts:
+run `start-dev` with a window the first time.
 
 For manual startup, build with `yarn build` while Foundry is stopped and link
 `foundryvtt-data/Data/systems/oq` to this checkout's `build/` directory. Run `start-foundry` for the setup screen,
@@ -234,13 +249,12 @@ Outside the shell, use `FOUNDRY_WORLD=oq-dev nix run .#start-foundry`. This laun
 `FOUNDRY_PORT` and `FOUNDRY_DATA_PATH`; relative data overrides resolve against the current directory.
 Extra command-line arguments are forwarded to Foundry.
 
-The development environment uses Foundry 14.369; the system manifest sets both the minimum and verified
+The development environment uses Foundry 14.370; the system manifest sets both the minimum and verified
 compatible version to 14.
 
 Entering the shell exports `FOUNDRY_APP_PATH` and refreshes the ignored `foundryvtt-api`
 symlink for editor navigation. Existing real files or directories at that path are preserved.
-The `foundry` shell alias is available. The `foundryvtt` package provides the pinned Foundry 14.369 build;
-the legacy `foundryvtt-13` package alias currently points to that same build.
+The `foundryvtt` (alias `foundryvtt-14`) package provides the pinned Foundry 14.370 build.
 
 Run `nix flake update foundry-dev` to upgrade the shared environment, then commit
 `flake.lock`. This does not change the project's Foundry version or archive hash.

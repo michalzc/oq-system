@@ -44,8 +44,8 @@ if (!check) {
   const inUse = await packsInUse(BUILD_PACKS);
   if (inUse.length) {
     console.error(
-      `Foundry has ${inUse.join(', ')} open in ${BUILD_PACKS}. Leave the world for Setup before building packs, ` +
-        'or run `yarn check:packs` to only check that they compile.',
+      `Foundry has ${inUse.join(', ')} open in ${BUILD_PACKS}. Run \`start-dev restart-world\`, or leave the ` +
+        'world for Setup before building packs; `yarn check:packs` only checks that they compile.',
     );
     process.exit(1);
   }

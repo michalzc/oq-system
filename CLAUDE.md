@@ -28,13 +28,24 @@ is left for Setup (Return to Setup), `yarn build` runs; while the dev world runs
 `yarn check:packs` stand in for it. A pre-commit hook runs lint-staged (eslint --fix, stylelint, prettier).
 Prettier: single quotes, trailing commas, 120 columns.
 
-The optional Nix shell (`direnv allow` / `nix develop`) provides `start-dev [--watch]`, which builds, links `build/`
-into `foundryvtt-data/Data/systems/oq`, starts Foundry on port 32000 with the `oq-dev` world, and opens Chromium with
-remote debugging on `127.0.0.1:9222`, which the Chrome DevTools MCP in `.mcp.json` attaches to. The shell also creates
-the `foundryvtt-api` symlink to the Foundry sources, the place to look up Foundry v14 APIs; read
-`docs/foundry-v14-notes.md` first for its known traps (startup order, settings, forms, forcing dice). There is no live
-reload: refresh the browser after a rebuild; after changing `src/packs/`, return to Setup, run `yarn build:packs`, relaunch the
-world.
+The optional Nix shell (`direnv allow` / `nix develop`) comes from the shared
+[`michalzc/foundry-dev`](https://github.com/michalzc/foundry-dev) flake (read its README before changing `flake.nix`).
+It provides `start-dev [--watch] [--headless]`, which runs `yarn build`, links `build/` into
+`foundryvtt-data/Data/systems/oq`, starts Foundry on port 32000 with the `oq-dev` world, opens Chromium with remote
+debugging on `127.0.0.1:9222` (the Chrome DevTools MCP in `.mcp.json` attaches to it) and joins as Gamemaster
+(`autoJoin` in `flake.nix`). `--watch` runs `yarn dev`; `--headless` opens no window. The session prints the Foundry
+tab's errors as `[browser]` lines. While it runs, from another terminal:
+
+- `start-dev status`: exit 0 when ready, 1 while starting or restarting the world, 2 when no session runs.
+- `start-dev reload` (needs `--watch`): waits for the watcher's rebuild, then reloads the tab until `game.ready`; if the
+  build failed it prints the error and exits 1 without reloading. Use it after code, style, template or lang edits.
+- `start-dev restart-world`: returns the world to Setup, runs `yarn build`, relaunches the world and joins again,
+  keeping Foundry and Chromium running. Use it after `src/packs/`, `src/system.yaml` or `vite.config.js` changes.
+
+A `flake.nix`/`flake.lock` change needs a full restart. The shell also creates the `foundryvtt-api` symlink to the
+Foundry sources, the place to look up Foundry v14 APIs; read `docs/foundry-v14-notes.md` first for its known traps
+(startup order, settings, forms, forcing dice). Without a `start-dev` session, refresh the browser after a rebuild;
+after changing `src/packs/`, return to Setup, run `yarn build:packs`, relaunch the world.
 
 ## Architecture
 
