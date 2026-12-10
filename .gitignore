@@ -46,3 +46,5 @@ foundryvtt-api
 
 # Claude Code agent worktrees
 .claude/worktrees/
+
+foundryvtt-api.md
