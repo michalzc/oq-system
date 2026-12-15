@@ -1,0 +1,1161 @@
+_id: Mh8G9J0bYSmrMsg0
+name: Spell and Ability Coverage
+folder: null
+sort: 0
+flags: {}
+ownership:
+  default: 0
+pages:
+  - _id: Vg3cElafCMBQXIUQ
+    name: Overview
+    type: text
+    sort: 100000
+    title:
+      show: true
+      level: 1
+    text:
+      content: |-
+        <p>This journal lists every spell of the OpenQuest SRD and says what the system does for it in the installed version:
+            what it calculates, and what you do by hand at the table. The Personal Magic, Divine Magic and Sorcery pages have one
+            row per spell. Each row links the spell in the Spells compendium: open it, or drag it onto a character sheet.</p>
+        <p>The pages describe what this version actually does. A spell whose effect template has not been added yet is listed as
+            <strong>Manual</strong>, whatever later versions will do for it; its row changes when its template ships.</p>
+
+        <h2>Treatments</h2>
+        <p>Every row has exactly one treatment:</p>
+        <ul>
+            <li><strong>Automated</strong>: the spell has an effect template whose numbers are the whole ongoing effect. Once
+                it is applied, the system recalculates the recipient's values while the effect lasts. Protection is an
+                example: +1 armour point per point of magnitude.</li>
+            <li><strong>Assisted</strong>: the system calculates part of the effect and the rest is done by hand. Shield is an
+                example: its armour points are calculated, its bonus against malign magic is entered in the test dialogue.</li>
+            <li><strong>Manual</strong>: the spell has no effect template, so the system calculates nothing for it on its
+                own; anything calculated comes from effects you add by hand. The row gives the steps: tests
+                to roll, Hit Points or Magic Points to change with <code>/hp</code> or <code>/mp</code>, modifiers to enter in
+                <strong>Other Mods</strong>, effects or status markers to add and remove. Manual does not mean
+                unsupported: it means a person does it.</li>
+        </ul>
+        <p>Casting itself is the same for every row: the casting test and magic points, or the remaining magnitude of a Divine
+            spell, as the Magic page of the System Documentation describes.</p>
+
+        <h2>A person always decides</h2>
+        <p>No treatment casts, resists or damages on its own. Whatever the treatment, the players and the GM decide whether the
+            spell worked (including the target's resistance test), who receives it, and whether to apply it. Automated means
+            that once you have clicked <strong>Apply effect</strong> for a recipient, its numbers are right; it never means
+            the spell was applied for you. Damage and healing are always applied by someone, through <code>/hp</code> or the
+            damage card, and a person decides when an effect ends and deletes it.</p>
+
+        <h2>Reading a row</h2>
+        <ul>
+            <li><strong>Spell</strong>: a link to the spell's item. Two SRD spells are not in the compendium yet; their rows
+                say <em>SRD only</em> and cite the rules (see below).</li>
+            <li><strong>Treatment</strong>: Automated, Assisted or Manual.</li>
+            <li><strong>The system calculates</strong>: what changes on its own once the effect is applied.</li>
+            <li><strong>At the table</strong>: what you do by hand. A <em>hand-made effect</em> is one you add yourself with
+                the + button of the recipient's Effects list (see the Actors page); a <em>reminder effect</em> is a hand-made
+                effect with no changes, kept for its name and rules text.</li>
+        </ul>
+
+        <h2>Spells listed differently</h2>
+        <ul>
+            <li><strong>Binding Spirits</strong> is not a separate spell in the SRD. It is the procedure for binding a spirit,
+                described inside Call Spirit. The compendium has an item for it so the procedure is at hand, and it has its own
+                Manual row, but it is not counted as an SRD spell: the SRD has 163 spells, and the pages have 164 rows.</li>
+            <li><strong>Earth Scream</strong> (the Axe Maidens' special Divine spell in the sample Earth Mother religion) and
+                <strong>Venom</strong> (the last Sorcery spell) are genuine SRD spells missing from the Spells compendium.
+                Their rows give the rules until the items are added.</li>
+            <li><strong>Heal Body</strong> is named in the sample Earth Mother religion's spell list, but the SRD never
+                describes it. It has no item and no row. Divine Heal is the SRD's full-healing spell; treating Heal Body as
+                Divine Heal is the GM's ruling.</li>
+            <li><strong>Fist of Wind</strong> is the SRD's Fist of the Wind. <strong>True Axe</strong>, from the same sample
+                religion, is True (Weapon) for axes. The sample sorcery school's <em>Create Scroll</em> is the Sorcery spell
+                Make Scroll; the Personal Magic Create Scroll is a different spell.</li>
+        </ul>
+
+        <h2>Spells handled differently</h2>
+        <p>Some spells look numeric but are handled differently on purpose:</p>
+        <ul>
+            <li><strong>Fly</strong> is Manual. Its speed (6m plus 2m per allocated point of magnitude) is a flying speed, and
+                the system has only one movement rate: changing it would make the recipient walk faster too. Track the flying speed
+                by hand.</li>
+            <li><strong>Care</strong> is Manual. Its numbers are the caster's own Protection or Countermagic: cast those and
+                apply them to the recipient through their own cards. Nothing links the two spells.</li>
+            <li><strong>Speedart</strong>'s +20 to hit and +3 damage are not optional: they apply to every use of the chosen
+                missile weapon while the spell lasts. Fire only the shot it is meant for with that weapon, then end the
+                spell.</li>
+        </ul>
+
+        <h2>Rulings this version makes</h2>
+        <ul>
+            <li><strong>Hamper</strong> and <strong>Mindblast</strong>: the SRD gives no minimum. This system's ruling is that
+                movement and INT never go below 0, so set <strong>Minimum</strong> 0 on the hand-made effect.</li>
+            <li><strong>Firearrow</strong> adds its 1D10 fire damage to the arrow's normal damage. The SRD describes a 1D10
+                fire hit without saying it adds; if you rule that it replaces the normal damage, roll only the 1D10.</li>
+        </ul>
+
+        <h2>Unclear source rules</h2>
+        <p>These SRD rules are ambiguous or contradict each other. The system does not correct them; the GM rules.</p>
+        <ul>
+            <li><strong>Spirit Resistance</strong>: the sentence comparing the magnitude with the spirit's POW is garbled in
+                the SRD. Its row reads it as: a spirit whose POW is lower than the magnitude cannot touch the recipient.</li>
+            <li><strong>Heal Body</strong>: named but never described (see above).</li>
+        </ul>
+      format: 1
+    _key: '!journal.pages!Mh8G9J0bYSmrMsg0.Vg3cElafCMBQXIUQ'
+  - _id: rRMv8nUh6ym5C29v
+    name: Personal Magic
+    type: text
+    sort: 200000
+    title:
+      show: true
+      level: 1
+    text:
+      content: |-
+        <p>Personal Magic spells from the SRD, cast with Personal Magic Casting. Treatments and columns are explained on the Overview page.</p>
+        <table class="oq-coverage">
+        <thead>
+        <tr>
+        <th>Spell</th>
+        <th>Treatment</th>
+        <th>The system calculates</th>
+        <th>At the table</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.Ma4gtc3Giu4qJAu3]{Animal Whisperer}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The GM resolves the animal’s resistance. On success the animal calms, or gets another Persistence test against Fear or Scare; remove that condition only if it succeeds.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.BSGBMMjjtThXnSdw]{Babel}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Add a reminder effect to the target: speech is gibberish and it cannot cast spells. Delete it when the spell ends.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.lVK6BXRyvyctdYMw]{Back Eyes}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The recipient can see behind; the GM allows Perception tests and awareness to the rear when relevant. No Perception bonus and no token vision change.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.iwKYAf5tMHlh3eaB]{Beast Call}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The GM checks the animal’s INT and resistance, then moves it towards the caster. The spell ends when the animal arrives, meets a barrier or threat, or another caster controls it.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.dkm3WaqZ20np7giO]{Befuddle}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The GM resolves resistance. While it lasts, enter −20 in Other Mods on tests of skills whose formula uses INT directly; the target casts no spells and takes no offensive actions. Add a reminder effect and delete it when the spell ends.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.jEIUyZGN8LsE8V71]{Binding Spirits}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Not a separate SRD spell: the binding procedure inside Call Spirit (see the Overview). Resolve spirit combat, spend the growth point and note the binding, or the possession or flight; nothing is created or bound automatically.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.ozNubPa2QeVHcBe4]{Block Sense (Sense)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Choose the sense and resolve resistance. Put a status marker on the token (Blinded or Deafened where it fits) or add a reminder effect; the GM rules on affected actions and removes it when the spell ends.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.Guze8QoPo8pHfNAE]{Call Spirit (Type)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Choose the spirit and resolve its Persistence test. Place a token for it and adjudicate its single service or return. Binding it is the Binding Spirits procedure.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.vki0TblIDyvLzexW]{Care}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Apply the caster’s current Protection or Countermagic to the recipient through those spells’ own cards; end them on the recipient when the caster’s spell ends. Nothing links the two automatically.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.1D8E2p8uLU78BcO3]{Clear Path}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Chosen travellers ignore tangled brush; extra companions come from the magnitude. Movement rate does not change.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.MtrN7Hi63h17yCU6]{Coordination}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>While it lasts, enter +10 per point of magnitude in Other Mods on Dodge tests, on DEX-based Athletics tests the player judges relevant, and add it to combat order when declaring. DEX itself does not change.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.zunOLK1W20gqEX38]{Countermagic}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Add a reminder effect named with the magnitude. When a hostile spell targets the recipient, compare magnitudes and cancel the spell if Countermagic’s magnitude is equal or higher; delete the reminder after that first attempt, even if it fails.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.ZOJzXJBKf49TXjrC]{Cover Blind Side}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Treat attacks from the rear and flank as frontal for the recipient’s reactions. It grants no extra reactions and no combat bonus.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.rGSj5N0pUmsCpADO]{Create Charms}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Create the charm as an item and record the stored spell, the growth cost and whether it is single-use or reusable in its description. The wielder casts it with their own skill and MP.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.0PGqW5LIHcwCrtHb]{Create Magic Point Store}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Create the store as an item and record its capacity, balance, refills and growth cost in its description. It never raises the owner’s MP maximum.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.dYIe4pVDjD4Iy9so]{Create Potion}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Create the potion as an item and record its ingredients and stored spells. When drunk, its spells succeed automatically and cost the drinker no MP: cast or apply each effect by hand, then delete the potion.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.IYC4DNTyAzPBr2ox]{Create Scroll}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Create the scroll as an item and record its spell, cost and whether it is reusable. Check literacy; learning from it or casting it (a full round) is resolved by hand, and it fades on the appropriate outcome.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.A2H5Z7m0fHwHbE9O]{Cushion Fall}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The recipient takes no falling damage while the spell lasts; simply do not apply it. Other damage is unaffected.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.KTbOwmCnqkPx0qDP]{Darkwall}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Draw the darkness on the scene. Ordinary light and sight fail inside it; sonar and night vision still work. No automatic token lighting or Blinded condition.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.41oB62JwTINNK0lR]{Demoralise}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The target resists with Persistence. On failure, halve all its combat skills for tests (enter the difference in Other Mods), and it casts no offensive spells. If it takes effect before combat begins, the target runs or surrenders rather than fight. Demoralise and Fanaticism cancel each other.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.qw1qjNPrcxtU5j6k]{Detect (Type)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The GM names the closest eligible target, if any, considering obstacles and Countermagic.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.DsJmssMEUeKIman3]{Dispel Magic}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Spend the magnitude on effects from the strongest down; stop at the first that cannot be removed. Delete each removed effect whole from the recipient’s Effects list.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.BIGBwfiGy0G6H4TY]{Disruption}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Resolve the Resilience test, then post <code>/hp</code> with magnitude D4 (for example <code>/hp 3d4</code>) and click Apply damage and ignore armour.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.VOPxet0yrdFGYcd9]{Drive Out Spirit}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The spirit tests Persistence with −10 per point of magnitude in Other Mods. If it fails, it leaves: remove the possession effects by hand.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.CDoZFt6A4Auhu1rA]{Dull Weapon}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Subtract 2 per point of magnitude from that weapon’s damage when rolling it (edit the damage formula on the card or apply the difference by hand). The wielder’s Damage Modifier is untouched.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.mwsxUWy7n0yQbcYH]{Enhance (Skill)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Enter +10 per allocated point of magnitude in Other Mods on tests of the chosen non-combat skill. The learned skill and Master status do not change.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.8OrPsVhdGKtXNG9c]{Extinguish}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Compare the fire’s size with the magnitude and put out that fire; remove any burning reminder.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.8Gfm6mER1EmtGt88]{Fanaticism}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>While it lasts, enter +20 in Other Mods on Close Combat and Unarmed Combat tests and +50 on Persistence tests. The recipient casts no spells. Demoralise cancels it; Berserk supersedes it.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.cz1SqNZ0UbkCv086]{Farsight}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The GM extends the caster’s sight by 20m per point of magnitude while they concentrate, judging obstructions. No Perception bonus or token vision change.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.QXXWPPq6r9zVf8ix]{Firearrow}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>When the arrow hits, roll 1D10 magical fire damage with <code>/hp 1d10</code>; the GM rules whether it adds to or replaces the normal damage (see the Overview). Burning does 1D10 a round until put out. Not with Speedart or Multimissile.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.6MGL5vr5eJyzrelJ]{Fireblade}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>On a hit, roll the weapon’s damage as usual and add 1D10 magical fire with a separate <code>/hp 1d10</code>, so fire and normal damage stay apart. Burning follows the spell text. Not with Weapon Enhance.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.7DsZL0kXlZPwQRZF]{Fist of Gold}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Roll 1D10 GD per point of magnitude for the apparent sum and describe the illusion. Never add real money.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.zr5mLyRPWg3CK5dw]{Fist of Wind}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Make one immediate unarmed attack per point of magnitude, each rolled separately. (The SRD heading is Fist of the Wind.)</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.nIVMdctYj4lUc6vv]{Frostbite}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The target resists with Resilience; on failure post <code>/hp 1d8</code> and click Apply damage and ignore armour; magical protection against cold still counts, so reduce the roll by hand if it applies.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.HVxhfYTp8OK3Nfig]{Glue}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Whoever enters or tries to escape tests Athletics against magnitude ×10; a stuck creature is held for the round. Put a status marker on the token or add a reminder effect.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.2iuxEOg9k5rqfARf]{Harden}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The object cannot break and brittle improvised weapons can be used. It adds no armour points and no damage.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.VNQBunIs7U7XwhvY]{Heal}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Post <code>/hp</code> with the magnitude (for example <code>/hp 4</code>) and click Heal. At magnitude 6 a mortal wound is restored to 1 HP; at magnitude 5 it cures one poison or disease, but not characteristic loss. It cannot resurrect.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.YEaEdiMtDpvGDU9H]{Hinder (Skill)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The target resists with Persistence; on failure enter −10 per allocated point of magnitude in Other Mods on the target’s next test of the named skill, then end the spell.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.neD6x5aAxSJK0TM1]{Ignite}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Check that the target is flammable and resolve a living target’s resistance, then the GM adjudicates the fire and its damage.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.0GyQnxPmYhhKYdfP]{Ironmind}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Enter +20 in Other Mods on Persistence tests against mental magic or opposed Influence only.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.gk05aa2CD9elc0eZ]{Leap}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Move the target up to 2m per point of magnitude. Resolve an unwilling target’s resistance and any falling damage with <code>/hp</code>. Movement rate does not change.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.QTadCqCvts21QBPg]{Levitating Disc}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Represent the disc with a token or drawing; it carries according to its size and moves at twice the magnitude in metres. The GM moves it and its passengers.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.aEi0aLb9CQZErKb2]{Light}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Set up the light on the scene or token by hand, or describe it.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.ehBwQ8Ste0WUgvLs]{Lock}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Note on the locked object that it resists opening at magnitude ×10%. Resolve forcing or picking against it; the spell ends when the lock is breached.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.ebUWB1yhqUg19fBY]{Mindspeech}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Choose the targets: they can whisper telepathically with the caster in a shared language. Add a reminder effect if useful.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.W6LfOE2qnouv14aY]{Mobility}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Add a hand-made effect to the recipient: Movement rate, Add 2 × magnitude. Delete it when the spell ends.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.xVKWKkfGPhkiTeHo]{Multimissile}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>When firing, make one extra attack roll per point of magnitude, each separate, without the wielder’s Damage Modifier and without critical hits. Then end the spell. Not with Speedart or Firearrow.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.CXBIhgsML0GalQWH]{Personal Insight}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The GM gives a short personal answer relevant to the question.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.WvwDHB2bmQwD4aMd]{Pierce}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>For hits with the chosen bladed or pointed weapon, ignore armour points equal to the magnitude, magical armour included; reduce the damage card by hand. The target’s armour is otherwise unchanged.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.g6dVEuxsN0egrt3O]{Protection}</td>
+        <td>Automated</td>
+        <td>+1 armour point per point of magnitude on the recipient, from Apply effect on the card.</td>
+        <td>Choose who receives it and click Apply effect. Delete the effect when the spell ends; damage is applied as usual.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.ISkvUuoIXNJRrhS8]{Push/Pull}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Check SIZ or ENC and resistance, then move the object; distance depends on the surface. Only objects that would naturally hurt do damage, applied with <code>/hp</code>.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.XRgS94ul4XHHLRWE]{Read Emotion}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The target resists with Persistence; on failure the GM tells the caster its true emotion.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.B06EbrTwKUAhjXSb]{Resist (Element)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Enter +10 per point of magnitude in Other Mods on resistance tests against the element, and subtract 2 per point of magnitude from that element’s damage before applying it.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.cp8ivAlWQwPKvOmS]{Restore Energy}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Remove one fatigue level per point of magnitude in your notes; the system does not track fatigue.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.gFDVZ3s5sFMurNUK]{Sap Energy}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Resolve the Resilience test, then add one fatigue level per point of magnitude in your notes; the system does not track fatigue.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.mkwN0uOp91TtfqgZ]{Scare}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Resolve resistance and roll 1D6 rounds. The target withdraws from the caster; add a reminder effect and delete it at the end.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.4Y6au3m7arIgydU4]{Second Sight}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Enter +20 in Other Mods on Perception tests to find hidden magical items, people or creatures. The GM reveals relative POW and hazy invisible beings.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.bh5Ja3uvvmwA9oDu]{Slip}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The target tests Dodge; on failure put the Prone status marker on its token.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.rXyoelLqE1hOMmmq]{Slow}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Add a hand-made effect: Movement rate, Add −2 × magnitude, Minimum 1. Delete it when the spell ends.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.4C94G7NBZiO28ovx]{Speedart}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>For the next shot with the chosen missile weapon, enter +20 in Other Mods and add 3 to its damage. End the spell after firing. Not with Firearrow or Multimissile.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.akhNtGzmNREsv40l]{Spirit Shield}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Add a reminder effect named with the magnitude. Reduce spirit-combat MP damage to the recipient by the magnitude, then apply the rest with <code>/mp</code> and Decrease Magic Points.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.PgUTzWcFwek9oPOt]{Strength}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Add 1 per point of magnitude to the recipient’s damage rolls (nonmagical) by hand, and enter +10 per point of magnitude in Other Mods on STR-based Athletics tests. STR does not change.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.vUFkB9O3d5SjlZVL]{Talk to Animal}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The GM checks speech, hearing and the 10m range; the caster can talk with the animal. No skill bonus.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.l6xH28jDM3a2mX8k]{Tongues}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Choose the language: the recipient speaks it perfectly while the spell lasts. The learned language skill does not change.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.jrIlieYWs3qS4qGA]{Truth Seeker}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Enter +10 per point of magnitude in Other Mods on the next test that discovers lies, secrets or hidden objects, with no other spell bonus; then end the spell.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.JcLmy8uLAvjBTfGm]{Unlock}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Roll magnitude ×20%, adjusted for the lock’s intricacy, opposed by a magical Lock if present. The GM opens the lock and ends Lock if it applies.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.bl6L0iB5JANGwvxH]{Vigour}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Open the recipient’s Temporary Hit Points dialogue and grant a pool labelled Vigour of 2 × magnitude, at most the normal HP maximum. Remove what remains of that pool when the spell ends.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.cqpoOFizBVzf1CZU]{Vomit}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Resolve the Resilience test. The target is disabled for magnitude rounds: add a reminder effect. On a fumble apply 1D6 damage with <code>/hp 1d6</code>.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.UZxbpl0Ii2BbrGUs]{Walk on (Element)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Choose the element: the recipient walks on it without sinking or harm. Track the extra duration from the magnitude. No movement or armour change.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.vV0qFKzEZB7TS5CO]{Water Breath}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The recipient breathes water and air; extra recipients or minutes come from the magnitude. Add a reminder effect and delete it when the spell ends.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.eHXXJHdIh2BD67eD]{Weapon Enhance}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>On the chosen close-combat weapon or unarmed attack, enter +10 per point of magnitude in Other Mods and add 1 magical damage per point of magnitude to its damage roll. The base damage stays nonmagical. Not with Fireblade.</td>
+        </tr>
+        </tbody>
+        </table>
+      format: 1
+    _key: '!journal.pages!Mh8G9J0bYSmrMsg0.rRMv8nUh6ym5C29v'
+  - _id: xhETOu50gGrhaz44
+    name: Divine Magic
+    type: text
+    sort: 300000
+    title:
+      show: true
+      level: 1
+    text:
+      content: |-
+        <p>Divine Magic spells from the SRD, cast from remaining magnitude without a test. Treatments and columns are explained on the Overview page.</p>
+        <table class="oq-coverage">
+        <thead>
+        <tr>
+        <th>Spell</th>
+        <th>Treatment</th>
+        <th>The system calculates</th>
+        <th>At the table</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.FSUyJvSSGKPldst4]{Absorption}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>When a spell targets the recipient, compare magnitudes with the Absorption Results table in Spells Results. Cancel the spell and add the absorbed MP with <code>/mp</code> and Increase Magic Points, up to POW. Not with Shield, Reflection or Spirit Block.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.eoV2leIgJPw2iyQK]{Berserk}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>While it lasts, enter +50 in Other Mods on Close Combat tests. The recipient passes Resilience and fatigue tests automatically, cannot Parry, Dodge or cast, and is fatigued afterwards. It supersedes Fanaticism.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.0pmS2Susu2kHNEsR]{Block Fertility}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Note the infertility on the target; it lasts until the caster removes it or it is dispelled.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.8j11rODY3T0YW7BA]{Breathe Water}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>The recipient breathes water and air for the duration. Add a reminder effect and delete it when the spell ends.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.WUXAmrHElifNImVK]{Call (Elemental)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Choose the elemental’s size from the magnitude and check there is enough of its material. Place its token; the GM runs it, its control, dispelling and death.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.05bkzEpg5cvTlJHr]{Call (Undead)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Choose the kind of undead from the magnitude, provide the corpse and create the creature as an actor. It serves permanently.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.I4Ak2ANGvQbQ6NqQ]{Consecrate}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Mark the sphere on the scene. The GM notes crossings by non-members and tells the caster.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.NRAM5ojrX8HG1iSe]{Create Blessed Items}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Create the item and record its religion, the stored Divine spell and its charge, the recharge ritual and that it is unbreakable. Cast the stored spell by hand when used.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.lEgJonAZfQ3T4eUR]{Create Idol}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Create the idol as an item and record the ritual cost and who has access. Apply Religion increases and regained spells by editing the sheet.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.mPyPzBjMwJFt18Xd]{Create the Crystal Ship}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>The GM represents the ship and its destination; it travels 100 km a day.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.nC5HcRYq2YI5O4Ku]{Dismiss Magic}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Compare magnitudes and delete qualifying effects whole, strongest first, stopping at the first that cannot be removed; or cancel an incoming spell. Nothing is removed partially.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.GavvbZLlG1uqC0Aq]{Divination}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>The GM answers the allowed questions and handles the sacrifice.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.eF8YF44A5Tii0B5n]{Divine Heal}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Heal to full: post <code>/hp</code> with the missing HP and click Heal. Remove the natural disease or poison it cures and its effects by hand; spirit diseases are not cured.</td>
+        </tr>
+        <tr>
+        <td>Earth Scream (SRD only)</td>
+        <td>Manual</td>
+        <td>Nothing: the spell is not in the Spells compendium yet.</td>
+        <td>Area 10m, magnitude 2, duration 15. Enemies in the area test Persistence; those that fail flee from the caster in terror for the duration. Add a reminder effect to each.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.jK7gGWc2bUFrc6x8]{Enhance Fertility}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>The GM grants conception or doubled offspring; it removes Block Fertility.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.GV7xvej6LIirtfi4]{Enhance Unit}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Add 1D6 to the damage rolls of the chosen troops by hand, at most 30 of them. They cannot be routed or mind-controlled while it lasts.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.Zh56rSMPJTw0DMDR]{Excommunicate}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>The GM checks the caster’s religious authority; remove the target’s Divine spells from the religion from its sheet.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.wpXN1hHb7y3KaOGf]{Exorcism}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Run spirit combat using Religion (Own). If the caster wins, remove the possession effects by hand.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.6NoxXlRBK74V7iZO]{Extension}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Cast it with the Divine spell it extends. That spell lasts its duration × 2 to the power of the magnitude: note the longer end on its applied effect.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.gzeRlysv5hgRjKET]{Fear}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Resolve the Persistence test and read the Fear Effects table in Spells Results. On a success the target is shaken: enter −20 in Other Mods on all its tests for the rounds the table gives. Fleeing, the fumble HP loss and coma, and critical immunity are applied by hand.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.oBSpMm16611Z84Ye]{Find (Type)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>The GM names the closest eligible subject and its rough power while the spell lasts, considering barriers and Absorption.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.oYARj64dcsEfXsDl]{Illusion}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Choose the size and read the Perception modifier from the Illusions table in Spells Results. Viewers test Perception with it in Other Mods; the GM tracks who disbelieves and any damage the illusion can do.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.i3NHltbvhBHnbKkn]{Invisibility}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Put a status marker on the token or add a reminder effect. Observers enter −20 in Other Mods on Perception tests to notice the recipient. It ends when the recipient attacks, casts or loses concentration.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.NeA6bNptFoxI3HOc]{Jigsaw}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Note that the target is disassembled but alive; it needs no food or water. If the spell ends before it is put back together, it dies.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.ePuLxQCaEbpPAvZL]{Lightning Strike}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Resolve the hit, then post <code>/hp</code> with magnitude D6 and click Apply damage and ignore armour.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.pXl21cEIqPk4aNWr]{Madness}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Resolve the Persistence test and read the Madness Effects table in Spells Results. On a success the target is shaken: enter −20 in Other Mods on all its tests for the rounds the table gives. Random actions, catatonia, the fumble’s permanent INT loss (edit the characteristic) and critical immunity are applied by hand.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.rPeODzETP0RADKM7]{Mindblast}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Add a hand-made effect: Intelligence, Add −magnitude, Minimum 0. It lasts a number of days equal to the caster’s CHA when cast; delete it then.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.Ihjzo7f8OtIbTkEL]{Mindlink}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Note who is linked. Linked minds share knowledge and may cast with each other’s MP: deduct MP from whoever pays. The GM rules on mental spells spreading through the link.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.Nn4TpYbm4WEWreG9]{Miraculous Item}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Create the item, sized by magnitude from the table in Spells Results. It vanishes after an hour unless a growth point makes it permanent.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.CmFKFlpiVh97mWOs]{Mischief}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Roll D20 on the Type of Mischief table in Spells Results. Test penalties go in Other Mods; half SIZ is a hand-made effect (Size, Multiply by 0.5). Other results are reminders the GM enforces.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.hSUXbaloqUbKjzC2]{Mythic Journey}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>The GM runs the journey: companions, destination, time difference, return and the risk of being trapped.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.B4ngnK4ax4P6IJFJ]{Puppet}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Resolve resistance; the caster controls the victim. When the victim or a friend is endangered, it tests Persistence again and is freed on success. Add a reminder effect.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.MXc0aHSQ3QhMKYVy]{Purity (Religion/Creed)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>The GM decides how the deity sees the target’s sins and notes the absolution.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.WsJbrecvFpTTVJws]{Quicksand}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Mark the patch on the scene. Victims test Persistence; the GM tracks sinking each round, rescue by dispelling, and suffocation.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.SF096BXtZL46OCiU]{Radiant Appearance}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Enter +50 in Other Mods on the recipient’s Influence tests. Creatures that hate light enter −20 when attacking the recipient.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.Jz12EtbfmaTLP74x]{Reflection}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>When a spell targets the recipient, compare magnitudes with the Reflection Results table in Spells Results and send the spell back by hand. Spells already in place are unaffected. Not with Shield, Absorption or Spirit Block.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.ms7fxNiZVU4hRqNm]{Repair and Replace}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Choose the item size allowed by the magnitude from the table in Spells Results and restore the item or its missing parts.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.brpMOooM5ZNOtkBv]{Resurrect}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Check the body, the cause of death and the POW-based deadline; run the ritual. Cure the cause if it qualifies and set the character to 1 HP.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.bh52vvlzWkhauQsG]{Rout}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>The GM picks the routing combatants, up to the unit limit. Add a hand-made effect to each: Movement rate, Multiply by 2. They flee from the caster, cannot defend and can be attacked through those blocking them.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.GolLLFPwvy4jvHQG]{See Past}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>The GM describes the chosen scene from the past and calls for Perception tests for details.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.lj0twPzomiKt38zt]{Shield}</td>
+        <td>Assisted</td>
+        <td>+1 armour point per point of magnitude on the caster, from Apply effect on the card.</td>
+        <td>Apply it to Self: Shield protects only its caster. On tests to resist malign magic, enter +10 per point of magnitude in Other Mods. Not with Absorption, Reflection or Spirit Block. Delete the effect when the spell ends.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.6CKcTOlbUpjq2neF]{Soul Sight}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>The GM tells the caster the current MP of those they see, their active magic and enchanted items, and shows the Spirit World.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.wyfZN6Mp8YX96YHx]{Spirit Block}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Add a reminder effect named with the magnitude. Use the Spirit Block Effectiveness table in Spells Results to decide whether a spirit can touch or harm the recipient, and compare spirit spells’ magnitudes. Not with Shield, Absorption or Reflection.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.sgLb81cI2dsJmiOm]{Stink Bomb}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>For 1D6 rounds, targets test Resilience each round: on failure apply 1D4 damage with <code>/hp 1d4</code>; a fumble knocks them unconscious. Enter −20 in Other Mods on their Influence tests while they stink.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.4rqfsDSILFs1UCyl]{Sun Disc}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>The target tests Dodge; on failure it is blinded for 1D4 hours (Blinded status marker). The caster enters +50 in Other Mods on resistance tests against cold. Ice melting and light are described by the GM.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.qMmMlJb18wsdBDrT]{Sunspear}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Needs direct sunlight. The target may escape; otherwise post <code>/hp 4d6</code> and click Apply damage and ignore armour (magical fire).</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.XLCdMS05SHjLhyv5]{Sureshot}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>The next missile from the chosen weapon cannot fail automatically, and defenders enter −20 in Other Mods against it. End the spell after firing.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.r1E6HrbwbRz0cwwL]{Thunder’s Voice}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Enter +20 in Other Mods on the recipient’s Influence tests while it lasts; the voice carries 200m.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.SlDgudUIdJv8Fo0n]{Touch of Death}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>On touch, the target tests Persistence; if it fails, it dies. Set its HP to 0 by hand.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.2pKPHDklkrBPpkRG]{Treasury}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>The room is sealed for a day; the GM notes anyone other than the caster who enters and alerts the caster.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.rMuHpVgIkmWZCJBV]{True (Weapon)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Double only the chosen weapon’s own damage dice when rolling (1D8 +1D4 becomes 2D8 +1D4): edit the damage formula on the card. The Damage Modifier and other additions are not doubled. True Axe is this spell for axes.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.3SxWvERdMlFUb7mo]{Ward Camp}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Mark the 50m² boundary. When something crosses it, apply 1D10 damage with <code>/hp 1d10</code> and wake the sleepers; the ward stays after it triggers.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.K3SLpM6iCLCCahbF]{Wax Effigy}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Note the link between victim and effigy. Spells cast on the effigy affect the victim; pins do 1D4 damage a day with <code>/hp 1d4</code>; breaking the head calls for a Persistence test against death.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.irpNqiEPzbwLN8G1]{Whirlwind}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
+        <td>Each round the GM moves the whirlwind randomly, calls for Dodge tests and reads the Whirlwind Results table in Spells Results; apply damage with <code>/hp</code>.</td>
+        </tr>
+        </tbody>
+        </table>
+      format: 1
+    _key: '!journal.pages!Mh8G9J0bYSmrMsg0.xhETOu50gGrhaz44'
+  - _id: v8ERTyuZtIjbQbzP
+    name: Sorcery
+    type: text
+    sort: 400000
+    title:
+      show: true
+      level: 1
+    text:
+      content: |-
+        <p>Sorcery spells from the SRD, cast with Sorcery Casting. Treatments and columns are explained on the Overview page.</p>
+        <table class="oq-coverage">
+        <thead>
+        <tr>
+        <th>Spell</th>
+        <th>Treatment</th>
+        <th>The system calculates</th>
+        <th>At the table</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.oxkr594sSiIhxz8u]{Animate (Substance)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Represent the animated object with a token. It moves slowly, has SIZ from the magnitude, and uses half the caster’s physical skills, or the full skill with Form/Set.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.kN1GsbUG1kb4i6o2]{Cast Back}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>When a spell with a Resist trait targets the recipient specifically and is resisted, compare magnitudes; if Cast Back is stronger, the spell affects its caster instead, applied by hand.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.UpX9ItK8A2jRV0A0]{Create Godform (Deity)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Enter +20 in Other Mods on tests of skills the deity teaches. The GM supplies the temporary spells and knowledge and their limits.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.zfWT49tSe3dDtjkP]{Damage Boosting}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Add 1 per point of magnitude to the chosen weapon’s damage roll by hand. The weapon must be 5 ENC or less.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.qn7ln67EwnxwPJYt]{Damage Resistance}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Add a reminder effect named with the magnitude. A hit whose whole damage is at or below the magnitude is ignored entirely (knockback still happens); a larger hit does full damage. It never subtracts like armour. With Shield, compare the damage with Damage Resistance first; Shield applies only to a hit that gets past it.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.hx0NVLA3ztZSG9t2]{Diminish (characteristic)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Add a hand-made effect: the chosen characteristic, Add −magnitude, Minimum 1. Diminish POW does not change MP. Delete it when the spell ends.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.pBDrbl6FxOQLdXCr]{Dominate (Species)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Check the species and resolve resistance; the caster commands the creature telepathically. Add a reminder effect.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.VsLsqVQWZzAAE3K1]{Energy Projection (Type)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The target tests Dodge; on failure post <code>/hp</code> with 2 × magnitude and click Apply damage and ignore armour. Magical protection against that energy still counts.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.0mhbcAktVEx4tvcJ]{Enhance (characteristic)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Add a hand-made effect: the chosen characteristic, Add magnitude. Enhance POW does not change MP. Delete it when the spell ends.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.l7uJhOIwudd1OKKq]{Fly}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The recipient flies at 6m plus 2m per allocated point of magnitude; note it in a reminder effect. Walking movement does not change. The caster enforces POW, SIZ and ENC limits and control.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.Ajwf99HqefYE4EH7]{Form/Set (Substance)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The GM handles the volume and shape of the substance. To repair an object, test Craft and restore it.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.d9SqAdCwDo8tiX3O]{Glow}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Light is described or set up on the scene. Cast on the eyes after a failed Dodge: enter −5 per point of magnitude in Other Mods on the target’s combat and Dodge tests.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.HXxuHDJlbvYVhG3t]{Hamper}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Add a hand-made effect: Movement rate, Add −magnitude, Minimum 0. Subtract 10 from combat order per two full points of magnitude when declaring. Its skills do not change.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.BP18Xb3D1CTmsvlg]{Haste}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Add a hand-made effect: Movement rate, Add magnitude. Add 10 to combat order per two full points of magnitude when declaring. Skills and Master status do not change.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.T5SGHWVvsbIRpAQr]{Holdfast}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Note the bond’s strength and area from the magnitude; a living target resists and escapes by STR against it. The actor’s STR does not change.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.T4a0AiQ0Xc1hIUhA]{Make Potion}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Create the potion as an item and record its ingredients, manipulated spells and magnitude. When used, cast or apply its effects by hand and delete it.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.YEDpGZAgk0HDBDZD]{Make Scroll}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Create the scroll as an item and record its spells, manipulations and cost. Learning or casting from it is resolved by hand; on failure the reader cannot try again until the skill improves, and a fumble fades it.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.0U6PN7RfN37vy82Q]{Make Spell Matrix}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Create the matrix as an item and record the stored spell and the enchanter’s skill, which the wielder casts with, paying their own MP.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.it9tKtGRVyEW7scj]{Mirage}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Choose the size and read the Perception modifier from the Mirage table in Spells Results. The GM tracks who believes and any damage to believers.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.frJm16WSd9AIPXuZ]{Mystic Vision}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The GM reveals MP, magic and its origin according to the outcome and magnitude.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.3QoWPalsZ3pHGwai]{Neutralise Magic}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Compare effects from the strongest down; skip any too strong and delete eligible ones whole within the magnitude. It can also cancel an incoming spell.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.gbeRoZYWjkwrJmlU]{Other World Portal (Other World)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The GM represents the portal, how many can pass, how long it stays open, and a fumble’s consequences.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.lEecNAFaJ4SaFTQB]{Palsy}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>If the magnitude is greater than a quarter of the target’s current HP and it fails to resist, put the Paralysed status marker on its token. Remove it when the spell ends.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.KHy3APO0uTzRw2ey]{Poison Antidote}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Subtract magnitude ×5 from the poison’s potency for the target’s test, and give a poisoned target another test. Characteristic loss is not restored automatically.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.CruUt8ITSuMD3rJU]{Protective Sphere}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Draw the sphere on the scene; it moves with its carrier. The spells it holds work only against things coming from outside. The sphere alone gives no protection.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.pIXIOsw0SMWdYSbM]{Remove Disease}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Compare the magnitude with the disease’s potency. On success remove the disease’s penalties and heal only the HP it took, with <code>/hp</code> and Heal.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.qiZf4e4diMqWnepo]{Sense (Substance)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The GM reveals sources of the substance in range, within the penetration limits. Refined metal cannot be sensed.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.rzUkvxkHaMuRixJq]{(Sense) Projection}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Represent the sensor with a token moving magnitude metres a round. The GM decides what it senses and which spells can be cast through it; damage to it is applied to the caster.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.xszcrH50hk7d1KsK]{Shapechange (Species) to (Species)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Add a hand-made effect with Set to changes for the new form’s STR, DEX, CON and SIZ. INT, POW, CHA and memories stay. The GM rules on anatomy and abilities, and checks the magnitude: at least the average SIZ of the two species.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.zRAyfvMbDv4twIac]{Skin of Life}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Check that the recipient is within 3 SIZ per point of magnitude. It does not need air while the spell lasts. Add a reminder effect.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.pY1D1sV4kBV50hvm]{Smother}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The target tests Resilience to hold its breath; the GM tracks suffocation each round while the caster concentrates. Fires of a size the magnitude allows go out.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.fwZelUXJzFIbI570]{Spell Resistance}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Add a reminder effect named with the magnitude. Every incoming spell, beneficial ones included, is blocked if Spell Resistance is greater; the ward stays after a spell gets through.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.mJQ9Om9YPEZbkkwa]{Spirit Resistance}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Add a reminder effect named with the magnitude. A spirit whose POW is lower than the magnitude cannot touch the recipient; compare spirit spells too (see the Overview for the source wording).</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.FAn7AP1r45hPJmtb]{Summon (Other World creature)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Create or place the creature’s token. It tests Persistence; if it fails it obeys, otherwise it is free and may be hostile. The GM tracks how long it stays.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.98aCb2Pi67dGoeqr]{Tap (characteristic)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The GM resolves the touch and the drain: lower the victim’s characteristic on the sheet. Fill the caster’s ordinary MP to the maximum, then grant the rest as a temporary MP pool labelled Tap, up to twice normal capacity. After Tap ends, lower that pool by one point a minute.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.T04kbM58hkmOFcbv]{Teleport}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Check that the destination is in sight with solid footing, and the SIZ allowed, then move the token.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.2dXZTpCS4KHppGhm]{Time Travel (Time Period)}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>The GM handles the anchor, era, group size, duration and a wrong or catastrophic arrival. Without an anchor, enter −25 in Other Mods on the casting test.</td>
+        </tr>
+        <tr>
+        <td>@UUID[Compendium.oq.oq-system-spells.Item.jRqKpVYkarizFu9B]{Treat Wounds}</td>
+        <td>Manual</td>
+        <td>Nothing beyond the cast.</td>
+        <td>Each combat round, heal HP equal to the magnitude with <code>/hp</code> and Heal. At magnitude 6 a mortal wound is restored to 1 HP. It does not cure disease or poison.</td>
+        </tr>
+        <tr>
+        <td>Venom (SRD only)</td>
+        <td>Manual</td>
+        <td>Nothing: the spell is not in the Spells compendium yet.</td>
+        <td>Touch; resisted with Resilience. The poison’s potency is magnitude ×5 and takes effect at once. Each combat round of the duration, apply damage equal to the magnitude with <code>/hp</code>.</td>
+        </tr>
+        </tbody>
+        </table>
+      format: 1
+    _key: '!journal.pages!Mh8G9J0bYSmrMsg0.v8ERTyuZtIjbQbzP'
+_key: '!journal!Mh8G9J0bYSmrMsg0'

@@ -18,22 +18,49 @@ invariants and worked examples come in ticket 03, because the change vocabulary 
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The documentation pack has a Spell and Ability Coverage journal with Overview, Personal Magic, Divine Magic and
+- [x] The documentation pack has a Spell and Ability Coverage journal with Overview, Personal Magic, Divine Magic and
       Sorcery pages. The Creature Abilities page is ticket 02.
-- [ ] The Overview page has the treatment definitions, the "human decides" baseline, the reclassifications (Fly, Care,
+- [x] The Overview page has the treatment definitions, the "human decides" baseline, the reclassifications (Fly, Care,
       Speedart), the interpretations (Hamper and Mindblast minimums, Firearrow), Binding Spirits as a procedure inside
       Call Spirit, Heal Body as an unresolved name with no item, and every source ambiguity from the spec.
-- [ ] 164 spell rows: one per spell item, one per source-only spell until its item exists (Earth Scream, Venom), and
+- [x] 164 spell rows: one per spell item, one per source-only spell until its item exists (Earth Scream, Venom), and
       Binding Spirits as a Manual row.
-- [ ] Each row follows the row contract: the first cell links the item by compendium UUID, the second is exactly one
+- [x] Each row follows the row contract: the first cell links the item by compendium UUID, the second is exactly one
       treatment, and further cells say what the system calculates and the manual workflow, written for players and GMs.
-- [ ] Spells whose templates haven't shipped say Manual, whatever their target treatment.
-- [ ] A new pack-content test checks that every spell item appears in exactly one row, each treatment is valid, item
+- [x] Spells whose templates haven't shipped say Manual, whatever their target treatment.
+- [x] A new pack-content test checks that every spell item appears in exactly one row, each treatment is valid, item
       ids are unique and unchanged across a fixed list, and item icons are themed and exist. A failure names the spell.
-- [ ] The spell inventory draft gets a note at its top pointing to the page and is no longer maintained.
-- [ ] The glossary gains **coverage treatment**.
-- [ ] Manual: the spec's Cov rows pass for spells: open the journal, follow a row's link to the item and drag it to a
+- [x] The spell inventory draft gets a note at its top pointing to the page and is no longer maintained.
+- [x] The glossary gains **coverage treatment**.
+- [x] Manual: the spec's Cov rows pass for spells: open the journal, follow a row's link to the item and drag it to a
       sheet; remove one row from the page source and see the test fail naming the spell.
-- [ ] `yarn build:docs` output is included, and `yarn test`, `yarn lint` and `yarn build` pass.
+- [x] `yarn build:docs` output is included, and `yarn test`, `yarn lint` and `yarn build` pass.
+
+## Comments
+
+**2026-12-15, implementation.** Journal `Spell and Ability Coverage` (`Mh8G9J0bYSmrMsg0`) authored in
+`docs/packs/documentation/spell-and-ability-coverage/`; the docs build copies page HTML verbatim, so tables survive.
+Rows: Personal Magic 71 (with Binding Spirits), Divine Magic 54 (with Earth Scream, SRD only), Sorcery 39 (with Venom,
+SRD only). Only Protection (Automated) and Shield (Assisted, AP only) have shipped templates; Weapon Enhance,
+Enhance (Skill) and Vigour say Manual until App6 and Clk2 merge. Test: `test/test-pack-content.js`.
+
+Scope notes:
+- The Overview records the spell-side reclassifications (Fly, Care, Speedart), rulings (Hamper, Mindblast, Firearrow)
+  and ambiguities (Spirit Resistance wording, Heal Body). The creature reclassifications, the Pain spirit and gargoyle
+  rulings and the creature source ambiguities are left to ticket 02, which owns them and the Creature Abilities page:
+  written now, they would describe a page this branch doesn't have.
+- The Shapechange magnitude example is consistent with its rule ((1 + 19) / 2 = 10), so it isn't listed as ambiguous.
+- Coverage tables carry `class="oq-coverage"` (`src/styles/journal/coverage.less`): with Foundry's default auto
+  layout, long spell links didn't wrap and pushed the last column off the page. Ticket 02 should reuse the class.
+
+**Manual QA, 2026-12-15.** Foundry 14, world `oq-dev`, GM client, headless `start-dev`.
+- The journal opens from the Documentation compendium with four pages; the spell pages have 71/54/39 table rows and
+  no broken links (Sorcery: 38 links plus Venom).
+- The Protection link opens `Compendium.oq.oq-system-spells.Item.g6dVEuxsN0egrt3O`. Dragging the Haste link onto a new
+  character's sheet added Haste (sorcery) with that compendium source; the test actor was then deleted. No console
+  errors or warnings.
+- Removing Haste's row from the generated page source fails the test with "Haste (BP18Xb3D1CTmsvlg) has 0 coverage
+  rows, expected 1"; removing Earth Scream's row fails with "Earth Scream has no coverage row".
+- Not checked: a player client's view of the journal (pack ownership is unchanged: players observe).

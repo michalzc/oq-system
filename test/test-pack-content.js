@@ -1,0 +1,312 @@
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import yaml from 'js-yaml';
+
+// Checks that the pack sources and the Spell and Ability Coverage journal agree. The journal is generated from
+// docs/packs/ by `yarn build:docs`; this test reads the generated source, which is what the system ships.
+const PACKS = new URL('../src/packs/', import.meta.url);
+
+const loadPack = (pack) =>
+  readdirSync(new URL(`${pack}/`, PACKS))
+    .filter((name) => name.endsWith('.yml'))
+    .map((name) => yaml.load(readFileSync(new URL(`${pack}/${name}`, PACKS), 'utf8')));
+
+const spells = loadPack('spells').filter((doc) => doc.type === 'spell');
+const coverage = loadPack('documentation').find((journal) => journal.name === 'Spell and Ability Coverage');
+
+// Spells pack folders and their coverage pages.
+const SPELL_FOLDERS = {
+  PmL84WZU2luOrJSw: 'Personal Magic',
+  dbvkv9rUDY2YT8qS: 'Divine Magic',
+  '9nSgoZ4l88FtYgms': 'Sorcery',
+};
+const SPELL_PAGES = Object.values(SPELL_FOLDERS);
+// SRD spells the pack doesn't have yet. Their rows name them without a link until the item is added.
+const SRD_SPELLS_MISSING_FROM_PACK = { 'Divine Magic': ['Earth Scream'], Sorcery: ['Venom'] };
+const SYSTEM_PATH = 'systems/oq/';
+const THEMED_ICONS = `${SYSTEM_PATH}assets/icons/themed/`;
+
+// Ids of the released spell items: links, macros and owned copies refer to them, so they must never change.
+const RELEASED_SPELLS = {
+  rzUkvxkHaMuRixJq: '(Sense) Projection',
+  FSUyJvSSGKPldst4: 'Absorption',
+  Ma4gtc3Giu4qJAu3: 'Animal Whisperer',
+  oxkr594sSiIhxz8u: 'Animate (Substance)',
+  BSGBMMjjtThXnSdw: 'Babel',
+  lVK6BXRyvyctdYMw: 'Back Eyes',
+  iwKYAf5tMHlh3eaB: 'Beast Call',
+  dkm3WaqZ20np7giO: 'Befuddle',
+  eoV2leIgJPw2iyQK: 'Berserk',
+  jEIUyZGN8LsE8V71: 'Binding Spirits',
+  '0pmS2Susu2kHNEsR': 'Block Fertility',
+  ozNubPa2QeVHcBe4: 'Block Sense (Sense)',
+  '8j11rODY3T0YW7BA': 'Breathe Water',
+  WUXAmrHElifNImVK: 'Call (Elemental)',
+  '05bkzEpg5cvTlJHr': 'Call (Undead)',
+  Guze8QoPo8pHfNAE: 'Call Spirit (Type)',
+  vki0TblIDyvLzexW: 'Care',
+  kN1GsbUG1kb4i6o2: 'Cast Back',
+  '1D8E2p8uLU78BcO3': 'Clear Path',
+  I4Ak2ANGvQbQ6NqQ: 'Consecrate',
+  MtrN7Hi63h17yCU6: 'Coordination',
+  zunOLK1W20gqEX38: 'Countermagic',
+  ZOJzXJBKf49TXjrC: 'Cover Blind Side',
+  NRAM5ojrX8HG1iSe: 'Create Blessed Items',
+  rGSj5N0pUmsCpADO: 'Create Charms',
+  UpX9ItK8A2jRV0A0: 'Create Godform (Deity)',
+  lEgJonAZfQ3T4eUR: 'Create Idol',
+  '0PGqW5LIHcwCrtHb': 'Create Magic Point Store',
+  dYIe4pVDjD4Iy9so: 'Create Potion',
+  IYC4DNTyAzPBr2ox: 'Create Scroll',
+  mPyPzBjMwJFt18Xd: 'Create the Crystal Ship',
+  A2H5Z7m0fHwHbE9O: 'Cushion Fall',
+  zfWT49tSe3dDtjkP: 'Damage Boosting',
+  qn7ln67EwnxwPJYt: 'Damage Resistance',
+  KTbOwmCnqkPx0qDP: 'Darkwall',
+  '41oB62JwTINNK0lR': 'Demoralise',
+  qw1qjNPrcxtU5j6k: 'Detect (Type)',
+  hx0NVLA3ztZSG9t2: 'Diminish (characteristic)',
+  nC5HcRYq2YI5O4Ku: 'Dismiss Magic',
+  DsJmssMEUeKIman3: 'Dispel Magic',
+  BIGBwfiGy0G6H4TY: 'Disruption',
+  GavvbZLlG1uqC0Aq: 'Divination',
+  eF8YF44A5Tii0B5n: 'Divine Heal',
+  pBDrbl6FxOQLdXCr: 'Dominate (Species)',
+  VOPxet0yrdFGYcd9: 'Drive Out Spirit',
+  CDoZFt6A4Auhu1rA: 'Dull Weapon',
+  VsLsqVQWZzAAE3K1: 'Energy Projection (Type)',
+  '0mhbcAktVEx4tvcJ': 'Enhance (characteristic)',
+  mwsxUWy7n0yQbcYH: 'Enhance (Skill)',
+  jK7gGWc2bUFrc6x8: 'Enhance Fertility',
+  GV7xvej6LIirtfi4: 'Enhance Unit',
+  Zh56rSMPJTw0DMDR: 'Excommunicate',
+  wpXN1hHb7y3KaOGf: 'Exorcism',
+  '6NoxXlRBK74V7iZO': 'Extension',
+  '8OrPsVhdGKtXNG9c': 'Extinguish',
+  '8Gfm6mER1EmtGt88': 'Fanaticism',
+  cz1SqNZ0UbkCv086: 'Farsight',
+  gzeRlysv5hgRjKET: 'Fear',
+  oBSpMm16611Z84Ye: 'Find (Type)',
+  QXXWPPq6r9zVf8ix: 'Firearrow',
+  '6MGL5vr5eJyzrelJ': 'Fireblade',
+  '7DsZL0kXlZPwQRZF': 'Fist of Gold',
+  zr5mLyRPWg3CK5dw: 'Fist of Wind',
+  l7uJhOIwudd1OKKq: 'Fly',
+  Ajwf99HqefYE4EH7: 'Form/Set (Substance)',
+  nIVMdctYj4lUc6vv: 'Frostbite',
+  d9SqAdCwDo8tiX3O: 'Glow',
+  HVxhfYTp8OK3Nfig: 'Glue',
+  HXxuHDJlbvYVhG3t: 'Hamper',
+  '2iuxEOg9k5rqfARf': 'Harden',
+  BP18Xb3D1CTmsvlg: 'Haste',
+  VNQBunIs7U7XwhvY: 'Heal',
+  YEaEdiMtDpvGDU9H: 'Hinder (Skill)',
+  T5SGHWVvsbIRpAQr: 'Holdfast',
+  neD6x5aAxSJK0TM1: 'Ignite',
+  oYARj64dcsEfXsDl: 'Illusion',
+  i3NHltbvhBHnbKkn: 'Invisibility',
+  '0GyQnxPmYhhKYdfP': 'Ironmind',
+  NeA6bNptFoxI3HOc: 'Jigsaw',
+  gk05aa2CD9elc0eZ: 'Leap',
+  QTadCqCvts21QBPg: 'Levitating Disc',
+  aEi0aLb9CQZErKb2: 'Light',
+  ePuLxQCaEbpPAvZL: 'Lightning Strike',
+  ehBwQ8Ste0WUgvLs: 'Lock',
+  pXl21cEIqPk4aNWr: 'Madness',
+  T4a0AiQ0Xc1hIUhA: 'Make Potion',
+  YEDpGZAgk0HDBDZD: 'Make Scroll',
+  '0U6PN7RfN37vy82Q': 'Make Spell Matrix',
+  rPeODzETP0RADKM7: 'Mindblast',
+  Ihjzo7f8OtIbTkEL: 'Mindlink',
+  ebUWB1yhqUg19fBY: 'Mindspeech',
+  Nn4TpYbm4WEWreG9: 'Miraculous Item',
+  it9tKtGRVyEW7scj: 'Mirage',
+  CmFKFlpiVh97mWOs: 'Mischief',
+  W6LfOE2qnouv14aY: 'Mobility',
+  xVKWKkfGPhkiTeHo: 'Multimissile',
+  frJm16WSd9AIPXuZ: 'Mystic Vision',
+  hSUXbaloqUbKjzC2: 'Mythic Journey',
+  '3QoWPalsZ3pHGwai': 'Neutralise Magic',
+  gbeRoZYWjkwrJmlU: 'Other World Portal (Other World)',
+  lEecNAFaJ4SaFTQB: 'Palsy',
+  CXBIhgsML0GalQWH: 'Personal Insight',
+  WvwDHB2bmQwD4aMd: 'Pierce',
+  KHy3APO0uTzRw2ey: 'Poison Antidote',
+  g6dVEuxsN0egrt3O: 'Protection',
+  CruUt8ITSuMD3rJU: 'Protective Sphere',
+  B4ngnK4ax4P6IJFJ: 'Puppet',
+  MXc0aHSQ3QhMKYVy: 'Purity (Religion/Creed)',
+  ISkvUuoIXNJRrhS8: 'Push/Pull',
+  WsJbrecvFpTTVJws: 'Quicksand',
+  SF096BXtZL46OCiU: 'Radiant Appearance',
+  XRgS94ul4XHHLRWE: 'Read Emotion',
+  Jz12EtbfmaTLP74x: 'Reflection',
+  pIXIOsw0SMWdYSbM: 'Remove Disease',
+  ms7fxNiZVU4hRqNm: 'Repair and Replace',
+  B06EbrTwKUAhjXSb: 'Resist (Element)',
+  cp8ivAlWQwPKvOmS: 'Restore Energy',
+  brpMOooM5ZNOtkBv: 'Resurrect',
+  bh52vvlzWkhauQsG: 'Rout',
+  gFDVZ3s5sFMurNUK: 'Sap Energy',
+  mkwN0uOp91TtfqgZ: 'Scare',
+  '4Y6au3m7arIgydU4': 'Second Sight',
+  GolLLFPwvy4jvHQG: 'See Past',
+  qiZf4e4diMqWnepo: 'Sense (Substance)',
+  xszcrH50hk7d1KsK: 'Shapechange (Species) to (Species)',
+  lj0twPzomiKt38zt: 'Shield',
+  zRAyfvMbDv4twIac: 'Skin of Life',
+  bh5Ja3uvvmwA9oDu: 'Slip',
+  rXyoelLqE1hOMmmq: 'Slow',
+  pY1D1sV4kBV50hvm: 'Smother',
+  '6CKcTOlbUpjq2neF': 'Soul Sight',
+  '4C94G7NBZiO28ovx': 'Speedart',
+  fwZelUXJzFIbI570: 'Spell Resistance',
+  wyfZN6Mp8YX96YHx: 'Spirit Block',
+  mJQ9Om9YPEZbkkwa: 'Spirit Resistance',
+  akhNtGzmNREsv40l: 'Spirit Shield',
+  sgLb81cI2dsJmiOm: 'Stink Bomb',
+  PgUTzWcFwek9oPOt: 'Strength',
+  FAn7AP1r45hPJmtb: 'Summon (Other World creature)',
+  '4rqfsDSILFs1UCyl': 'Sun Disc',
+  qMmMlJb18wsdBDrT: 'Sunspear',
+  XLCdMS05SHjLhyv5: 'Sureshot',
+  vUFkB9O3d5SjlZVL: 'Talk to Animal',
+  '98aCb2Pi67dGoeqr': 'Tap (characteristic)',
+  T04kbM58hkmOFcbv: 'Teleport',
+  r1E6HrbwbRz0cwwL: 'Thunder’s Voice',
+  '2dXZTpCS4KHppGhm': 'Time Travel (Time Period)',
+  l6xH28jDM3a2mX8k: 'Tongues',
+  SlDgudUIdJv8Fo0n: 'Touch of Death',
+  '2pKPHDklkrBPpkRG': 'Treasury',
+  jRqKpVYkarizFu9B: 'Treat Wounds',
+  rMuHpVgIkmWZCJBV: 'True (Weapon)',
+  jrIlieYWs3qS4qGA: 'Truth Seeker',
+  JcLmy8uLAvjBTfGm: 'Unlock',
+  bl6L0iB5JANGwvxH: 'Vigour',
+  cqpoOFizBVzf1CZU: 'Vomit',
+  UZxbpl0Ii2BbrGUs: 'Walk on (Element)',
+  '3SxWvERdMlFUb7mo': 'Ward Camp',
+  vV0qFKzEZB7TS5CO: 'Water Breath',
+  K3SLpM6iCLCCahbF: 'Wax Effigy',
+  eHXXJHdIh2BD67eD: 'Weapon Enhance',
+  irpNqiEPzbwLN8G1: 'Whirlwind',
+};
+
+const TREATMENTS = ['Automated', 'Assisted', 'Manual'];
+const SPELL_LINK = /@UUID\[Compendium\.oq\.oq-system-spells\.Item\.([a-zA-Z0-9]{16})\]/;
+
+const cellText = (html) =>
+  html
+    .replace(/<[^>]*>/g, '')
+    .replace(/@UUID\[[^\]]*\]\{([^}]*)\}/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+// The row contract: one <tr> per spell in a page's <tbody>; the first cell links the item by compendium UUID (or names
+// a source-only spell), the second is its coverage treatment.
+function coverageRows(pageName) {
+  const page = coverage?.pages.find((candidate) => candidate.name === pageName);
+  assert.ok(page, `The Spell and Ability Coverage journal has no ${pageName} page`);
+  const bodies = [...page.text.content.matchAll(/<tbody>([\s\S]*?)<\/tbody>/g)].map((match) => match[1]);
+  return bodies.flatMap((body) =>
+    [...body.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((row) => {
+      const cells = [...row[1].matchAll(/<td>([\s\S]*?)<\/td>/g)].map((cell) => cell[1]);
+      return {
+        page: pageName,
+        itemId: cells[0]?.match(SPELL_LINK)?.[1],
+        label: cellText(cells[0] ?? ''),
+        treatment: cellText(cells[1] ?? ''),
+        cells,
+      };
+    }),
+  );
+}
+
+describe('Pack content', function () {
+  describe('Spell coverage', function () {
+    let rows;
+    before(function () {
+      rows = SPELL_PAGES.flatMap(coverageRows);
+    });
+    const inPack = (name) => spells.some((spell) => spell.name === name);
+
+    it('Should list every spell item in exactly one coverage row', function () {
+      for (const spell of spells) {
+        const found = rows.filter((row) => row.itemId === spell._id);
+        assert.equal(found.length, 1, `${spell.name} (${spell._id}) has ${found.length} coverage rows, expected 1`);
+      }
+    });
+
+    it('Should list each spell on the page of its tradition', function () {
+      for (const [folder, pageName] of Object.entries(SPELL_FOLDERS)) {
+        const ids = new Set(rows.filter((row) => row.page === pageName).map((row) => row.itemId));
+        for (const spell of spells.filter((candidate) => candidate.folder === folder)) {
+          assert.ok(ids.has(spell._id), `${spell.name} (${spell._id}) should be listed on the ${pageName} page`);
+        }
+      }
+    });
+
+    it('Should give every row exactly one valid treatment', function () {
+      for (const row of rows) {
+        assert.ok(TREATMENTS.includes(row.treatment), `${row.label} has treatment "${row.treatment}"`);
+        assert.ok(row.cells.length >= 4, `${row.label} should say what the system calculates and what to do by hand`);
+      }
+    });
+
+    it('Should link every row to a spell item, except the SRD spells the pack lacks', function () {
+      for (const row of rows.filter((candidate) => !candidate.itemId)) {
+        const name = SRD_SPELLS_MISSING_FROM_PACK[row.page]?.find((candidate) => row.label.startsWith(candidate));
+        assert.ok(name, `${row.label} on the ${row.page} page links no spell item`);
+        assert.ok(!inPack(name), `${name} is in the pack now: link its item`);
+      }
+      for (const [page, names] of Object.entries(SRD_SPELLS_MISSING_FROM_PACK)) {
+        for (const name of names) {
+          if (inPack(name)) continue;
+          assert.ok(
+            rows.some((row) => row.page === page && !row.itemId && row.label.startsWith(name)),
+            `${name} has no coverage row`,
+          );
+        }
+      }
+    });
+
+    it('Should link only existing spell items', function () {
+      const ids = new Set(spells.map((spell) => spell._id));
+      for (const row of rows.filter((candidate) => candidate.itemId)) {
+        assert.ok(ids.has(row.itemId), `${row.label} links ${row.itemId}, which is not in the spells pack`);
+      }
+    });
+
+    it('Should have 164 spell rows: 163 SRD spells and the Binding Spirits procedure', function () {
+      assert.equal(rows.length, 164, 'spell coverage rows');
+    });
+  });
+
+  describe('Spell items', function () {
+    it('Should keep every released spell id', function () {
+      for (const [id, name] of Object.entries(RELEASED_SPELLS)) {
+        const spell = spells.find((candidate) => candidate._id === id);
+        assert.ok(spell, `${name} (${id}) is missing from the spells pack or changed its id`);
+      }
+    });
+
+    it('Should give every spell a unique id', function () {
+      const seen = new Map();
+      for (const spell of spells) {
+        assert.ok(!seen.has(spell._id), `${spell.name} reuses the id ${spell._id} of ${seen.get(spell._id)}`);
+        seen.set(spell._id, spell.name);
+      }
+    });
+
+    it('Should give every spell a themed icon that exists', function () {
+      for (const spell of spells) {
+        assert.ok(
+          spell.img?.startsWith(THEMED_ICONS),
+          `${spell.name} has icon ${spell.img}, expected ${THEMED_ICONS}…`,
+        );
+        const file = new URL(`../src/public/${spell.img.slice(SYSTEM_PATH.length)}`, import.meta.url);
+        assert.ok(existsSync(file), `${spell.name} has icon ${spell.img}, which does not exist`);
+      }
+    });
+  });
+});

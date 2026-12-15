@@ -1,0 +1,85 @@
+<p>This journal lists every spell of the OpenQuest SRD and says what the system does for it in the installed version:
+    what it calculates, and what you do by hand at the table. The Personal Magic, Divine Magic and Sorcery pages have one
+    row per spell. Each row links the spell in the Spells compendium: open it, or drag it onto a character sheet.</p>
+<p>The pages describe what this version actually does. A spell whose effect template has not been added yet is listed as
+    <strong>Manual</strong>, whatever later versions will do for it; its row changes when its template ships.</p>
+
+<h2>Treatments</h2>
+<p>Every row has exactly one treatment:</p>
+<ul>
+    <li><strong>Automated</strong>: the spell has an effect template whose numbers are the whole ongoing effect. Once
+        it is applied, the system recalculates the recipient's values while the effect lasts. Protection is an
+        example: +1 armour point per point of magnitude.</li>
+    <li><strong>Assisted</strong>: the system calculates part of the effect and the rest is done by hand. Shield is an
+        example: its armour points are calculated, its bonus against malign magic is entered in the test dialogue.</li>
+    <li><strong>Manual</strong>: the spell has no effect template, so the system calculates nothing for it on its
+        own; anything calculated comes from effects you add by hand. The row gives the steps: tests
+        to roll, Hit Points or Magic Points to change with <code>/hp</code> or <code>/mp</code>, modifiers to enter in
+        <strong>Other Mods</strong>, effects or status markers to add and remove. Manual does not mean
+        unsupported: it means a person does it.</li>
+</ul>
+<p>Casting itself is the same for every row: the casting test and magic points, or the remaining magnitude of a Divine
+    spell, as the Magic page of the System Documentation describes.</p>
+
+<h2>A person always decides</h2>
+<p>No treatment casts, resists or damages on its own. Whatever the treatment, the players and the GM decide whether the
+    spell worked (including the target's resistance test), who receives it, and whether to apply it. Automated means
+    that once you have clicked <strong>Apply effect</strong> for a recipient, its numbers are right; it never means
+    the spell was applied for you. Damage and healing are always applied by someone, through <code>/hp</code> or the
+    damage card, and a person decides when an effect ends and deletes it.</p>
+
+<h2>Reading a row</h2>
+<ul>
+    <li><strong>Spell</strong>: a link to the spell's item. Two SRD spells are not in the compendium yet; their rows
+        say <em>SRD only</em> and cite the rules (see below).</li>
+    <li><strong>Treatment</strong>: Automated, Assisted or Manual.</li>
+    <li><strong>The system calculates</strong>: what changes on its own once the effect is applied.</li>
+    <li><strong>At the table</strong>: what you do by hand. A <em>hand-made effect</em> is one you add yourself with
+        the + button of the recipient's Effects list (see the Actors page); a <em>reminder effect</em> is a hand-made
+        effect with no changes, kept for its name and rules text.</li>
+</ul>
+
+<h2>Spells listed differently</h2>
+<ul>
+    <li><strong>Binding Spirits</strong> is not a separate spell in the SRD. It is the procedure for binding a spirit,
+        described inside Call Spirit. The compendium has an item for it so the procedure is at hand, and it has its own
+        Manual row, but it is not counted as an SRD spell: the SRD has 163 spells, and the pages have 164 rows.</li>
+    <li><strong>Earth Scream</strong> (the Axe Maidens' special Divine spell in the sample Earth Mother religion) and
+        <strong>Venom</strong> (the last Sorcery spell) are genuine SRD spells missing from the Spells compendium.
+        Their rows give the rules until the items are added.</li>
+    <li><strong>Heal Body</strong> is named in the sample Earth Mother religion's spell list, but the SRD never
+        describes it. It has no item and no row. Divine Heal is the SRD's full-healing spell; treating Heal Body as
+        Divine Heal is the GM's ruling.</li>
+    <li><strong>Fist of Wind</strong> is the SRD's Fist of the Wind. <strong>True Axe</strong>, from the same sample
+        religion, is True (Weapon) for axes. The sample sorcery school's <em>Create Scroll</em> is the Sorcery spell
+        Make Scroll; the Personal Magic Create Scroll is a different spell.</li>
+</ul>
+
+<h2>Spells handled differently</h2>
+<p>Some spells look numeric but are handled differently on purpose:</p>
+<ul>
+    <li><strong>Fly</strong> is Manual. Its speed (6m plus 2m per allocated point of magnitude) is a flying speed, and
+        the system has only one movement rate: changing it would make the recipient walk faster too. Track the flying speed
+        by hand.</li>
+    <li><strong>Care</strong> is Manual. Its numbers are the caster's own Protection or Countermagic: cast those and
+        apply them to the recipient through their own cards. Nothing links the two spells.</li>
+    <li><strong>Speedart</strong>'s +20 to hit and +3 damage are not optional: they apply to every use of the chosen
+        missile weapon while the spell lasts. Fire only the shot it is meant for with that weapon, then end the
+        spell.</li>
+</ul>
+
+<h2>Rulings this version makes</h2>
+<ul>
+    <li><strong>Hamper</strong> and <strong>Mindblast</strong>: the SRD gives no minimum. This system's ruling is that
+        movement and INT never go below 0, so set <strong>Minimum</strong> 0 on the hand-made effect.</li>
+    <li><strong>Firearrow</strong> adds its 1D10 fire damage to the arrow's normal damage. The SRD describes a 1D10
+        fire hit without saying it adds; if you rule that it replaces the normal damage, roll only the 1D10.</li>
+</ul>
+
+<h2>Unclear source rules</h2>
+<p>These SRD rules are ambiguous or contradict each other. The system does not correct them; the GM rules.</p>
+<ul>
+    <li><strong>Spirit Resistance</strong>: the sentence comparing the magnitude with the spirit's POW is garbled in
+        the SRD. Its row reads it as: a spirit whose POW is lower than the magnitude cannot touch the recipient.</li>
+    <li><strong>Heal Body</strong>: named but never described (see above).</li>
+</ul>

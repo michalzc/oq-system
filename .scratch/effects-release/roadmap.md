@@ -12,7 +12,7 @@ a folder gets its tickets or a chunk merges.
 | Chunk list and dependency graph | [08 release chunks](issues/08-release-chunks.md), section "Chunks and dependency graph" | Done |
 | One spec per track | `.scratch/v09-*/spec.md`, section "Delivery and dependencies" in each | Done |
 | Tickets per track | `.scratch/v09-*/issues/` | Done |
-| Implementation | One PR per chunk into `master` | In progress (Fx1, Fx2, Fx3, Res1, Res2, App1, Itm1 ticket 13 merged) |
+| Implementation | One PR per chunk into `master` | In progress (Fx1, Fx2, Fx3, Res1, Res2, App1, Itm1 ticket 13, App4 ticket 06 merged) |
 
 Where 08 and a spec disagree on a blocking edge, the spec is newer and wins. The specs added three edges:
 App4 also needs Itm2, App6 also needs Fx5, and Clk1 also needs App1. The actor-effects tickets added two more: Itm1's
@@ -103,7 +103,7 @@ Fill in the ticket path once a folder is ticketed and tick Merged when the PR la
 | App1 Apply effect | application | Fx1, Itm1 (ticket 13) | [01–03](../v09-application/issues/) | [x] |
 | App2 Conflict review | application | App1 | [04](../v09-application/issues/) | [ ] |
 | App3 Multiple recipients | application | App1 | [05](../v09-application/issues/) | [ ] |
-| App4 Use ability / non-rolled | application | App1, Itm2 (ticket 07 only) | [06–07](../v09-application/issues/) | [ ] |
+| App4 Use ability / non-rolled | application | App1, Itm2 (ticket 07 only) | [06–07](../v09-application/issues/) | [ ] 06 merged |
 | App5 Damage basis snapshot | application | Fx6a, Itm1 (ticket 13) | [08](../v09-application/issues/) | [ ] |
 | App6 Weapon/skill binding | application | App1, Itm1, Fx5 | [09–10](../v09-application/issues/) | [ ] |
 | Clk1 Core clocks | application | App1, Fx4 (ticket 13 only) | [11–13](../v09-application/issues/) | [ ] |
