@@ -14,3 +14,6 @@ docs/packs/**/*.html
 # Markdown is wrapped by hand at 120 columns with compact tables; Prettier would pad every table row to its widest
 # cell and unwrap list continuations
 *.md
+
+# Handlebars templates are checked by `yarn lint:templates`; Prettier's Glimmer output breaks its quote rule
+*.hbs
