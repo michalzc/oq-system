@@ -32,4 +32,30 @@ img: systems/oq/assets/icons/themed/divided-spiral.svg
 name: Shield
 type: spell
 _key: '!items!lj0twPzomiKt38zt'
-effects: []
+effects:
+  - _id: WzpopcygyhAMFu0Q
+    _key: '!items.effects!lj0twPzomiKt38zt.WzpopcygyhAMFu0Q'
+    name: Shield
+    img: systems/oq/assets/icons/themed/divided-spiral.svg
+    type: base
+    disabled: false
+    transfer: false
+    description: |-
+      <p>Protects the caster only. Each point of magnitude gives one additional
+      armour point and a +10% bonus to tests to resist malign magical effects.
+      Shield is incompatible with Absorption, Reflection and Spirit Block.</p>
+    system:
+      role: applyToRecipient
+      sourceName: ''
+      changes:
+        - key: ''
+          target: ap
+          type: add
+          value: 1
+          perMagnitude: true
+          phase: initial
+      templateDuration:
+        clock: worldTime
+        unit: minutes
+        base: 15
+        perMagnitude: 0
