@@ -26,7 +26,10 @@ reads and screenshots.
      session logs as it stops are harmless).
    - **A session runs that this conversation did not start:** it is the user's. Attach and `reload` (step 2), but ask
      before `restart-world`, and never stop it. Without `--watch`, `reload` exits 1: build and reload by hand (step 2).
-   - **Foundry runs without `start-dev`:** on `/setup` the world was shut down: ask the user before launching it
+   - **Foundry runs without `start-dev`** (usually the user's `start-foundry`, which starts only the server: no build,
+     no link, no Chromium on `9222`): with no debug browser, `list_pages` finds no Foundry tab. Ask the user to stop it
+     and run `start-dev`, or to open Chromium with `--remote-debugging-port=9222`; a second session would collide on
+     port 32000. With a debug browser: on `/setup` the world was shut down: ask the user before launching it
      (`[data-package-id="oq-dev"] [data-action="worldLaunch"]`). On `/join`, log in as the GM (no password); the
      navigation destroys the script, so wait for ready in the next one:
 

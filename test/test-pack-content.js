@@ -193,6 +193,47 @@ const RELEASED_SPELLS = {
 };
 
 const TREATMENTS = ['Automated', 'Assisted', 'Manual'];
+// Token status markers the coverage rows may name: Foundry's default CONFIG.statusEffects, by their English labels
+// (foundryvtt-api/client/config.mjs, EFFECT.Status* in foundryvtt-api/public/lang/en.json). When the system defines
+// its own marker list, check the rows against that instead.
+const STATUS_MARKERS = [
+  'Dead',
+  'Unconscious',
+  'Asleep',
+  'Stunned',
+  'Prone',
+  'Restrained',
+  'Paralyzed',
+  'Flying',
+  'Blind',
+  'Deaf',
+  'Silenced',
+  'Frightened',
+  'Burning',
+  'Frozen',
+  'Shocked',
+  'Corroding',
+  'Bleeding',
+  'Diseased',
+  'Poisoned',
+  'Cursed',
+  'Regenerating',
+  'Degenerating',
+  'Hovering',
+  'Burrowing',
+  'Empowered',
+  'Weakened',
+  'Invisible',
+  'Targeted',
+  'Marked',
+  'Blessed',
+  'Fire Shield',
+  'Ice Shield',
+  'Magic Shield',
+  'Holy Shield',
+];
+// A named marker in coverage text: "the Prone status marker", "(Unconscious marker)", "Blind or Deaf status marker".
+const NAMED_MARKER = /\b([A-Z][a-z]+(?: [A-Z][a-z]+)?)(?: or ([A-Z][a-z]+))? (?:status )?markers?\b/g;
 const SPELL_LINK = /@UUID\[Compendium\.oq\.oq-system-spells\.Item\.([a-zA-Z0-9]{16})\]/;
 
 const bestiary = loadPack('bestiary').find((journal) => journal.name === 'Bestiary');
@@ -369,6 +410,22 @@ describe('Pack content', function () {
 
     it('Should have 88 creature rule family rows', function () {
       assert.equal(rows.length, 88, 'creature coverage rows');
+    });
+  });
+
+  describe('Coverage text', function () {
+    it('Should name only status markers that exist', function () {
+      for (const page of coverage.pages) {
+        const text = page.text.content.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+        for (const match of text.matchAll(NAMED_MARKER)) {
+          for (const name of match.slice(1).filter(Boolean)) {
+            assert.ok(
+              STATUS_MARKERS.includes(name),
+              `The ${page.name} page names the marker "${name}", which does not exist`,
+            );
+          }
+        }
+      }
     });
   });
 
