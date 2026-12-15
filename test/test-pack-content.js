@@ -196,9 +196,8 @@ const TREATMENTS = ['Automated', 'Assisted', 'Manual'];
 const SPELL_LINK = /@UUID\[Compendium\.oq\.oq-system-spells\.Item\.([a-zA-Z0-9]{16})\]/;
 
 const bestiary = loadPack('bestiary').find((journal) => journal.name === 'Bestiary');
-const BESTIARY_PAGE_LINK = new RegExp(
-  `@UUID\\[Compendium\\.oq\\.oq-system-bestiary-journal\\.JournalEntry\\.${bestiary._id}\\.JournalEntryPage\\.([a-zA-Z0-9]{16})\\]`,
-);
+const BESTIARY_PAGE_LINK =
+  /@UUID\[Compendium\.oq\.oq-system-bestiary-journal\.JournalEntry\.([a-zA-Z0-9]{16})\.JournalEntryPage\.([a-zA-Z0-9]{16})\]/;
 // Creatures from the SRD Animal List have no Bestiary page: their rows cite the SRD section instead.
 const ANIMAL_LIST_CREATURES = ['Giant Spider', 'Viper'];
 // Creature rule families from the SRD bestiary (inventory B001–B088), counted per Bestiary page or Animal List
@@ -263,6 +262,15 @@ function coverageRows(pageName) {
   );
 }
 
+// Every row: the second cell is exactly one treatment, and further cells say what the system calculates and what to do
+// by hand.
+function assertRowCells(rows) {
+  for (const row of rows) {
+    assert.ok(TREATMENTS.includes(row.treatment), `${row.label} has treatment "${row.treatment}"`);
+    assert.ok(row.cells.length >= 4, `${row.label} should say what the system calculates and what to do by hand`);
+  }
+}
+
 describe('Pack content', function () {
   describe('Spell coverage', function () {
     let rows;
@@ -287,11 +295,8 @@ describe('Pack content', function () {
       }
     });
 
-    it('Should give every row exactly one valid treatment', function () {
-      for (const row of rows) {
-        assert.ok(TREATMENTS.includes(row.treatment), `${row.label} has treatment "${row.treatment}"`);
-        assert.ok(row.cells.length >= 4, `${row.label} should say what the system calculates and what to do by hand`);
-      }
+    it('Should give every row one valid treatment and the calculation and table cells', function () {
+      assertRowCells(rows);
     });
 
     it('Should link every row to a spell item, except the SRD spells the pack lacks', function () {
@@ -326,33 +331,30 @@ describe('Pack content', function () {
   describe('Creature coverage', function () {
     let rows;
     before(function () {
+      assert.ok(bestiary, 'The bestiary pack has no Bestiary journal');
       rows = coverageRows('Creature Abilities').map((row) => {
-        const pageId = row.cells[0]?.match(BESTIARY_PAGE_LINK)?.[1];
-        const page = bestiary.pages.find((candidate) => candidate._id === pageId);
+        const [, journalId, pageId] = row.cells[0]?.match(BESTIARY_PAGE_LINK) ?? [];
+        const page = journalId === bestiary._id && bestiary.pages.find((candidate) => candidate._id === pageId);
         const animal = ANIMAL_LIST_CREATURES.find((name) => row.label.startsWith(name));
-        return { ...row, pageId, creature: page?.name ?? (pageId ? undefined : animal) };
+        return { ...row, pageId, animal, creature: pageId ? page?.name : animal };
       });
     });
 
     it('Should link every row to an existing Bestiary page', function () {
       for (const row of rows.filter((candidate) => candidate.pageId)) {
-        assert.ok(row.creature, `${row.label} links Bestiary page ${row.pageId}, which does not exist`);
+        assert.ok(row.creature, `${row.label} links Bestiary page ${row.pageId}, which is not in the Bestiary journal`);
       }
     });
 
     it('Should cite the SRD Animal List for creatures without a Bestiary page', function () {
       for (const row of rows.filter((candidate) => !candidate.pageId)) {
-        const animal = ANIMAL_LIST_CREATURES.find((name) => row.label.startsWith(name));
-        assert.ok(animal, `${row.label} links no Bestiary page and names no Animal List creature`);
+        assert.ok(row.animal, `${row.label} links no Bestiary page and names no Animal List creature`);
         assert.match(row.label, /Animal List/, `${row.label} should cite the SRD Animal List`);
       }
     });
 
-    it('Should give every row exactly one valid treatment', function () {
-      for (const row of rows) {
-        assert.ok(TREATMENTS.includes(row.treatment), `${row.label} has treatment "${row.treatment}"`);
-        assert.ok(row.cells.length >= 4, `${row.label} should say what the system calculates and what to do by hand`);
-      }
+    it('Should give every row one valid treatment and the calculation and table cells', function () {
+      assertRowCells(rows);
     });
 
     it('Should list every rule family of each creature', function () {

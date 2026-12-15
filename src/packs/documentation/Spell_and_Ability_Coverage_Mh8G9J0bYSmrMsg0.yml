@@ -96,14 +96,14 @@ pages:
             <li><strong>Creature statistics.</strong> Some creature rules only say how to work out the creature's numbers: a
                 giant's characteristics by height, an elemental's scores by size, mummification doubling STR and CON, a
                 skeleton's INT, POW and CHA of 0, and a magic spirit's spells and casting skill. Their rows say <em>Author
-                the creature's statistics</em>: enter the numbers in the creature's profile. They will never get an ability
-                item or effect, because an effect would count them a second time. The same goes for natural armour, flying
-                and swimming speeds, skill values and characteristics a creature lacks.</li>
+                the creature's statistics</em>: enter the numbers in the creature's profile and add no effect for them, or
+                they would count twice. The same goes for natural armour, flying and swimming speeds, skill values and
+                characteristics a creature lacks or has at 0.</li>
             <li><strong>Dragon breath exhaustion</strong>, <strong>Duck swimming</strong> and <strong>Elemental concealment
-                in its own element</strong> stay Manual even when their creatures get ability items. The dragon's penalty
-                grows with each extra breath in the hour, which an effect cannot count; the duck's 100% and the elemental's
-                90% replace the test value instead of adding to it, and effects can only add. Enter the penalty, or the
-                difference between the replacement value and the skill, in <strong>Other Mods</strong>.</li>
+                in its own element</strong> are test modifiers no effect can express: the dragon's penalty grows with each
+                extra breath in the hour, and the duck's 100% and the elemental's 90% replace the test value, which an effect
+                cannot set. Enter the penalty, or the difference between the replacement value and the skill, in
+                <strong>Other Mods</strong>.</li>
         </ul>
 
         <h2>Rulings this version makes</h2>
@@ -116,8 +116,8 @@ pages:
                 This system reads it as +50, a bonus.</li>
             <li><strong>Pain spirit</strong>: the SRD says the spirit's POW comes off the host's skill tests during spasms of
                 pain (when acting quickly, concentrating, or at random), but its example takes it off every test while the
-                spirit possesses the host. This system follows the example: the penalty applies throughout the possession. A GM
-                who reads it as spasms only enters it just on the tests a spasm strikes.</li>
+                spirit possesses the host. This system follows the example: the penalty applies throughout the possession.
+                Under the other reading, apply it only to the tests a spasm strikes.</li>
         </ul>
 
         <h2>Unclear source rules</h2>
@@ -1272,13 +1272,13 @@ pages:
         <td>@UUID[Compendium.oq.oq-system-bestiary-journal.JournalEntry.MMv6Yudtc0CCb7OU.JournalEntryPage.X2abma9UksBUDRXw]{Dragon}: Breathe flame</td>
         <td>Manual</td>
         <td>Nothing.</td>
-        <td>A Combat Action: a cone in front of the dragon, as long as its POW in metres and as wide as its POW at the far end. Everyone in it suffers 4D6 fire damage; a successful Dodge halves it. Roll it, post <code>/hp</code> with the result for each target and click Apply damage (armour counts). The first breath in an hour is free; every further attempt within the hour needs a Resilience test with −20 per attempt so far in Other Mods (−20, then −40, …). Keep the count on a reminder effect. See the Overview for why this stays Manual.</td>
+        <td>A Combat Action: a cone in front of the dragon, as long as its POW in metres and as wide as its POW at the far end. Everyone in it suffers 4D6 fire damage; a successful Dodge halves it. Roll it, post <code>/hp</code> with the result for each target and click Apply damage (armour counts). The first breath in an hour is free; every further attempt within the hour needs a Resilience test with −20 per attempt so far in Other Mods (−20, then −40, …). Keep the count on a reminder effect. See the Overview.</td>
         </tr>
         <tr>
         <td>@UUID[Compendium.oq.oq-system-bestiary-journal.JournalEntry.MMv6Yudtc0CCb7OU.JournalEntryPage.tKYYrbqESfTYGEkV]{Duck}: Swimming</td>
         <td>Manual</td>
         <td>Nothing.</td>
-        <td>Any swimming test, normally Athletics, is at 100%: enter the difference between 100 and the duck’s Athletics in Other Mods. The learned skill does not change. See the Overview for why this stays Manual.</td>
+        <td>Any swimming test, normally Athletics, is at 100%: enter the difference between 100 and the duck’s Athletics in Other Mods. The learned skill does not change. See the Overview.</td>
         </tr>
         <tr>
         <td>@UUID[Compendium.oq.oq-system-bestiary-journal.JournalEntry.MMv6Yudtc0CCb7OU.JournalEntryPage.5mCgp8aM21VMpjWz]{Dwarf}: Earth Sense and Dark Sight</td>
@@ -1320,7 +1320,7 @@ pages:
         <td>@UUID[Compendium.oq.oq-system-bestiary-journal.JournalEntry.MMv6Yudtc0CCb7OU.JournalEntryPage.XaqZeipXfuZ0DkUo]{Elemental}: Concealment in its own element</td>
         <td>Manual</td>
         <td>Nothing.</td>
-        <td>Lying next to its own element (an undine in a pool, a gnome among rocks), the elemental has the equivalent of 90% Deception: enter the difference between 90 and its Deception in Other Mods. See the Overview for why this stays Manual.</td>
+        <td>Lying next to its own element (an undine in a pool, a gnome among rocks), the elemental has the equivalent of 90% Deception: enter the difference between 90 and its Deception in Other Mods. See the Overview.</td>
         </tr>
         <tr>
         <td>@UUID[Compendium.oq.oq-system-bestiary-journal.JournalEntry.MMv6Yudtc0CCb7OU.JournalEntryPage.nBjdZZIPTXKLgW7C]{Gargoyle}: Statue-like stillness</td>
@@ -1398,7 +1398,7 @@ pages:
         <td>@UUID[Compendium.oq.oq-system-bestiary-journal.JournalEntry.MMv6Yudtc0CCb7OU.JournalEntryPage.U5sS5YrljcnA4isd]{Mummy}: Magic without POW</td>
         <td>Manual</td>
         <td>Nothing.</td>
-        <td>A mummy has no POW, so it never has Personal Magic. A mummy that was a priest may have Divine Magic. A sorcerer mummy always knows a Tap spell and fuels its spells with the Magic Points it taps; track them with <code>/mp</code>.</td>
+        <td>A mummy has no POW, so it never has Personal Magic. A mummy that was a priest may have Divine Magic. A sorcerer mummy always knows a Tap spell and fuels its spells with the Magic Points it taps; track them with <code>/mp</code>. Its POW of 0 is part of its statistics: add no effect for it.</td>
         </tr>
         <tr>
         <td>@UUID[Compendium.oq.oq-system-bestiary-journal.JournalEntry.MMv6Yudtc0CCb7OU.JournalEntryPage.U5sS5YrljcnA4isd]{Mummy}: Flammable body</td>
@@ -1566,7 +1566,7 @@ pages:
         <td>@UUID[Compendium.oq.oq-system-bestiary-journal.JournalEntry.MMv6Yudtc0CCb7OU.JournalEntryPage.BX0MvdxMvLhHqoP2]{Spirits}: Spirit combat and possession</td>
         <td>Manual</td>
         <td>Nothing.</td>
-        <td>Spirits can engage living creatures that have POW in Spirit Combat; a spirit that wins possesses the loser (see Spirit Possession in the SRD Combat chapter). The GM resolves it. Spirits lack STR, CON and DEX, so they have no physical presence.</td>
+        <td>Spirits can engage living creatures that have POW in Spirit Combat; a spirit that wins possesses the loser (see Spirit Possession in the SRD Combat chapter). The GM resolves it. Spirits lack STR, CON and DEX, so they have no physical presence; leave those characteristics out of their statistics and add no effect for them.</td>
         </tr>
         <tr>
         <td>@UUID[Compendium.oq.oq-system-bestiary-journal.JournalEntry.MMv6Yudtc0CCb7OU.JournalEntryPage.BX0MvdxMvLhHqoP2]{Disease Spirit}: Disease possession</td>
@@ -1638,7 +1638,7 @@ pages:
         <td>@UUID[Compendium.oq.oq-system-bestiary-journal.JournalEntry.MMv6Yudtc0CCb7OU.JournalEntryPage.jRmuVrgmCOrrrWeh]{Troll}: Regeneration</td>
         <td>Manual</td>
         <td>Nothing.</td>
-        <td>Each combat round the troll heals 1D6 Hit Points: post <code>/hp 1d6</code> and click Heal. It never heals fire damage: keep the fire damage taken on a reminder effect and never heal the troll above its maximum minus that amount.</td>
+        <td>Each combat round the troll heals 1D6 Hit Points: post <code>/hp 1d6</code> and click Heal. Regeneration does not work on damage caused by fire: keep the fire damage taken on a reminder effect, and stop regenerating once only fire damage is left.</td>
         </tr>
         <tr>
         <td>@UUID[Compendium.oq.oq-system-bestiary-journal.JournalEntry.MMv6Yudtc0CCb7OU.JournalEntryPage.jRmuVrgmCOrrrWeh]{Troll}: Night Vision</td>
@@ -1686,7 +1686,7 @@ pages:
         <td>@UUID[Compendium.oq.oq-system-bestiary-journal.JournalEntry.MMv6Yudtc0CCb7OU.JournalEntryPage.U8JziFthZOq97rR0]{Vampire}: Sunlight</td>
         <td>Manual</td>
         <td>Nothing.</td>
-        <td>Each round in natural sunlight the vampire takes damage: one point to every hit location in the SRD, which this system does not have, so the GM sets the amount (see the Overview). Post <code>/hp</code> with it and click Apply damage and ignore armour. Layers of clothing and a hood may protect it, as the GM rules.</td>
+        <td>Each round in natural sunlight the vampire takes damage: one point to every hit location in the SRD, which this system does not have, so the GM sets the amount (see the Overview). Post <code>/hp</code> with it; the GM rules whether armour counts. Layers of clothing and a hood may protect it, as the GM rules.</td>
         </tr>
         <tr>
         <td>@UUID[Compendium.oq.oq-system-bestiary-journal.JournalEntry.MMv6Yudtc0CCb7OU.JournalEntryPage.U8JziFthZOq97rR0]{Vampire}: Holy symbols</td>

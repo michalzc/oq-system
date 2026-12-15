@@ -56,3 +56,12 @@ row fails with "Troll has 2 creature coverage rows, expected 3"; a broken Basili
 - Clicking the first creature link (Basilisk) opened the Bestiary journal on its Basilisk page.
 - The creature table wraps within the window like the spell pages. No console errors or warnings.
 - Not checked: a player client's view (pack ownership unchanged).
+
+**Review, 2026-12-15.** Standards and Spec reviews of cfbc9f0. Fixed: the Overview's creature section no longer
+promises later ability items (shipped behaviour only) and gives the real limit ("an effect cannot set a test value",
+not "effects can only add"); the Troll row follows the SRD ("does not work on fire damage") without an invented HP
+cap; the Vampire sunlight row leaves armour to the GM; the Mummy and Spirits rows say their 0 or absent
+characteristics are statistics; the test asserts the Bestiary journal exists, checks a link's journal id too, and
+shares the row-cell check between both suites. Kept: Giant Spider's DEX effect "Minimum 0" (the SRD's paralysis at 0
+DEX), and the failure naming the creature rather than the family (the checkbox asks only that removal fails).
+Rechecked in `oq-dev` after restart-world: 164 + 88 rows, no broken links, no console errors.
