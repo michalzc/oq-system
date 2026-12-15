@@ -48,3 +48,8 @@ A document update computed from prepared data reads the values without effects (
 `unmodified`, a skill's `learnedValue` and `learnedBaseValue`). An effective value written back stores the effect in
 the document, where it outlives the effect. Template inputs are checked by the `handlebars/input-shows-named-field`
 lint rule; this rule covers the JavaScript that builds updates (action handlers, dialogs, chat buttons).
+
+## Checks cover what they filter out
+
+A test or invariant that filters its input before checking (by role, type or pack) fails on the cases it excludes, or a
+comment says why they cannot occur. A check that returns early for an unexpected shape lets exactly that shape through.

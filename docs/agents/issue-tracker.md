@@ -21,6 +21,7 @@ Create a new file under `.scratch/<feature-slug>/` (creating the directory if ne
 Read the file at the referenced path. The user will normally pass the path or the issue number directly. When its
 effort has a `roadmap.md`, first tick Merged there for every chunk whose PR has merged into `master`
 (`git log --merges master`), and commit that with the ticket's work.
+Specs run to 60 KB or more: list their headings (`grep -n '^#'`) and read the sections the ticket names.
 
 ## Wayfinding operations
 

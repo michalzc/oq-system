@@ -115,6 +115,8 @@ default run the registered list), so registering one leaves the others alone. **
 - `scripts/*.sc` are Scala (Ammonite/scala-cli) one-off generators that built spells/equipment/weapons packs from
   `CSV/`; `scripts/generateId.sc` generates Foundry IDs.
 - `docs/OpenQuest3-SRD/` is a reference copy of the rules in AsciiDoc.
+- Effect templates in item packs are checked by `test/test-pack-content.js`: a batch adds its acceptance examples
+  to `WORKED_EXAMPLES`, its shipped template ids to `RELEASED_TEMPLATES` and any new change field to `CHANGE_FIELDS`.
 
 ## Icons
 
