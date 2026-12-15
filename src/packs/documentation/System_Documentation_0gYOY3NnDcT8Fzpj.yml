@@ -529,6 +529,13 @@ pages:
             card records the cast: the spell and its caster, the magnitude, and each template as it resolves at that magnitude,
             with its changes, rules text, icon and duration. The card then shows <strong>Apply effect</strong>. Failed and
             fumbled casts, and spells without templates, show no button.</p>
+        <p>A spell without magic points, such as a Divine spell, rolls no test, so every cast takes effect: its card records the
+            cast at the magnitude chosen and shows Apply effect like the card of a successful test, with the same permissions.
+            The remaining magnitude is used up once, when casting. Applying spends nothing more, however many times the card
+            is applied. For example, the SRD's Shield ships with a template of armour points, add 1, per magnitude ticked,
+            lasting 15 minutes: a priest casting Shield 2 with 2 remaining is left with 0, and Apply effect to <em>Self</em>
+            gives them +2 armour points. Shield protects only its caster, so apply it to Self; its bonus against malign magic
+            is in the rules text.</p>
         <p>The card keeps what was cast. Changing the spell afterwards, giving it away or deleting it changes neither the card
             nor what it applies. Applying never rolls again and never spends magic points.</p>
         <p>Clicking <strong>Apply effect</strong> opens a review dialogue. It lists the recipients you can choose: the tokens
@@ -597,7 +604,8 @@ pages:
         <h3>Spells without magic points</h3>
         <p>No test is rolled. A variable spell asks for the magnitude to use, up to what remains, and the remaining
             magnitude is reduced; the actor sheet shows it as <em>remaining/magnitude</em>. A non-variable spell is marked
-            <strong>Expended</strong> after casting. A spell with nothing left cannot be cast.</p>
+            <strong>Expended</strong> after casting. A spell with nothing left cannot be cast. A spell with templates offers
+            Apply effect on its card (see <em>Applying an effect</em>).</p>
         <p>The <strong>Regain spell</strong> icon restores a single spell. <strong>Regain all spells</strong>, in the spell
             group header, restores every spell of that type, or of that custom group; in the Magic group of NPC sheets it
             restores all spells.</p>

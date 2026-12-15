@@ -11,16 +11,42 @@ and the review dialog work unchanged.
 
 **Blocked by:** 03 (Application receipts, repeat clicks and the double-submit guard)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Non-rolled Divine casting keeps its confirmation, magnitude dialog and remaining-magnitude cost and writes a cast
+- [x] Non-rolled Divine casting keeps its confirmation, magnitude dialog and remaining-magnitude cost and writes a cast
       snapshot when the spell has templates.
-- [ ] The Divine card shows Apply effect under the same visibility and permission rules as rolled spell cards.
-- [ ] Divine spells without templates post today's card.
-- [ ] The SRD Shield spell ships with its template in the pack source; the coverage inventory row is updated once the
+- [x] The Divine card shows Apply effect under the same visibility and permission rules as rolled spell cards.
+- [x] Divine spells without templates post today's card.
+- [x] The SRD Shield spell ships with its template in the pack source; the coverage inventory row is updated once the
       inventory exists.
-- [ ] Spell-casting or applied-effects tests: a Divine snapshot records the chosen magnitude and resolves Shield's
+- [x] Spell-casting or applied-effects tests: a Divine snapshot records the chosen magnitude and resolves Shield's
       values.
-- [ ] The Magic documentation page explains Divine application.
-- [ ] Manual: the spec's App4 row "Shield 2 Divine, remaining 2; cast, Apply to self" passes, with reload.
-- [ ] `yarn test`, `yarn lint` and `yarn build` pass.
+- [x] The Magic documentation page explains Divine application.
+- [x] Manual: the spec's App4 row "Shield 2 Divine, remaining 2; cast, Apply to self" passes, with reload.
+- [x] `yarn test`, `yarn lint` and `yarn build` pass.
+
+## Comments
+
+**2026-12-15, manual QA** (Foundry 14.370, world `oq-dev`, GM client, headless `start-dev`):
+
+- App4 row "Shield 2 Divine, remaining 2; cast, Apply to self": new character *QA Priest 06* with the SRD Shield from
+  the system compendium, magnitude 2, remaining 2. Cast through the magnitude dialog at 2: no roll, one card, remaining
+  0. The card's snapshot records magnitude 2, spell type divine, Shield's key
+  `Compendium.oq.oq-system-spells.Item.lj0twPzomiKt38zt.ActiveEffect.WzpopcygyhAMFu0Q`, armour points +2, 15 minutes.
+  Apply effect → Self → Apply: AP 0 → 2, one Shield effect, one receipt; remaining magnitude and MP unchanged.
+- After a reload: AP 2, one effect, remaining 0. Clicking Apply effect again shows the earlier application (active)
+  with New application unticked; confirming unticked changed nothing.
+- A Divine spell without templates (*QA Bless*) posts its card with no flags and no Apply effect; its remaining
+  magnitude goes to 0.
+- No console errors or warnings.
+- Not checked: player-owner and whispered/blind Divine cards (same render hook and permission code as rolled spell
+  cards, covered by App1's QA). The coverage inventory doesn't exist yet (content track, Cov), so there is no row to
+  update; Shield's row belongs to it when it lands.
+
+**2026-12-15, review fixes:** I acted on the code review:
+- The tests now load Shield's template from `src/packs/spells/`.
+- Both cast paths share `OQSpell#castSnapshotFlags`.
+- Shield's rules text and the Magic page say that it protects only the caster.
+
+After `restart-world` I recast Shield 2 from the rebuilt pack, which gave remaining 0, armour points +2 recorded, and
+Apply effect shown. A Divine spell without templates still shows no Apply effect.

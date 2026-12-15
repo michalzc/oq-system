@@ -103,9 +103,19 @@ export class OQSpell extends OQBaseItem {
     const testRollResult = await evaluateTestRoll(castRollData);
     const mpSpent = spellCastingCost(testRollResult.rollResult, fullCost);
     await this.parent.spendMp(mpSpent);
-    const snapshot = this.castSnapshot(castRollData, testRollResult.rollResult);
-    const flags = snapshot ? { [CONFIG.OQ.ChatConfig.MessageFlags.castSnapshot]: snapshot } : {};
+    const flags = this.castSnapshotFlags(castRollData, testRollResult.rollResult);
     await postTestRoll(castRollData, testRollResult, { rollable: true, mpSpent }, flags);
+  }
+
+  /**
+   * A cast card's flags in the system scope: its snapshot, when it records one.
+   * @param {{magnitude: number, speaker: object}} castRollData
+   * @param {string} outcome
+   * @returns {object}
+   */
+  castSnapshotFlags(castRollData, outcome) {
+    const snapshot = this.castSnapshot(castRollData, outcome);
+    return snapshot ? { [CONFIG.OQ.ChatConfig.MessageFlags.castSnapshot]: snapshot } : {};
   }
 
   /**
@@ -162,7 +172,12 @@ export class OQSpell extends OQBaseItem {
       remainingMagnitude,
       maxMagnitude,
     });
-    await createChatMessage({ speaker: rollData.speaker, content }, castOptions.messageMode);
+    // A non-rolled cast always takes effect, so its card records the snapshot of a rolled success.
+    const success = CONFIG.OQ.RollConfig.rollResults.success;
+    const flags = {
+      [CONFIG.OQ.ChatConfig.MessageFlags.scope]: this.castSnapshotFlags({ ...rollData, ...castOptions }, success),
+    };
+    await createChatMessage({ speaker: rollData.speaker, content, flags }, castOptions.messageMode);
   }
 
   /**

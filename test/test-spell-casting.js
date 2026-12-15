@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import yaml from 'js-yaml';
 import { RollConfig } from '../src/module/consts/rolls-config.js';
 import { SrdRules } from '../src/module/consts/rules-config.js';
 
@@ -327,6 +329,52 @@ describe('Spell casting', function () {
         messages.map((message) => message.flags.oq.castSnapshot),
         [undefined, undefined],
       );
+    });
+
+    const SHIELD = 'Compendium.oq.oq-system-spells.Item.lj0twPzomiKt38zt';
+
+    /** The SRD Shield as the spells pack ships it, cast as Shield 2 with 2 remaining. */
+    function shield(caster) {
+      const source = yaml.load(readFileSync('src/packs/spells/Shield_lj0twPzomiKt38zt.yml', 'utf8'));
+      const item = spell(caster, { ...source.system, magnitude: 2, remainingMagnitude: 2 });
+      return Object.assign(item, {
+        name: source.name,
+        type: source.type,
+        _stats: { compendiumSource: SHIELD },
+        effects: source.effects.map((template) => ({ ...template, toObject: () => structuredClone(template) })),
+      });
+    }
+
+    it('records Shield 2 on a Divine card at the chosen magnitude, spending the remaining magnitude once', async function () {
+      const item = shield(actor());
+      const cast = await openCast(item);
+      cast.confirm(2);
+      await cast.pending;
+
+      assert.equal(rolls.length, 0);
+      assert.equal(item.system.remainingMagnitude, 0);
+      const snapshot = messages[0].flags.oq.castSnapshot;
+      assert.equal(snapshot.magnitude, 2);
+      assert.equal(snapshot.spellType, 'divine');
+      assert.equal(snapshot.outcome, 'success');
+      assert.deepEqual(snapshot.templates[0].changes, [{ target: 'ap', type: 'add', value: 2 }]);
+      assert.deepEqual(snapshot.templates[0].duration, { clock: 'worldTime', unit: 'minutes', amount: 15 });
+      assert.equal(snapshot.templates[0].key, `${SHIELD}.ActiveEffect.WzpopcygyhAMFu0Q`);
+    });
+
+    it('records the magnitude chosen below the remaining one', async function () {
+      const cast = await openCast(shield(actor()));
+      cast.confirm(1);
+      await cast.pending;
+      assert.deepEqual(messages[0].flags.oq.castSnapshot.templates[0].changes, [
+        { target: 'ap', type: 'add', value: 1 },
+      ]);
+    });
+
+    it('records nothing on a Divine card of a spell without templates', async function () {
+      await spell(actor(), { type: 'divine', noMagicPoints: true }).rollItemTest(true);
+      assert.equal(messages.length, 1);
+      assert.equal(messages[0].flags?.oq?.castSnapshot, undefined);
     });
   });
 
