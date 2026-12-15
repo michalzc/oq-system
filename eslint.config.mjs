@@ -67,6 +67,21 @@ export default [
     },
   },
 
+  // Items are prepared inside the actor's preparation and may read only `actor.getDataForItems()` (CLAUDE.md, data
+  // preparation order); the actor's `effectChanges` reaches them through it.
+  {
+    files: ['src/module/document/item/**/*.js'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "MemberExpression[property.name='effectChanges'][object.property.name=/^(parent|actor)$/]",
+          message: "Read the actor's effect changes through `getDataForItems().effectChanges`.",
+        },
+      ],
+    },
+  },
+
   // HTML ESLint checks the markup; the handlebars plugin parses the template expressions it treats as opaque text.
   {
     files: templateFiles,

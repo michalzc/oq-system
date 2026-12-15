@@ -102,6 +102,21 @@ reads and screenshots.
 6. **Record** the result in the ticket's `## Comments`: date, Foundry version, world, client (GM or player), each
    scenario with its observed values, and anything not checked.
 
+## Recipe: build an effect in the editor
+
+The editor's toolbar adds about a hundred `data-action`s, so use these selectors rather than listing them:
+
+1. `[data-action=addEffect]` in the actor's Effects tab or an item's Effects section creates the effect and opens its
+   editor (`effect.sheet`). An item effect gets its sheet's role (`thisItem` on weapons).
+2. `[data-action=addEffectChange]` adds a change row; the editor re-renders, so query fields again after it.
+3. Fields: `name`, `system.sourceName`, `disabled`, and per row `oqChanges.<n>.target`, `oqChanges.<n>.operation`,
+   `oqChanges.<n>.value` (a number input, or text for formula targets such as `weaponDamage`). Set each value and fire
+   `change`; a target change re-renders the row.
+4. `button[type=submit]` saves and closes the editor; check `effect.toObject().system.changes`.
+
+For fixtures the editor is not under test for, `createEmbeddedDocuments('ActiveEffect', [{ name, system: { role,
+sourceName, changes: [{ key: '', target, type, value, phase: 'initial' }] } }])` is faster; give `role` only on item effects.
+
 ## Recipe: migration QA
 
 Legacy data has to be stored by the old code. While the page still runs the previous build, create the fixtures
