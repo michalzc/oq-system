@@ -3,6 +3,7 @@ import {
   appliedEffectId,
   applicationPlan,
   decideApplication,
+  DUPLICATE_CHOICES,
   revalidateApplication,
   applicationReceipts,
   proposedTiming,
@@ -106,7 +107,7 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
             (review?.existing ?? []).map(async (effect) => ({
               ...effect,
               state: `OQ.Apply.States.${effect.state}`,
-              rulesText: await foundry.applications.ux.TextEditor.implementation.enrichHTML(effect.rulesText),
+              rulesText: await enrichRules(effect.rulesText),
             })),
           ),
         };
@@ -114,6 +115,7 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
     );
     return Object.assign(context, {
       rootId: this.id,
+      duplicateChoices: DUPLICATE_CHOICES,
       sourceName: snapshot.sourceName,
       casterName: this.message.alias,
       magnitude: snapshot.magnitude,
@@ -153,7 +155,10 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
     return applicationPlan({
       templates: this.snapshot.templates,
       receipts: actor.system.applicationReceipts ?? {},
-      effects: actor.effects.contents,
+      effects: actor.effects.map((effect) => ({
+        ...effect.toObject(),
+        duration: { expired: effect.duration?.expired },
+      })),
       messageId: this.message.id,
       applicationId: this.applicationId,
       newApplication: false,
@@ -177,7 +182,7 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
     const permitted = actor && (game.user.isGM || actor.isOwner);
     const plan = this.#decision(choice, form);
     if (!plan.complete) return;
-    if (revalidateApplication(choice.review, permitted && this.#plan(actor), permitted) === 'needsReview') {
+    if (revalidateApplication(plan, permitted && this.#plan(actor), permitted) === 'needsReview') {
       ui.notifications.warn('OQ.Apply.NeedsReview', { localize: true });
       return this.render();
     }
@@ -322,6 +327,10 @@ function recipientActor({ key, tokenUuid, actorUuid }) {
   return foundry.utils.fromUuidSync(actorUuid);
 }
 
+function enrichRules(text) {
+  return foundry.applications.ux.TextEditor.implementation.enrichHTML(text ?? '');
+}
+
 /** One snapshot entry as the dialog shows it. */
 async function entryContext(entry, now) {
   const timing = proposedTiming(entry.duration, now);
@@ -334,7 +343,7 @@ async function entryContext(entry, now) {
       minimum: change.minimum,
       hasMinimum: change.minimum !== undefined,
     })),
-    rulesText: await foundry.applications.ux.TextEditor.implementation.enrichHTML(entry.rulesText ?? ''),
+    rulesText: await enrichRules(entry.rulesText),
     duration: durationLabel(entry.duration),
     start: game.time.calendar.format(timing.start.worldTime),
     deadline: deadlineLabel(timing),

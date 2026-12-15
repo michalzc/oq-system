@@ -42,9 +42,7 @@
                 <strong class="warning">{{localize 'OQ.Apply.Duplicate'}}</strong>
                 <select name="decision.{{recipient.index}}.{{effect.id}}">
                   <option value="">{{localize 'OQ.Apply.Choose'}}</option>
-                  <option value="keep">{{localize 'OQ.Apply.Keep'}}</option>
-                  <option value="replace">{{localize 'OQ.Apply.Replace'}}</option>
-                  <option value="alongside">{{localize 'OQ.Apply.Alongside'}}</option>
+                  {{selectOptions @root.duplicateChoices localize=true}}
                 </select>
               </label>
             {{else}}

@@ -458,6 +458,34 @@ describe('applied-effects', function () {
       assert.strictEqual(check({ receipts: [receipt()] }), 'needsReview');
     });
 
+    it('rechecks the original source, timing and contributions of marked effects after in-place edits', function () {
+      const effects = structuredClone(review.effects);
+      const marked = effects[2].system;
+      Object.assign(marked.applied, { sourceUuid: 'Item.a', start: { worldTime: 1 }, duration: { amount: 2 } });
+      marked.changes = [{ target: 'ap', value: 2 }];
+      const confirmed = plan({ ...review, effects, decisions: { key: 'alongside', name: 'replace', other: 'end' } });
+      for (const [object, key, value] of [
+        [marked.applied, 'sourceUuid', 'Item.b'],
+        [marked.applied.start, 'worldTime', 5],
+        [marked.applied.duration, 'amount', 3],
+        [marked.changes[0], 'value', 4],
+      ]) {
+        const original = object[key];
+        object[key] = value;
+        assert.strictEqual(revalidateApplication(confirmed, plan({ ...review, effects }), true), 'needsReview', key);
+        object[key] = original;
+      }
+    });
+
+    it('ignores order and unrelated removals but rechecks new effects and lost duplicates', function () {
+      const confirmed = plan({ ...review, decisions: { key: 'alongside', name: 'replace' } });
+      const check = (effects) => revalidateApplication(confirmed, plan({ ...review, effects }), true);
+      assert.strictEqual(check([...review.effects].reverse()), 'ready');
+      assert.strictEqual(check(review.effects.slice(0, 2)), 'ready');
+      assert.strictEqual(check(review.effects.slice(1)), 'needsReview');
+      assert.strictEqual(check([...review.effects, { ...review.effects[2], id: 'new' }]), 'needsReview');
+    });
+
     it('applies to a recipient without earlier applications from this card', function () {
       const other = receipt({ messageId: 'message000000002' });
       assert.deepStrictEqual(plan({ receipts: [other], effects: [effect()] }), {

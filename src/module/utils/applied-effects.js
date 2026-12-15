@@ -280,6 +280,10 @@ export function appliedEffectId(applicationId, recipientKey, templateIndex) {
 function receiptState(receipt, effects) {
   if ((receipt.endedTime ?? null) !== null) return 'ended';
   const effect = effects.find((candidate) => (candidate.id ?? candidate._id) === receipt.effectId);
+  return effectState(effect);
+}
+
+function effectState(effect) {
   if (!effect) return 'ended';
   if (effect.duration?.expired) return 'expired';
   return effect.disabled ? 'disabled' : 'active';
@@ -328,19 +332,26 @@ export function applicationPlan({
         magnitude,
         name: effect.name,
         rulesText: effect.description ?? '',
-        state: receiptState({ effectId: id }, [effect]),
+        state: effectState(effect),
+        // Preserve the reviewed values even if the actor updates the same objects in place.
+        system: structuredClone(effect.system),
         duplicate: templates.some((entry) => (templateKey && templateKey === entry.key) || effect.name === entry.name),
       };
     });
   return decideApplication({ earlier, requiresNewApplication, existing, action }, newApplication, decisions);
 }
 
+export const DUPLICATE_CHOICES = Object.freeze({
+  keep: 'OQ.Apply.Keep',
+  replace: 'OQ.Apply.Replace',
+  alongside: 'OQ.Apply.Alongside',
+});
+
 /** Evaluate form choices against the facts the user saw, without rereading the recipient. */
 export function decideApplication({ earlier, requiresNewApplication, existing, action }, newApplication, decisions) {
   if (action !== 'alreadyApplied') action = requiresNewApplication && !newApplication ? 'keep' : 'apply';
   const duplicates = existing.filter((effect) => effect.duplicate);
-  const complete =
-    action !== 'apply' || duplicates.every(({ id }) => ['keep', 'replace', 'alongside'].includes(decisions[id]));
+  const complete = action !== 'apply' || duplicates.every(({ id }) => Object.hasOwn(DUPLICATE_CHOICES, decisions[id]));
   // Keep leaves the whole recipient untouched, including any other end marks.
   if (action === 'apply' && duplicates.some(({ id }) => decisions[id] === 'keep')) action = 'keep';
   const endIds =
@@ -401,9 +412,28 @@ export function writeOutcome({ plannedEffectIds, effectIdsNow }) {
   return plannedEffectIds.every((id) => effectIdsNow.includes(id)) ? 'applied' : 'failed';
 }
 
-/** Compare the facts shown at review with those just before writing, independently of form choices. */
-export function revalidateApplication(reviewed, fresh, permitted) {
+// Only duplicate decisions and explicit end-marks depend on an existing effect remaining unchanged.
+// New effects always need review, since the user has not seen their rules yet.
+export function revalidateApplication(confirmed, fresh, permitted) {
   if (!permitted || !fresh) return 'needsReview';
-  const facts = (plan) => JSON.stringify([plan.earlier, plan.existing]);
-  return facts(reviewed) === facts(fresh) ? 'ready' : 'needsReview';
+  const receipts = new Map(fresh.earlier.map((receipt) => [receipt.effectId, receipt]));
+  if (
+    receipts.size !== confirmed.earlier.length ||
+    confirmed.earlier.some((receipt) => !sameDetails(receipt, receipts.get(receipt.effectId)))
+  )
+    return 'needsReview';
+
+  const current = new Map(fresh.existing.map((effect) => [effect.id, effect]));
+  for (const effect of confirmed.existing) {
+    const now = current.get(effect.id);
+    if (effect.duplicate || now?.duplicate || confirmed.endIds.includes(effect.id)) {
+      if (!sameDetails(effect, now)) return 'needsReview';
+    }
+    current.delete(effect.id);
+  }
+  return current.size ? 'needsReview' : 'ready';
+}
+
+function sameDetails(before, after) {
+  return JSON.stringify(before) === JSON.stringify(after);
 }
