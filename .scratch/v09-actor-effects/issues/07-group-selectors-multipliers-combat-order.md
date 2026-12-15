@@ -60,3 +60,5 @@ order" (step 3) and "Test resolution" (matching), and user stories 44, 45, 51, 5
   - The initiative marker wrapped under the value in the narrow row; fixed with a scoped style, rechecked on both
     sheets. No console errors or warnings.
   - Not checked: unlinked tokens, a player client.
+- 2026-12-15: The user accepted two judgement calls: group selectors leave out custom skills, and spell templates
+  offer the Combat order target.
