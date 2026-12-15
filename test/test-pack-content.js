@@ -1,6 +1,24 @@
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import yaml from 'js-yaml';
+import {
+  DURATION_CLOCKS,
+  TIME_UNITS,
+  appliedEffectData,
+  castSnapshot,
+  validateSnapshot,
+} from '../src/module/utils/applied-effects.js';
+import {
+  ACTOR_TARGETS,
+  CHARACTERISTICS,
+  EFFECT_ROLES,
+  EFFECT_TARGETS,
+  activeEffectChanges,
+  attributeContribution,
+  effectiveCharacteristics,
+  isTemplate,
+  normalMaximums,
+} from '../src/module/utils/effect-contributions.js';
 
 // Checks that the pack sources and the Spell and Ability Coverage journal agree. The journal is generated from
 // docs/packs/ by `yarn build:docs`; this test reads the generated source, which is what the system ships.
@@ -312,6 +330,191 @@ function assertRowCells(rows) {
   }
 }
 
+// Effect templates in the item packs. Every content batch authors its templates under these rules.
+const ITEM_PACKS = ['spells', 'equipment', 'basic-skills'];
+const items = ITEM_PACKS.flatMap(loadPack).filter((doc) => doc._key?.startsWith('!items!'));
+const templatesOf = (item) => (item.effects ?? []).filter(isTemplate);
+
+// Ids of the released effect templates: applied effects record a template's key (its item's compendium UUID plus the
+// template id), so a changed id orphans every applied copy.
+const RELEASED_TEMPLATES = {
+  JQMDBtdJBZBhSZFV: 'Protection',
+  WzpopcygyhAMFu0Q: 'Shield',
+};
+
+// The fields an OpenQuest change may carry. A batch adding a template capability extension (a selector, a step, a
+// value entered at application) adds its field here with the module support that reads it.
+const CHANGE_FIELDS = ['key', 'target', 'type', 'value', 'minimum', 'perMagnitude', 'phase', 'priority'];
+
+/**
+ * The broken template rules of one item effect, as messages naming the item and the effect. An effect with a role must
+ * use only that role's targets and the operations the vocabulary allows them; a template also needs rules text and a
+ * readable duration. Values per magnitude only make sense on spells, which have a magnitude.
+ */
+function templateRuleBreaks(item, effect) {
+  const where = `${item.name} (${item._id}), effect ${effect.name} (${effect._id})`;
+  const breaks = [];
+  const role = EFFECT_ROLES[effect.system?.role];
+  if (!role) return effect.system?.role ? [`${where} has the unknown role "${effect.system.role}"`] : [];
+  if (effect._key !== `!items.effects!${item._id}.${effect._id}`) breaks.push(`${where} has the key ${effect._key}`);
+  if (effect.transfer !== role.transfer) breaks.push(`${where} should have transfer ${role.transfer}`);
+  for (const change of effect.system.changes ?? []) {
+    const vocabulary = EFFECT_TARGETS[change.target];
+    if (!role.targets.includes(change.target)) {
+      breaks.push(`${where} has a change with the unknown target "${change.target}"`);
+      continue;
+    }
+    if (!vocabulary.types.includes(change.type)) {
+      breaks.push(`${where} has the operation "${change.type}" on ${change.target}, which allows ${vocabulary.types}`);
+    }
+    const unknown = Object.keys(change).filter((field) => !CHANGE_FIELDS.includes(field));
+    if (unknown.length) breaks.push(`${where} has a change on ${change.target} with unknown fields ${unknown}`);
+    if (change.key) breaks.push(`${where} has a change on ${change.target} with the core key "${change.key}"`);
+    if (!vocabulary.formula && !Number.isFinite(change.value)) {
+      breaks.push(`${where} has the non-numeric value "${change.value}" on ${change.target}`);
+    }
+    if (change.minimum !== undefined && !vocabulary.allowsMinimum) {
+      breaks.push(`${where} sets a minimum on ${change.target}, which allows none`);
+    }
+    if (change.perMagnitude && item.type !== 'spell') breaks.push(`${where} has a value per magnitude on a non-spell`);
+  }
+  if (!role.dormant) return breaks;
+  const duration = effect.system.templateDuration;
+  if (!effect.description?.trim()) breaks.push(`${where} has no rules text`);
+  if (!duration || !DURATION_CLOCKS.includes(duration.clock)) {
+    breaks.push(`${where} has no readable duration clock`);
+  } else if (duration.clock !== 'none') {
+    if (!Number.isFinite(duration.base) || !Number.isFinite(duration.perMagnitude)) {
+      breaks.push(`${where} has an unreadable duration amount`);
+    }
+    if (duration.clock === 'worldTime' && !TIME_UNITS.includes(duration.unit)) {
+      breaks.push(`${where} has the unknown duration unit "${duration.unit}"`);
+    }
+  }
+  if (duration?.perMagnitude && item.type !== 'spell')
+    breaks.push(`${where} lasts longer per magnitude on a non-spell`);
+  return breaks;
+}
+
+/**
+ * A cast of a pack item at a magnitude, as its card records it: the same snapshot resolution the game uses.
+ * @param {object} item pack source
+ * @param {number} magnitude
+ */
+function packCast(item, magnitude) {
+  // Only identifies the templates within the snapshot here; in the game it is the item's compendium source.
+  const uuid = `Item.${item._id}`;
+  return castSnapshot({
+    source: { name: item.name, uuid, type: item.type },
+    spellType: item.system?.type,
+    speaker: { actorUuid: 'Actor.caster' },
+    magnitude,
+    outcome: 'success',
+    templates: templatesOf(item).map((template) => ({ template, item: { uuid } })),
+  });
+}
+
+/** The applied effects a confirmation of the chosen entries of a cast snapshot would create. */
+function appliedEffects(snapshot, entries) {
+  return entries.map((entry, index) => ({
+    _id: `applied${index}`,
+    ...appliedEffectData(snapshot, entry, {
+      sourceName: snapshot.sourceName,
+      messageId: 'message',
+      applicationId: 'application',
+      start: { worldTime: 0 },
+    }),
+  }));
+}
+
+/** Whether a template changes any value once applied: a reminder carrying only rules text does not. */
+function isNumericTemplate(item, template) {
+  const snapshot = packCast(item, 1);
+  const entry = snapshot.templates.find(({ key }) => key.endsWith(`.ActiveEffect.${template._id}`));
+  return activeEffectChanges(appliedEffects(snapshot, [entry]), ACTOR_TARGETS).length > 0;
+}
+
+/**
+ * A fixture actor: what an actor's preparation reads before effects. Characteristics are unmodified values (base plus
+ * native modifier); `ap` is armour points from worn armour and the attribute's own base and modifier; `mr` likewise.
+ */
+const fixtureActor = ({ characteristics = {}, ...rest } = {}) => ({
+  characteristics: { str: 12, con: 12, dex: 12, siz: 12, int: 12, pow: 12, cha: 12, ...characteristics },
+  mods: { hp: 0, mp: 0 },
+  ap: 0,
+  mr: 15,
+  ...rest,
+});
+
+/**
+ * The actor values effects change, as the actor's preparation calculates them (`OQBaseActor`): effective
+ * characteristics, the HP and MP normal maximums, armour points and movement rate.
+ */
+function actorValues(actor, effects) {
+  const changes = activeEffectChanges(effects, ACTOR_TARGETS);
+  const characteristics = effectiveCharacteristics(actor.characteristics, changes);
+  const { hp, mp } = normalMaximums(characteristics, actor.mods);
+  return {
+    ...Object.fromEntries(CHARACTERISTICS.map((key) => [key, characteristics[key].value])),
+    hpMax: hp,
+    mpMax: mp,
+    ap: attributeContribution('ap', actor.ap, changes).value,
+    mr: attributeContribution('mr', actor.mr, changes).value,
+  };
+}
+
+/**
+ * Worked examples: a pack item cast at a magnitude and applied to a fixture actor. `expected` lists the values the
+ * application changes; every other value of `actorValues` must stay as it was. `choices` names the templates applied
+ * when the item has alternatives; `entered` holds values entered at application, by label. `treatment` is the item's
+ * coverage row. Each content batch adds the rows of its acceptance examples here.
+ */
+const WORKED_EXAMPLES = [
+  {
+    name: 'Protection 3 gives +3 AP',
+    item: 'Protection',
+    magnitude: 3,
+    actor: fixtureActor({ ap: 2 }),
+    expected: { ap: 5 },
+    treatment: 'Automated',
+  },
+  {
+    name: 'Shield 2 gives +2 AP; its resistance bonus stays manual',
+    item: 'Shield',
+    magnitude: 2,
+    actor: fixtureActor(),
+    expected: { ap: 2 },
+    treatment: 'Assisted',
+  },
+];
+
+/**
+ * Runs a worked example through the game's pure modules: the snapshot its card records, the applied effects a
+ * confirmation creates, and the actor values with them.
+ * @returns {{before: object, after: object}}
+ */
+function runWorkedExample({ name, item: itemName, magnitude, choices, entered = {}, actor }) {
+  const label = `Worked example "${name}"`;
+  const item = items.find((candidate) => candidate.name === itemName);
+  assert.ok(item, `${label}: no pack item ${itemName}`);
+  const snapshot = packCast(item, magnitude);
+  assert.ok(snapshot, `${label}: ${itemName} has no effect template`);
+  assert.deepEqual(validateSnapshot(snapshot), { valid: true }, `${label}: the card could not apply ${itemName}`);
+  let entries = snapshot.templates;
+  if (choices) {
+    entries = choices.map((choice) => {
+      const entry = snapshot.templates.find((candidate) => candidate.name === choice);
+      assert.ok(entry, `${label}: ${itemName} has no template ${choice}`);
+      return entry;
+    });
+  } else {
+    assert.equal(entries.length, 1, `${label}: ${itemName} has alternative templates: name the choices`);
+  }
+  // No template takes a value entered at application yet: Sp3 adds them.
+  assert.deepEqual(Object.keys(entered), [], `${label}: ${itemName} takes no entered values`);
+  return { before: actorValues(actor, []), after: actorValues(actor, appliedEffects(snapshot, entries)) };
+}
+
 describe('Pack content', function () {
   describe('Spell coverage', function () {
     let rows;
@@ -455,5 +658,105 @@ describe('Pack content', function () {
         assert.ok(existsSync(file), `${spell.name} has icon ${spell.img}, which does not exist`);
       }
     });
+  });
+
+  describe('Effect templates', function () {
+    it('Should follow the template rules in every item effect', function () {
+      const breaks = items.flatMap((item) =>
+        (item.effects ?? []).flatMap((effect) => templateRuleBreaks(item, effect)),
+      );
+      assert.deepEqual(breaks, [], breaks.join('\n'));
+    });
+
+    it('Should keep every released template id', function () {
+      for (const [id, name] of Object.entries(RELEASED_TEMPLATES)) {
+        const item = items.find((candidate) => candidate.name === name);
+        assert.ok(
+          templatesOf(item ?? {}).some((template) => template._id === id),
+          `${name} lost its template ${id}, or the template changed its id`,
+        );
+      }
+    });
+
+    it('Should give every item effect a unique id', function () {
+      const seen = new Map();
+      for (const item of items) {
+        for (const effect of item.effects ?? []) {
+          const where = `${item.name}, effect ${effect.name}`;
+          assert.ok(!seen.has(effect._id), `${where} reuses the id ${effect._id} of ${seen.get(effect._id)}`);
+          seen.set(effect._id, where);
+        }
+      }
+    });
+
+    it('Should give every template a themed icon that exists', function () {
+      for (const item of items) {
+        for (const template of templatesOf(item)) {
+          const where = `${item.name}, template ${template.name}`;
+          assert.ok(
+            template.img?.startsWith(THEMED_ICONS),
+            `${where} has icon ${template.img}, expected ${THEMED_ICONS}…`,
+          );
+          const file = new URL(`../src/public/${template.img.slice(SYSTEM_PATH.length)}`, import.meta.url);
+          assert.ok(existsSync(file), `${where} has icon ${template.img}, which does not exist`);
+        }
+      }
+    });
+
+    it('Should record each spell template on a cast card with its rules text and duration', function () {
+      for (const spell of spells.filter((candidate) => templatesOf(candidate).length)) {
+        const snapshot = packCast(spell, 1);
+        assert.deepEqual(validateSnapshot(snapshot), { valid: true }, `${spell.name}'s cast snapshot is invalid`);
+        for (const entry of snapshot.templates) {
+          assert.ok(entry.rulesText.trim(), `${spell.name}, template ${entry.name} records no rules text`);
+        }
+      }
+    });
+  });
+
+  describe('Treatments against templates', function () {
+    // The strongest treatment among an item's rows decides: an ability item may group several rule families.
+    const STRENGTH = { Manual: 0, Assisted: 1, Automated: 2 };
+    let rowsByItem;
+    before(function () {
+      rowsByItem = new Map();
+      for (const row of SPELL_PAGES.flatMap(coverageRows).filter((candidate) => candidate.itemId)) {
+        rowsByItem.set(row.itemId, [...(rowsByItem.get(row.itemId) ?? []), row]);
+      }
+    });
+
+    it('Should carry a numeric change exactly when a coverage row is Automated or Assisted', function () {
+      for (const [itemId, rows] of rowsByItem) {
+        const item = items.find((candidate) => candidate._id === itemId);
+        const treatment = rows.map((row) => row.treatment).reduce((a, b) => (STRENGTH[a] >= STRENGTH[b] ? a : b));
+        const numeric = templatesOf(item).filter((template) => isNumericTemplate(item, template));
+        if (treatment === 'Manual') {
+          assert.deepEqual(
+            numeric.map((template) => template.name),
+            [],
+            `${item.name} is Manual on the coverage page but has numeric templates`,
+          );
+        } else {
+          assert.ok(numeric.length, `${item.name} is ${treatment} on the coverage page but has no numeric change`);
+        }
+      }
+    });
+  });
+
+  describe('Worked examples', function () {
+    for (const example of WORKED_EXAMPLES) {
+      it(`${example.item}: ${example.name}`, function () {
+        const { before, after } = runWorkedExample(example);
+        assert.deepEqual(after, { ...before, ...example.expected }, `Worked example "${example.name}"`);
+        if (!example.treatment) return;
+        const item = items.find((candidate) => candidate.name === example.item);
+        const rows = SPELL_PAGES.flatMap(coverageRows).filter((row) => row.itemId === item._id);
+        assert.deepEqual(
+          rows.map((row) => row.treatment),
+          [example.treatment],
+          `Worked example "${example.name}": ${example.item}'s coverage row`,
+        );
+      });
+    }
   });
 });
