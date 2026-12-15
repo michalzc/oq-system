@@ -16,6 +16,9 @@ const JOURNAL_META = 'journal.yml';
 const ID_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const ID_PATTERN = /^[a-zA-Z0-9]{16}$/;
 const PAGE_SORT_STEP = 100000;
+// Page HTML is wrapped by hand (Prettier skips it). Table cells stay one per line, however long.
+const MAX_LINE = 120;
+const TABLE_CELL_LINE = /^\s*<t[dh]>/;
 
 const randomId = () => Array.from({ length: 16 }, () => ID_CHARS[randomInt(ID_CHARS.length)]).join('');
 // Same rule the Foundry CLI uses for extracted file names.
@@ -48,7 +51,13 @@ async function loadPage(page, index, journalDir, metaPath, seenIds) {
   let content = '';
   if (page.file) {
     try {
-      content = (await readFile(join(journalDir, page.file), 'utf8')).trim();
+      const source = await readFile(join(journalDir, page.file), 'utf8');
+      source.split('\n').forEach((line, lineIndex) => {
+        if ([...line].length > MAX_LINE && !TABLE_CELL_LINE.test(line)) {
+          errors.push(`${join(journalDir, page.file)}:${lineIndex + 1}: longer than ${MAX_LINE} columns; wrap it`);
+        }
+      });
+      content = source.trim();
     } catch (e) {
       if (e.code !== 'ENOENT') throw e;
       errors.push(`${metaPath}: ${label} file ${page.file} does not exist`);

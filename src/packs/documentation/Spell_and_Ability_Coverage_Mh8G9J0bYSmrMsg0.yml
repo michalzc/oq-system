@@ -82,8 +82,8 @@ pages:
         <p>Some spells look numeric but are handled differently on purpose:</p>
         <ul>
             <li><strong>Fly</strong> is Manual. Its speed (6m plus 2m per allocated point of magnitude) is a flying speed, and
-                the system has only one movement rate: changing it would make the recipient walk faster too. Track the flying speed
-                by hand.</li>
+                the system has only one movement rate: changing it would make the recipient walk faster too. Track the flying
+                speed by hand.</li>
             <li><strong>Care</strong> is Manual. Its numbers are the caster's own Protection or Countermagic: cast those and
                 apply them to the recipient through their own cards. Nothing links the two spells.</li>
             <li><strong>Speedart</strong>'s +20 to hit and +3 damage are not optional: they apply to every use of the chosen
@@ -153,7 +153,8 @@ pages:
       level: 1
     text:
       content: |-
-        <p>Personal Magic spells from the SRD, cast with Personal Magic Casting. Treatments and columns are explained on the Overview page.</p>
+        <p>Personal Magic spells from the SRD, cast with Personal Magic Casting. Treatments and columns are explained on the
+            Overview page.</p>
         <table class="oq-coverage">
         <thead>
         <tr>
@@ -603,7 +604,8 @@ pages:
       level: 1
     text:
       content: |-
-        <p>Divine Magic spells from the SRD, cast from remaining magnitude without a test. Treatments and columns are explained on the Overview page.</p>
+        <p>Divine Magic spells from the SRD, cast from remaining magnitude without a test. Treatments and columns are explained
+            on the Overview page.</p>
         <table class="oq-coverage">
         <thead>
         <tr>
@@ -882,7 +884,7 @@ pages:
         <td>@UUID[Compendium.oq.oq-system-spells.Item.4rqfsDSILFs1UCyl]{Sun Disc}</td>
         <td>Manual</td>
         <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
-        <td>The target tests Dodge; on failure it is blinded for 1D4 hours (Blinded status marker). The caster enters +50 in Other Mods on resistance tests against cold. Ice melting and light are described by the GM.</td>
+        <td>The target tests Dodge; on failure it is blinded for 1D4 hours (Blind status marker). The caster enters +50 in Other Mods on resistance tests against cold. Ice melting and light are described by the GM.</td>
         </tr>
         <tr>
         <td>@UUID[Compendium.oq.oq-system-spells.Item.qMmMlJb18wsdBDrT]{Sunspear}</td>
@@ -951,7 +953,8 @@ pages:
       level: 1
     text:
       content: |-
-        <p>Sorcery spells from the SRD, cast with Sorcery Casting. Treatments and columns are explained on the Overview page.</p>
+        <p>Sorcery spells from the SRD, cast with Sorcery Casting. Treatments and columns are explained on the Overview
+            page.</p>
         <table class="oq-coverage">
         <thead>
         <tr>
@@ -1098,7 +1101,7 @@ pages:
         <td>@UUID[Compendium.oq.oq-system-spells.Item.lEecNAFaJ4SaFTQB]{Palsy}</td>
         <td>Manual</td>
         <td>Nothing beyond the cast.</td>
-        <td>If the magnitude is greater than a quarter of the target’s current HP and it fails to resist, put the Paralysed status marker on its token. Remove it when the spell ends.</td>
+        <td>If the magnitude is greater than a quarter of the target’s current HP and it fails to resist, put the Paralyzed status marker on its token. Remove it when the spell ends.</td>
         </tr>
         <tr>
         <td>@UUID[Compendium.oq.oq-system-spells.Item.KHy3APO0uTzRw2ey]{Poison Antidote}</td>
