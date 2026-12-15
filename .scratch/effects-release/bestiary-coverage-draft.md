@@ -1,5 +1,11 @@
 # Bestiary coverage inventory
 
+> **No longer maintained.** The **Creature Abilities** page of the in-game **Spell and Ability Coverage** journal
+> (documentation pack, authored in
+> [docs/packs/documentation/spell-and-ability-coverage/](../../docs/packs/documentation/spell-and-ability-coverage/))
+> replaced this draft when Cov landed: it states each creature rule family's shipped treatment and manual workflow,
+> and `test/test-pack-content.js` keeps it consistent with the Bestiary journal. Edit the journal, not this file.
+
 Supporting asset for [Choose effect mechanics and the spell/ability coverage boundary](issues/01-supported-mechanics.md).
 The linked resolved decision owns the mechanics boundary. This inventory applies it to content; source ambiguities and
 per-template details remain visible for later authoring/review. No ability behavior is implemented.

@@ -1,8 +1,11 @@
-<p>This journal lists every spell of the OpenQuest SRD and says what the system does for it in the installed version:
-    what it calculates, and what you do by hand at the table. The Personal Magic, Divine Magic and Sorcery pages have one
-    row per spell. Each row links the spell in the Spells compendium: open it, or drag it onto a character sheet.</p>
-<p>The pages describe what this version actually does. A spell whose effect template has not been added yet is listed as
-    <strong>Manual</strong>, whatever later versions will do for it; its row changes when its template ships.</p>
+<p>This journal lists every spell and every creature rule family of the OpenQuest SRD and says what the system does
+    for it in the installed version: what it calculates, and what you do by hand at the table. The Personal Magic,
+    Divine Magic and Sorcery pages have one row per spell. Each row links the spell in the Spells compendium: open it,
+    or drag it onto a character sheet. The Creature Abilities page has one row per creature rule family, linking the
+    creature's page in the SRD Bestiary.</p>
+<p>The pages describe what this version actually does. A spell or creature ability whose effect template has not been
+    added yet is listed as <strong>Manual</strong>, whatever later versions will do for it; its row changes when its
+    template ships.</p>
 
 <h2>Treatments</h2>
 <p>Every row has exactly one treatment:</p>
@@ -12,8 +15,8 @@
         example: +1 armour point per point of magnitude.</li>
     <li><strong>Assisted</strong>: the system calculates part of the effect and the rest is done by hand. Shield is an
         example: its armour points are calculated, its bonus against malign magic is entered in the test dialogue.</li>
-    <li><strong>Manual</strong>: the spell has no effect template, so the system calculates nothing for it on its
-        own; anything calculated comes from effects you add by hand. The row gives the steps: tests
+    <li><strong>Manual</strong>: the spell or ability has no effect template, so the system calculates nothing for
+        it on its own; anything calculated comes from effects you add by hand. The row gives the steps: tests
         to roll, Hit Points or Magic Points to change with <code>/hp</code> or <code>/mp</code>, modifiers to enter in
         <strong>Other Mods</strong>, effects or status markers to add and remove. Manual does not mean
         unsupported: it means a person does it.</li>
@@ -32,6 +35,9 @@
 <ul>
     <li><strong>Spell</strong>: a link to the spell's item. Two SRD spells are not in the compendium yet; their rows
         say <em>SRD only</em> and cite the rules (see below).</li>
+    <li><strong>Rule family</strong>, on the Creature Abilities page: the creature, linked to its Bestiary page, and
+        the rule. Nymphs (Dryad, Hag, Naiad, Oread) and Spirits share one Bestiary page each. The Giant Spider and the
+        Viper have no Bestiary page; their rows cite the SRD Animal List instead.</li>
     <li><strong>Treatment</strong>: Automated, Assisted or Manual.</li>
     <li><strong>The system calculates</strong>: what changes on its own once the effect is applied.</li>
     <li><strong>At the table</strong>: what you do by hand. A <em>hand-made effect</em> is one you add yourself with
@@ -68,12 +74,33 @@
         spell.</li>
 </ul>
 
+<h2>Creature rules handled differently</h2>
+<ul>
+    <li><strong>Creature statistics.</strong> Some creature rules only say how to work out the creature's numbers: a
+        giant's characteristics by height, an elemental's scores by size, mummification doubling STR and CON, a
+        skeleton's INT, POW and CHA of 0, and a magic spirit's spells and casting skill. Their rows say <em>Author
+        the creature's statistics</em>: enter the numbers in the creature's profile and add no effect for them, or
+        they would count twice. The same goes for natural armour, flying and swimming speeds, skill values and
+        characteristics a creature lacks or has at 0.</li>
+    <li><strong>Dragon breath exhaustion</strong>, <strong>Duck swimming</strong> and <strong>Elemental concealment
+        in its own element</strong> are test modifiers no effect can express: the dragon's penalty grows with each
+        extra breath in the hour, and the duck's 100% and the elemental's 90% replace the test value, which an effect
+        cannot set. Enter the penalty, or the difference between the replacement value and the skill, in
+        <strong>Other Mods</strong>.</li>
+</ul>
+
 <h2>Rulings this version makes</h2>
 <ul>
     <li><strong>Hamper</strong> and <strong>Mindblast</strong>: the SRD gives no minimum. This system's ruling is that
         movement and INT never go below 0, so set <strong>Minimum</strong> 0 on the hand-made effect.</li>
     <li><strong>Firearrow</strong> adds its 1D10 fire damage to the arrow's normal damage. The SRD describes a 1D10
         fire hit without saying it adds; if you rule that it replaces the normal damage, roll only the 1D10.</li>
+    <li><strong>Gargoyle</strong>: the SRD gives statue-like stillness "a 50% modifier" on Deception without a sign.
+        This system reads it as +50, a bonus.</li>
+    <li><strong>Pain spirit</strong>: the SRD says the spirit's POW comes off the host's skill tests during spasms of
+        pain (when acting quickly, concentrating, or at random), but its example takes it off every test while the
+        spirit possesses the host. This system follows the example: the penalty applies throughout the possession.
+        Under the other reading, apply it only to the tests a spasm strikes.</li>
 </ul>
 
 <h2>Unclear source rules</h2>
@@ -82,4 +109,19 @@
     <li><strong>Spirit Resistance</strong>: the sentence comparing the magnitude with the spirit's POW is garbled in
         the SRD. Its row reads it as: a spirit whose POW is lower than the magnitude cannot touch the recipient.</li>
     <li><strong>Heal Body</strong>: named but never described (see above).</li>
+    <li><strong>Werewolf</strong>: wolf form halves INT, and the profile's 13 becoming 6 shows it rounds down; an
+        effect that multiplies INT by 0.5 rounds down too. The profile gives a +1D6 Damage Modifier in wolf form, but
+        lists the wolf's bite and claw with +1D4. The system works out the Damage Modifier from STR and SIZ; the GM
+        decides which the attacks use.</li>
+    <li><strong>Manticore and Wyvern poisons</strong> are listed as type <em>Ingested</em>, yet both creatures deliver
+        them with a sting. The rows treat the sting as the way in; the GM rules on other exposure.</li>
+    <li><strong>Healing spirit</strong>: it drives a disease spirit out by bringing it to zero <em>Hit Points</em>,
+        but spirits have no Hit Points and Spirit Combat takes Magic Points. Reading it as Magic Points is the GM's
+        ruling.</li>
+    <li><strong>Vampire sunlight</strong>: the SRD deals one point of damage to every hit location each round. This
+        system has one Hit Points total and no hit locations, so the GM decides how much a round of sunlight
+        does.</li>
+    <li><strong>Elemental attack values</strong>: the SRD says an elemental's Attack is its SIZ × 5, but its Elemental
+        Scores table gives 25% for small (SIZ 3), 80% for large (SIZ 21) and 100% for huge (SIZ 50); only medium
+        matches. The GM chooses which to use for the creature's statistics.</li>
 </ul>
