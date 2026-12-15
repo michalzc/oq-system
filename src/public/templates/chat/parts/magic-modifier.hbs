@@ -1,0 +1,15 @@
+{{!-- The magic modifier of effects on a test, as a label and value pair, in the test dialogs and on result cards. --}}
+{{#if magicModifier.tie}}
+  <div class="label">{{ localize 'OQ.Labels.MagicModifier' }}</div>
+  <div class="magic-modifier magic-modifier-tie" data-tooltip="{{ localize 'OQ.Effects.TieHint' }}">
+    {{ localize 'OQ.Effects.Tie' }}:
+    {{#each magicModifier.tie as |modifier|}}
+      <span class="magic-modifier-source">{{signedAmount modifier.value}} {{modifier.name}}{{#if modifier.sourceName}} ({{modifier.sourceName}}){{/if}}</span>
+    {{/each}}
+  </div>
+{{else if magicModifier.applied}}
+  <div class="label">{{ localize 'OQ.Labels.MagicModifier' }}</div>
+  <div class="magic-modifier">
+    {{signedAmount magicModifier.applied.value}} {{magicModifier.applied.name}}{{#if magicModifier.applied.sourceName}} ({{magicModifier.applied.sourceName}}){{/if}}
+  </div>
+{{/if}}

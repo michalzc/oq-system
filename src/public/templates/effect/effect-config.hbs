@@ -97,6 +97,20 @@
                           aria-label="{{localize 'OQ.Effects.DeleteChange'}}"></button>
                 {{/if}}
               </span>
+              {{#if change.selectsSkill}}
+                <div class="selector{{#if change.missingTarget}} missing-target{{/if}}">
+                  <input type="hidden" name="oqChanges.{{index}}.selector.type" value="skill">
+                  <label for="{{@root.rootId}}-change-{{index}}-skill">{{localize 'OQ.Effects.Skill'}}</label>
+                  <select id="{{@root.rootId}}-change-{{index}}-skill" name="oqChanges.{{index}}.selector.value">
+                    {{selectOptions change.skillOptions selected=change.selectedSkill valueAttr='value' labelAttr='label'}}
+                  </select>
+                  {{#if change.missingTarget}}
+                    <span class="hint" data-tooltip="{{localize 'OQ.Effects.MissingTargetHint'}}">
+                      <i class="fas fa-triangle-exclamation"></i> {{localize 'OQ.Effects.States.missingTarget'}}
+                    </span>
+                  {{/if}}
+                </div>
+              {{/if}}
             </li>
           {{/each}}
         </ol>

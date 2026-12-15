@@ -7,7 +7,7 @@
     {{/if}}
   </div>
   {{#each effects as |effect|}}
-    <div class="item effect{{#unless effect.enabled}} effect-disabled{{/unless}}" data-effect-id="{{effect.id}}">
+    <div class="item effect{{#unless effect.enabled}} effect-disabled{{/unless}}{{#if (or (eq effect.state 'missingTarget') (eq effect.state 'noSkillChosen'))}} effect-unbound{{/if}}" data-effect-id="{{effect.id}}">
       <img class="effect-icon" src="{{effect.img}}" alt="{{effect.name}}">
       <a class="item-name" data-action="toggleEffectRulesText" aria-expanded="{{effect.expanded}}"
          data-tooltip="{{ localize 'OQ.Effects.ShowRulesText' }}">

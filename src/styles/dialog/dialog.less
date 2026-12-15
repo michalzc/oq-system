@@ -48,6 +48,21 @@
       color: @dark-color;
     }
 
+    // A label without a field, such as the magic modifier's, looks like the others.
+    .roll-params .label {
+      .label-font();
+
+      color: @dark-color;
+    }
+
+    .magic-modifier-tie {
+      color: @failure-color;
+
+      .magic-modifier-source {
+        display: block;
+      }
+    }
+
     input[type='text'],
     input[type='number'] {
       border: 0;

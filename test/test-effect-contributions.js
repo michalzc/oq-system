@@ -10,6 +10,7 @@ import {
   roleTransfer,
   normalMaximums,
   referencedCharacteristics,
+  skillTestModifier,
   skillValues,
   unreadableDamageTerms,
   weaponDamage,
@@ -36,6 +37,18 @@ function weaponDamageChange(value) {
 function thisItem(id, name, changes, extra = {}) {
   const definition = effect(id, name, changes, extra);
   return { ...definition, transfer: false, system: { ...definition.system, role: 'thisItem' } };
+}
+
+/** A test modifier on the skill with the given item ID. */
+function skillTest(skillId, value) {
+  return {
+    key: '',
+    target: 'skillTest',
+    type: 'add',
+    value,
+    selector: { type: 'skill', value: skillId },
+    phase: 'initial',
+  };
 }
 
 function characteristic(target, type, value, minimum) {
@@ -139,10 +152,12 @@ describe('effect-contributions.js', function () {
       assert.strictEqual(roleTransfer({ transfer: true, system: {} }), undefined);
     });
 
-    it('offers "apply to recipient" templates the actor targets and never transfers them', function () {
+    it('offers "apply to recipient" templates the actor targets but skill tests, and never transfers them', function () {
+      const actorTargets = effectTargets({ system: {} }, 'Actor');
+      assert.ok(actorTargets.includes('skillTest'));
       assert.deepStrictEqual(
         effectTargets({ system: { role: 'applyToRecipient' } }, 'Item'),
-        effectTargets({ system: {} }, 'Actor'),
+        actorTargets.filter((target) => target !== 'skillTest'),
       );
       assert.strictEqual(roleTransfer({ transfer: true, system: { role: 'applyToRecipient' } }), false);
     });
@@ -705,6 +720,173 @@ describe('effect-contributions.js', function () {
       ];
 
       assert.strictEqual(weaponDamage({ formula: '1D8', dm: '' }, edge).formula, '1D8 +1D4+1 -1');
+    });
+  });
+
+  describe('#skillTestModifier()', function () {
+    const stealth = { id: 'stealth' };
+
+    it('applies a modifier bound to the tested skill, with its source', function () {
+      const changes = activeEffectChanges([
+        effect('enh', 'Enhance Stealth', [skillTest('stealth', 10)], { sourceName: 'Enhance Skill' }),
+      ]);
+
+      assert.deepStrictEqual(skillTestModifier(stealth, changes), {
+        value: 10,
+        applied: { effectId: 'enh', name: 'Enhance Stealth', sourceName: 'Enhance Skill', value: 10 },
+        tie: undefined,
+      });
+    });
+
+    it('ignores modifiers bound to another skill, even a same-named one', function () {
+      const changes = activeEffectChanges([effect('enh', 'Enhance Stealth', [skillTest('oldStealth', 10)])]);
+
+      assert.deepStrictEqual(skillTestModifier(stealth, changes), { value: 0, applied: undefined, tie: undefined });
+    });
+
+    it('applies only the strongest of several modifiers: +20 and -30 give -30', function () {
+      const changes = activeEffectChanges([
+        effect('bless', 'Blessed', [skillTest('stealth', 20)]),
+        effect('curse', 'Cursed', [skillTest('stealth', -30)]),
+      ]);
+
+      const { value, applied } = skillTestModifier(stealth, changes);
+      assert.deepStrictEqual({ value, name: applied.name }, { value: -30, name: 'Cursed' });
+    });
+
+    it('applies one of two equal modifiers of the same sign, not their sum', function () {
+      const changes = activeEffectChanges([
+        effect('a', 'Enhance A', [skillTest('stealth', 10)]),
+        effect('b', 'Enhance B', [skillTest('stealth', 10)]),
+      ]);
+
+      const { value, applied } = skillTestModifier(stealth, changes);
+      assert.deepStrictEqual({ value, name: applied.name }, { value: 10, name: 'Enhance A' });
+    });
+
+    it('reports equal and opposite modifiers as a tie with both sources and applies neither', function () {
+      const changes = activeEffectChanges([
+        effect('bless', 'Blessed', [skillTest('stealth', 20)]),
+        effect('curse', 'Cursed', [skillTest('stealth', -20)], { sourceName: 'Curse' }),
+      ]);
+
+      assert.deepStrictEqual(skillTestModifier(stealth, changes), {
+        value: 0,
+        applied: undefined,
+        tie: [
+          { effectId: 'bless', name: 'Blessed', sourceName: '', value: 20 },
+          { effectId: 'curse', name: 'Cursed', sourceName: 'Curse', value: -20 },
+        ],
+      });
+    });
+
+    it('reports no tie when a stronger modifier outweighs an equal and opposite pair', function () {
+      const changes = activeEffectChanges([
+        effect('a', 'Plus 20', [skillTest('stealth', 20)]),
+        effect('b', 'Minus 20', [skillTest('stealth', -20)]),
+        effect('c', 'Plus 30', [skillTest('stealth', 30)]),
+      ]);
+
+      const { value, tie } = skillTestModifier(stealth, changes);
+      assert.deepStrictEqual({ value, tie }, { value: 30, tie: undefined });
+    });
+
+    it('ignores disabled effects and changes without a chosen skill', function () {
+      const changes = activeEffectChanges([
+        effect('off', 'Dormant', [skillTest('stealth', 10)], { disabled: true }),
+        effect('new', 'Unbound', [{ ...skillTest('stealth', 10), selector: null }]),
+      ]);
+
+      assert.strictEqual(skillTestModifier(stealth, changes).value, 0);
+    });
+  });
+
+  describe('named skill targets in the effects list and the editor', function () {
+    const skills = [
+      { id: 'stealth', name: 'Stealth' },
+      { id: 'athletics', name: 'Athletics' },
+    ];
+
+    it('names the skill each skill test change is bound to', function () {
+      const entry = effectListEntry(effect('enh', 'Enhance Stealth', [skillTest('stealth', 10)]), undefined, {
+        skills,
+      });
+
+      assert.strictEqual(entry.state, 'enabled');
+      assert.deepStrictEqual(entry.changes, [
+        {
+          target: 'skillTest',
+          type: 'add',
+          value: 10,
+          selector: { type: 'skill', value: 'stealth' },
+          skillName: 'Stealth',
+        },
+      ]);
+    });
+
+    it('shows a missing target when the bound skill is gone, even with a same-named skill present', function () {
+      const sameName = [{ id: 'newStealth', name: 'Stealth' }];
+      const entry = effectListEntry(effect('enh', 'Enhance Stealth', [skillTest('stealth', 10)]), undefined, {
+        skills: sameName,
+      });
+
+      assert.strictEqual(entry.state, 'missingTarget');
+      assert.deepStrictEqual(entry.changes[0], {
+        target: 'skillTest',
+        type: 'add',
+        value: 10,
+        selector: { type: 'skill', value: 'stealth' },
+        missingTarget: true,
+      });
+    });
+
+    it('shows a missing target on a disabled effect too', function () {
+      const disabled = effect('enh', 'Enhance', [skillTest('gone', 10)], { disabled: true });
+
+      assert.strictEqual(effectListEntry(disabled, undefined, { skills }).state, 'missingTarget');
+    });
+
+    it('tells a change with no skill chosen yet apart from one whose skill is gone', function () {
+      const unbound = effect('new', 'New effect', [{ ...skillTest('x', 0), selector: null }]);
+      const entry = effectListEntry(unbound, undefined, { skills });
+
+      assert.strictEqual(entry.state, 'noSkillChosen');
+      assert.deepStrictEqual(entry.changes[0], { target: 'skillTest', type: 'add', value: 0, noSkillChosen: true });
+    });
+
+    it('does not judge targets without the skills of an owner', function () {
+      const entry = effectListEntry(effect('enh', 'Enhance', [skillTest('stealth', 10)]));
+
+      assert.strictEqual(entry.state, 'enabled');
+      assert.strictEqual(entry.changes[0].missingTarget, undefined);
+    });
+
+    it('saves the chosen skill as the selector of a skill test change, and no selector on other targets', function () {
+      const saved = effectChangesToSave(
+        [],
+        [
+          { target: 'skillTest', type: 'add', value: '10', selector: { type: 'skill', value: 'athletics' } },
+          { target: 'ap', type: 'add', value: 2, selector: { type: 'skill', value: 'athletics' } },
+        ],
+      );
+
+      assert.deepStrictEqual(saved, [
+        {
+          key: '',
+          target: 'skillTest',
+          type: 'add',
+          value: 10,
+          selector: { type: 'skill', value: 'athletics' },
+          phase: 'initial',
+        },
+        { key: '', target: 'ap', type: 'add', value: 2, phase: 'initial' },
+      ]);
+    });
+
+    it('saves a skill test change with no skill chosen without a selector', function () {
+      const [saved] = effectChangesToSave([], [{ target: 'skillTest', type: 'add', value: 0 }]);
+
+      assert.strictEqual(saved.selector, undefined);
     });
   });
 });

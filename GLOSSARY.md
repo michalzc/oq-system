@@ -23,6 +23,10 @@ _Avoid_: total value, final skill
 **Test modifier**:
 A bonus or penalty applied when resolving a skill test without changing the character's learned skill.
 
+**Magic modifier**:
+The test modifier that effects contribute to one test: the single strongest of those that match it, added to the
+Modified skill alongside difficulty. Equal and opposite strongest modifiers are a tie, and neither applies.
+
 **Characteristic-based skill**:
 A skill whose own base formula directly references a given characteristic; one formula may qualify for several
 characteristics. Fixed percentages and references through another skill do not establish that basis.

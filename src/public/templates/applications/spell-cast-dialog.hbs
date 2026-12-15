@@ -15,6 +15,7 @@
       {{#if rollable}}
         <label>{{ localize 'OQ.Labels.Value' }}</label>
         <div>{{ value }}</div>
+        {{> systems/oq/templates/chat/parts/magic-modifier.hbs}}
       {{/if}}
 
       {{#if variant}}

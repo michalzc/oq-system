@@ -43,6 +43,16 @@
     }
   }
 
+  // Equal and opposite magic modifiers: neither applied, for the Referee to resolve.
+  .magic-modifier-tie {
+    color: @failure-color;
+
+    // One source per line: the strongest positive, then the strongest negative.
+    .magic-modifier-source {
+      display: block;
+    }
+  }
+
   .roll-result {
     font-size: var(--font-size-20);
     font-weight: bold;
