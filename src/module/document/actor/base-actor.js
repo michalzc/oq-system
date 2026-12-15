@@ -7,7 +7,7 @@ import {
   effectiveCharacteristics,
   normalMaximums,
 } from '../../utils/effect-contributions.js';
-import { getDeclaration } from '../../utils/initiative.js';
+import { declaredOrder, getDeclaration } from '../../utils/initiative.js';
 import {
   applyBarInput,
   availablePoints,
@@ -256,9 +256,21 @@ export class OQBaseActor extends Actor {
     );
   }
 
+  /**
+   * The declared combat order; `effects` holds the breakdown of the declared item's value when combat order effects
+   * change it.
+   */
   calculateInitiative() {
     const declaration = getDeclaration(this);
-    return { value: declaration.total, name: declaration.name || undefined };
+    const order = declaredOrder(this);
+    return {
+      value: declaration.total,
+      name: declaration.name || undefined,
+      // Shown against the total, which adds the declaration modifier after the effects.
+      effects: order?.contributions.length
+        ? { ...order, value: declaration.total, unmodified: order.unmodified + declaration.mod }
+        : undefined,
+    };
   }
 
   /**

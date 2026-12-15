@@ -7,10 +7,22 @@
 
 import { hpNormalMaximum, mpNormalMaximum } from './resource-points.js';
 import { isMaster } from './roll.js';
-import { minMaxValue } from './utils.js';
+import { minMaxValue, withoutNoise } from './utils.js';
 
 /** The characteristics, in sheet order. Each is a change target of its own. */
 export const CHARACTERISTICS = Object.freeze(['str', 'con', 'dex', 'siz', 'int', 'pow', 'cha']);
+
+/**
+ * The skill groups a group selector may name, as skills store them in `system.type`. Custom skills share one stored
+ * group whatever their group name, so they are not offered.
+ */
+export const SKILL_GROUPS = Object.freeze(['resistance', 'combat', 'knowledge', 'practical', 'magic']);
+
+/**
+ * The selectors of skill test changes: a named skill (by item ID), a skill group (`SKILL_GROUPS`) or all skills, which
+ * takes no value.
+ */
+export const SKILL_TEST_SELECTORS = Object.freeze(['skill', 'group', 'all']);
 
 /**
  * The curated change vocabulary: every target an OpenQuest change may name, with the operations it allows, whether a
@@ -33,8 +45,16 @@ export const EFFECT_TARGETS = Object.freeze({
       },
     ]),
   ),
-  // A flat magic modifier on tests of the skill its selector names; the strongest one applies (`skillTestModifier`).
-  skillTest: { label: 'OQ.Effects.Targets.skillTest', types: ['add'], selectors: ['skill'] },
+  // On tests its selector matches: a flat magic modifier, of which the strongest applies (`skillTestModifier`), or a
+  // multiplier of the effective skill, rounded down (`skillTestMultiplier`).
+  skillTest: {
+    label: 'OQ.Effects.Targets.skillTest',
+    types: ['add', 'multiply'],
+    roundsDown: true,
+    selectors: SKILL_TEST_SELECTORS,
+  },
+  // Added to the declared item's value when combat order is worked out; never reached by skill test changes.
+  combatOrder: { label: 'OQ.Effects.Targets.combatOrder', types: ['add'] },
   // A damage formula term (1D4, -1), added after the Damage Modifier.
   weaponDamage: { label: 'OQ.Effects.Targets.weaponDamage', types: ['add'], formula: true },
 });
@@ -43,7 +63,7 @@ export const EFFECT_TARGETS = Object.freeze({
  * The targets spell templates may name. A named-skill selector would name a skill of the caster, never of the
  * recipient, so templates offer no skill test modifier.
  */
-export const TEMPLATE_TARGETS = Object.freeze(['ap', 'mr', ...CHARACTERISTICS]);
+export const TEMPLATE_TARGETS = Object.freeze(['ap', 'mr', ...CHARACTERISTICS, 'combatOrder']);
 
 /** The targets actor effects may name. */
 export const ACTOR_TARGETS = Object.freeze([...TEMPLATE_TARGETS, 'skillTest']);
@@ -119,11 +139,6 @@ function isActive(effect) {
   if (isTemplate(effect)) return false;
   // Effect documents also report suppression through `active`; plain data has only `disabled`.
   return effect.active ?? !effect.disabled;
-}
-
-/** Drops floating point noise such as 100 × 0.29 = 28.999999999999996. */
-function withoutNoise(value) {
-  return Math.round(value * 1e9) / 1e9;
 }
 
 function displayValue(value) {
@@ -266,12 +281,21 @@ export function takesSelector(target, selectorType) {
 }
 
 /**
- * The selector a change names, if its target takes one: `{type: 'skill', value}` names one skill by its item ID.
- * Undefined when none is chosen.
+ * The selector a change names, if its target takes one: `{type: 'skill', value}` names one skill by its item ID,
+ * `{type: 'group', value}` a skill group, `{type: 'all', value: ''}` every skill. A named skill or group selector with
+ * a blank value has none chosen yet. Undefined without a selector of a type the target takes.
  */
 function changeSelector(change) {
   const { type, value } = change.selector ?? {};
-  return takesSelector(change.target, type) && value ? { type, value } : undefined;
+  if (!takesSelector(change.target, type)) return undefined;
+  if (type === 'all') return { type, value: '' };
+  if (type === 'group' && !SKILL_GROUPS.includes(value)) return { type, value: '' };
+  return { type, value: value ?? '' };
+}
+
+/** Whether a selector names its skill or group, or needs neither. */
+function isChosen(selector) {
+  return selector.type === 'all' || Boolean(selector.value);
 }
 
 /** The given fields of a change, plus its selector, if its target takes one and one is chosen. */
@@ -287,7 +311,8 @@ function withSelector(change, fields) {
 function withSkillTarget(change, skills, fields) {
   if (!skills || !takesSelector(change.target, 'skill')) return fields;
   const selector = changeSelector(change);
-  if (selector?.type !== 'skill') return { ...fields, noSkillChosen: true };
+  if (!selector || !isChosen(selector)) return { ...fields, noSkillChosen: true };
+  if (selector.type !== 'skill') return fields;
   const skill = skills.find(({ id }) => id === selector.value);
   return skill ? { ...fields, skillName: skill.name } : { ...fields, missingTarget: true };
 }
@@ -386,28 +411,38 @@ export function attributeContribution(target, unmodified, changes) {
 }
 
 /**
- * Whether a skill test change applies to tests of the skill. A named selector binds by item ID, so a change whose
- * skill was deleted applies to no test, not even of a same-named skill added later.
+ * Whether a skill test change applies to a test. A named selector binds by item ID, so a change whose skill was deleted
+ * applies to no test, not even of a same-named skill added later. A group selector matches skills of its group; the
+ * all-skills selector matches every test, including rolled special abilities, which match nothing else.
  * @param {{selector?: {type: string, value: string}}} change
- * @param {{id: string}} skill
+ * @param {{id?: string, group?: string}} test the tested skill's item ID and group; neither for a special ability
  */
-function matchesSkill({ selector }, skill) {
-  return selector?.type === 'skill' && selector.value === skill.id;
+function matchesTest({ selector }, test) {
+  switch (selector?.type) {
+    case 'skill':
+      return Boolean(test.id) && selector.value === test.id;
+    case 'group':
+      return Boolean(test.group) && selector.value === test.group;
+    case 'all':
+      return true;
+    default:
+      return false;
+  }
 }
 
 /**
- * The magic modifier of a test of one skill. Under the SRD's one-modifier rule only the strongest of the matching
- * modifiers applies, whatever their signs and independently of difficulty. When the strongest positive and negative
- * modifiers are equal and opposite, neither applies: the tie is reported for a human to resolve.
- * @param {{id: string}} skill the tested skill's item ID
+ * The magic modifier of a test of one skill or special ability. Under the SRD's one-modifier rule only the strongest of
+ * the matching modifiers applies, whatever their signs and independently of difficulty. When the strongest positive and
+ * negative modifiers are equal and opposite, neither applies: the tie is reported for a human to resolve.
+ * @param {{id?: string, group?: string}} test the tested skill's item ID and group; neither for a special ability
  * @param {object[]} changes from `activeEffectChanges`
  * @returns {{value: number, applied?: {effectId: string, name: string, sourceName: string, value: number},
  *   tie?: Array<{effectId: string, name: string, sourceName: string, value: number}>}} `value` is the applied
  *   modifier, 0 when none applies; `tie` lists the strongest positive and then the strongest negative modifier
  */
-export function skillTestModifier(skill, changes) {
+export function skillTestModifier(test, changes) {
   const modifiers = changes
-    .filter((change) => change.target === 'skillTest' && change.type === 'add' && matchesSkill(change, skill))
+    .filter((change) => change.target === 'skillTest' && change.type === 'add' && matchesTest(change, test))
     .map(({ effectId, name, sourceName, value }) => ({ effectId, name, sourceName, value }));
   const strongest = (candidates) =>
     candidates.reduce((best, modifier) => (Math.abs(modifier.value) > Math.abs(best.value) ? modifier : best));
@@ -420,6 +455,41 @@ export function skillTestModifier(skill, changes) {
   }
   const applied = modifiers.length ? strongest(modifiers) : undefined;
   return { value: applied?.value ?? 0, applied, tie: undefined };
+}
+
+/**
+ * The skill multiplier of a test of one skill or special ability: the product of the matching multipliers (Demoralise
+ * halves combat skills). It applies to the effective skill, rounded down, before difficulty and the magic modifier;
+ * see `multipliedSkill` in `utils.js`.
+ * @param {{id?: string, group?: string}} test the tested skill's item ID and group; neither for a special ability
+ * @param {object[]} changes from `activeEffectChanges`
+ * @returns {{value: number, contributions: Array<{effectId: string, name: string, sourceName: string,
+ *   value: number}>}} `value` is 1 when no multiplier matches
+ */
+export function skillTestMultiplier(test, changes) {
+  const contributions = changes
+    .filter((change) => change.target === 'skillTest' && change.type === 'multiply' && matchesTest(change, test))
+    .map(({ effectId, name, sourceName, value }) => ({ effectId, name, sourceName, value }));
+  return {
+    value: withoutNoise(contributions.reduce((product, { value }) => product * value, 1)),
+    contributions,
+  };
+}
+
+/**
+ * What effects contribute to one test of a skill or special ability: the magic modifier and, when any multiplier
+ * matches, the skill multiplier. Skills, weapons, spells and rolled abilities keep both in their roll values.
+ * @param {{id?: string, group?: string}} test see `skillTestModifier`
+ * @param {object[]} changes from `activeEffectChanges`
+ * @returns {{magicModifier: ReturnType<typeof skillTestModifier>,
+ *   skillMultiplier: ReturnType<typeof skillTestMultiplier>|undefined}}
+ */
+export function skillTestContributions(test, changes) {
+  const multiplier = skillTestMultiplier(test, changes);
+  return {
+    magicModifier: skillTestModifier(test, changes),
+    skillMultiplier: multiplier.contributions.length ? multiplier : undefined,
+  };
 }
 
 /**

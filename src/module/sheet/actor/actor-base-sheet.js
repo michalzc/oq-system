@@ -128,15 +128,17 @@ export class OQActorBaseSheet extends foundry.applications.api.HandlebarsApplica
   }
 
   /**
-   * Tooltips listing the effects that changed an attribute or a characteristic and by how much, keyed by attribute or
-   * characteristic. One without a tooltip is not changed by effects.
+   * Tooltips listing the effects that changed an attribute, a characteristic or the declared combat order and by how
+   * much, keyed by attribute or characteristic (`initiative` for combat order). One without a tooltip is not changed by
+   * effects.
    * @returns {Promise<Object<string, string>>}
    */
   async prepareEffectTooltips() {
     const attributes = withAttributeLabels(this.actor.system.attributes);
+    attributes.initiative.label = 'OQ.Labels.Initiative';
     const characteristics = withCharacteristicLabels(this.actor.system.characteristics);
     const tooltips = await Promise.all(
-      [...Object.entries(_.pick(attributes, ['mr', 'ap'])), ...Object.entries(characteristics)]
+      [...Object.entries(_.pick(attributes, ['mr', 'ap', 'initiative'])), ...Object.entries(characteristics)]
         .filter(([, { effects }]) => effects)
         .map(async ([key, { effects, label }]) => [
           key,

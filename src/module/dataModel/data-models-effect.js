@@ -1,5 +1,5 @@
 import { DURATION_CLOCKS, TIME_UNITS } from '../utils/applied-effects.js';
-import { EFFECT_ROLES } from '../utils/effect-contributions.js';
+import { EFFECT_ROLES, SKILL_TEST_SELECTORS } from '../utils/effect-contributions.js';
 
 const fields = foundry.data.fields;
 
@@ -31,10 +31,11 @@ export class OQEffectDataModel extends foundry.data.ActiveEffectTypeDataModel {
           // The rule's floor for the effective value (Slow: 1m), on targets that allow one. Absent when not set.
           minimum: new fields.NumberField({ required: false, nullable: true }),
           // On skill test changes: the tests the change applies to. `{type: 'skill', value}` names one skill by its
-          // item ID, so it never attaches to another skill of the same name. Absent when none is chosen.
+          // item ID, so it never attaches to another skill of the same name; `{type: 'group', value}` a skill group;
+          // `{type: 'all', value: ''}` every skill. A blank value has no skill or group chosen yet.
           selector: new fields.SchemaField(
             {
-              type: new fields.StringField({ required: true, blank: false, choices: ['skill'] }),
+              type: new fields.StringField({ required: true, blank: false, choices: SKILL_TEST_SELECTORS }),
               value: new fields.StringField({ required: true, blank: true }),
             },
             { required: false, nullable: true, initial: undefined },

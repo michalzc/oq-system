@@ -10,7 +10,9 @@ import {
   roleTransfer,
   normalMaximums,
   referencedCharacteristics,
+  skillTestContributions,
   skillTestModifier,
+  skillTestMultiplier,
   skillValues,
   unreadableDamageTerms,
   weaponDamage,
@@ -49,6 +51,11 @@ function skillTest(skillId, value) {
     selector: { type: 'skill', value: skillId },
     phase: 'initial',
   };
+}
+
+/** A test modifier or multiplier on tests matching the selector, such as `{type: 'group', value: 'combat'}`. */
+function selectedTest(selector, value, type = 'add') {
+  return { key: '', target: 'skillTest', type, value, selector, phase: 'initial' };
 }
 
 function characteristic(target, type, value, minimum) {
@@ -798,6 +805,196 @@ describe('effect-contributions.js', function () {
       ]);
 
       assert.strictEqual(skillTestModifier(stealth, changes).value, 0);
+    });
+  });
+
+  describe('skill group and all-skills selectors', function () {
+    const closeCombat = { id: 'cc', group: 'combat' };
+    const dodge = { id: 'dodge', group: 'resistance' };
+    const ability = {};
+
+    it('applies a group modifier to tests of skills in the group only', function () {
+      const changes = activeEffectChanges([
+        effect('fan', 'Fanaticism', [selectedTest({ type: 'group', value: 'combat' }, 20)]),
+      ]);
+
+      assert.strictEqual(skillTestModifier(closeCombat, changes).value, 20);
+      assert.strictEqual(skillTestModifier(dodge, changes).value, 0);
+    });
+
+    it('applies an all-skills modifier to every skill and to rolled special abilities', function () {
+      const changes = activeEffectChanges([
+        effect('fan', 'Fanaticism', [selectedTest({ type: 'all', value: '' }, 10)]),
+      ]);
+
+      assert.strictEqual(skillTestModifier(closeCombat, changes).value, 10);
+      assert.strictEqual(skillTestModifier(dodge, changes).value, 10);
+      assert.strictEqual(skillTestModifier(ability, changes).value, 10);
+    });
+
+    it('matches special abilities with neither named nor group selectors', function () {
+      const changes = activeEffectChanges([
+        effect('a', 'Named', [skillTest('cc', 10)]),
+        effect('b', 'Group', [selectedTest({ type: 'group', value: 'combat' }, 10)]),
+      ]);
+
+      assert.strictEqual(skillTestModifier(ability, changes).value, 0);
+    });
+
+    it('takes the strongest across named, group and all selectors', function () {
+      const changes = activeEffectChanges([
+        effect('a', 'Enhance', [skillTest('cc', 10)]),
+        effect('b', 'Fanaticism', [selectedTest({ type: 'group', value: 'combat' }, 30)]),
+        effect('c', 'Bless', [selectedTest({ type: 'all', value: '' }, -20)]),
+      ]);
+
+      const { value, applied } = skillTestModifier(closeCombat, changes);
+      assert.deepStrictEqual({ value, name: applied.name }, { value: 30, name: 'Fanaticism' });
+    });
+
+    it('ignores a group selector with no group chosen', function () {
+      const changes = activeEffectChanges([effect('a', 'New', [selectedTest({ type: 'group', value: '' }, 10)])]);
+
+      assert.strictEqual(skillTestModifier(closeCombat, changes).value, 0);
+    });
+  });
+
+  describe('#skillTestMultiplier()', function () {
+    const closeCombat = { id: 'cc', group: 'combat' };
+    const dodge = { id: 'dodge', group: 'resistance' };
+    const demoralise = effect(
+      'dem',
+      'Demoralise',
+      [selectedTest({ type: 'group', value: 'combat' }, 0.5, 'multiply')],
+      {
+        sourceName: 'Demoralise',
+      },
+    );
+
+    it('halves combat skill tests with Demoralise and leaves Dodge alone', function () {
+      const changes = activeEffectChanges([demoralise]);
+
+      assert.deepStrictEqual(skillTestMultiplier(closeCombat, changes), {
+        value: 0.5,
+        contributions: [{ effectId: 'dem', name: 'Demoralise', sourceName: 'Demoralise', value: 0.5 }],
+      });
+      assert.deepStrictEqual(skillTestMultiplier(dodge, changes), { value: 1, contributions: [] });
+    });
+
+    it('multiplies several multipliers together and lists each', function () {
+      const changes = activeEffectChanges([
+        demoralise,
+        effect('x', 'Exhausted', [selectedTest({ type: 'all', value: '' }, 0.5, 'multiply')]),
+      ]);
+
+      const { value, contributions } = skillTestMultiplier(closeCombat, changes);
+      assert.deepStrictEqual(
+        { value, names: contributions.map(({ name }) => name) },
+        { value: 0.25, names: ['Demoralise', 'Exhausted'] },
+      );
+    });
+
+    it('keeps multipliers out of the magic modifier and additions out of the multiplier', function () {
+      const changes = activeEffectChanges([
+        demoralise,
+        effect('fan', 'Fanaticism', [selectedTest({ type: 'group', value: 'combat' }, 20)]),
+      ]);
+
+      assert.strictEqual(skillTestModifier(closeCombat, changes).value, 20);
+      assert.strictEqual(skillTestMultiplier(closeCombat, changes).value, 0.5);
+    });
+  });
+
+  describe('#skillTestContributions()', function () {
+    it('gives the magic modifier and the skill multiplier of one test', function () {
+      const changes = activeEffectChanges([
+        effect('dem', 'Demoralise', [selectedTest({ type: 'group', value: 'combat' }, 0.5, 'multiply')]),
+        effect('fan', 'Fanaticism', [selectedTest({ type: 'all', value: '' }, 10)]),
+      ]);
+
+      const { magicModifier, skillMultiplier } = skillTestContributions({ id: 'cc', group: 'combat' }, changes);
+      assert.deepStrictEqual(
+        { magic: magicModifier.value, multiplier: skillMultiplier.value },
+        { magic: 10, multiplier: 0.5 },
+      );
+    });
+
+    it('leaves the skill multiplier out when no multiplier matches', function () {
+      const changes = activeEffectChanges([
+        effect('dem', 'Demoralise', [selectedTest({ type: 'group', value: 'combat' }, 0.5, 'multiply')]),
+      ]);
+
+      assert.strictEqual(
+        skillTestContributions({ id: 'dodge', group: 'resistance' }, changes).skillMultiplier,
+        undefined,
+      );
+      assert.strictEqual(skillTestContributions({}, changes).skillMultiplier, undefined);
+    });
+  });
+
+  describe('combat order', function () {
+    const order = (value) => ({ key: '', target: 'combatOrder', type: 'add', value, phase: 'initial' });
+
+    it('adds Coordination to the declared value, apart from skill test modifiers', function () {
+      const changes = activeEffectChanges([
+        effect('coord', 'Coordination', [order(20), skillTest('dodge', 20)], { sourceName: 'Coordination' }),
+        effect('fan', 'Fanaticism', [selectedTest({ type: 'all', value: '' }, 30)]),
+      ]);
+
+      const result = attributeContribution('combatOrder', 50, changes);
+      assert.deepStrictEqual(
+        { value: result.value, contributions: result.contributions },
+        {
+          value: 70,
+          contributions: [
+            { effectId: 'coord', name: 'Coordination', sourceName: 'Coordination', type: 'add', value: 20 },
+          ],
+        },
+      );
+      assert.strictEqual(skillTestModifier({ id: 'cc', group: 'combat' }, changes).value, 30);
+    });
+
+    it('is offered to actor effects and spell templates with only the add operation', function () {
+      for (const effectData of [{ system: {} }, { system: { role: 'applyToRecipient' } }]) {
+        assert.ok(effectTargets(effectData, effectData.system.role ? 'Item' : 'Actor').includes('combatOrder'));
+      }
+      const [saved] = effectChangesToSave([], [{ target: 'combatOrder', type: 'add', value: '20' }]);
+      assert.deepStrictEqual(saved, { key: '', target: 'combatOrder', type: 'add', value: 20, phase: 'initial' });
+    });
+  });
+
+  describe('group and all-skills selectors in the effects list and the editor', function () {
+    const skills = [{ id: 'cc', name: 'Close Combat' }];
+
+    it('lists group and all-skills changes as bound, and a group change with no group as unchosen', function () {
+      const entry = (selector) =>
+        effectListEntry(effect('e', 'E', [selectedTest(selector, 10)]), undefined, { skills });
+
+      assert.strictEqual(entry({ type: 'group', value: 'combat' }).state, 'enabled');
+      assert.strictEqual(entry({ type: 'all', value: '' }).state, 'enabled');
+      assert.strictEqual(entry({ type: 'group', value: '' }).state, 'noSkillChosen');
+    });
+
+    it('saves group and all-skills selectors, keeping the type when nothing is chosen yet', function () {
+      const saved = effectChangesToSave(
+        [],
+        [
+          { target: 'skillTest', type: 'multiply', value: '0.5', selector: { type: 'group', value: 'combat' } },
+          { target: 'skillTest', type: 'add', value: 10, selector: { type: 'all', value: 'cc' } },
+          { target: 'skillTest', type: 'add', value: 10, selector: { type: 'group' } },
+          { target: 'skillTest', type: 'add', value: 10, selector: { type: 'group', value: 'cc' } },
+        ],
+      );
+
+      assert.deepStrictEqual(
+        saved.map(({ type, value, selector }) => ({ type, value, selector })),
+        [
+          { type: 'multiply', value: 0.5, selector: { type: 'group', value: 'combat' } },
+          { type: 'add', value: 10, selector: { type: 'all', value: '' } },
+          { type: 'add', value: 10, selector: { type: 'group', value: '' } },
+          { type: 'add', value: 10, selector: { type: 'group', value: '' } },
+        ],
+      );
     });
   });
 

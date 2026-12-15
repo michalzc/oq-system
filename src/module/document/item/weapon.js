@@ -37,7 +37,7 @@ export class OQWeapon extends OQBaseItem {
       const skill = this.parent.system.skillsBySlug?.[correspondingSkill.skillReference];
       if (skill) {
         const skillRollValues = skill.getRollValues();
-        const { value, learnedValue, magicModifier } = skillRollValues;
+        const { value, learnedValue, magicModifier, skillMultiplier } = skillRollValues;
 
         const mod = mostSignificantModifier(skillRollValues.mod ?? 0, correspondingSkill?.skillMod ?? 0);
         const valueWithMod = mod && minMaxValue(skillRollValues.value + mod);
@@ -46,8 +46,9 @@ export class OQWeapon extends OQBaseItem {
           learnedValue,
           mod,
           valueWithMod,
-          // Tests with the weapon get the magic modifier of tests of its skill.
+          // Tests with the weapon get the magic modifier and skill multiplier of tests of its skill.
           magicModifier,
+          skillMultiplier,
         };
       }
     }

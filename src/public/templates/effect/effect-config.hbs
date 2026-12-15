@@ -97,13 +97,19 @@
                           aria-label="{{localize 'OQ.Effects.DeleteChange'}}"></button>
                 {{/if}}
               </span>
-              {{#if change.selectsSkill}}
+              {{#if change.hasSelector}}
                 <div class="selector{{#if change.missingTarget}} missing-target{{/if}}">
-                  <input type="hidden" name="oqChanges.{{index}}.selector.type" value="skill">
-                  <label for="{{@root.rootId}}-change-{{index}}-skill">{{localize 'OQ.Effects.Skill'}}</label>
-                  <select id="{{@root.rootId}}-change-{{index}}-skill" name="oqChanges.{{index}}.selector.value">
-                    {{selectOptions change.skillOptions selected=change.selectedSkill valueAttr='value' labelAttr='label'}}
+                  <label for="{{@root.rootId}}-change-{{index}}-selector">{{localize 'OQ.Effects.Selector'}}</label>
+                  <select class="selector-type" id="{{@root.rootId}}-change-{{index}}-selector"
+                          name="oqChanges.{{index}}.selector.kind">
+                    {{selectOptions change.selectorTypeOptions selected=change.selectorType localize=true}}
                   </select>
+                  {{#if change.valueOptions}}
+                    <select class="selector-value" id="{{@root.rootId}}-change-{{index}}-selector-value"
+                            name="oqChanges.{{index}}.selector.value" aria-label="{{localize change.valueLabel}}">
+                      {{selectOptions change.valueOptions selected=change.selectedValue valueAttr='value' labelAttr='label'}}
+                    </select>
+                  {{/if}}
                   {{#if change.missingTarget}}
                     <span class="hint" data-tooltip="{{localize 'OQ.Effects.MissingTargetHint'}}">
                       <i class="fas fa-triangle-exclamation"></i> {{localize 'OQ.Effects.States.missingTarget'}}

@@ -13,8 +13,8 @@
 <h3>Results</h3>
 <p>This section describes the default OpenQuest SRD rules; <em>Rule Options</em> below lists what the GM can
     change.</p>
-<p>The target (the Modified skill) is the value plus difficulty plus the magic modifier plus other mods, between 0
-    and 100 (with no upper
+<p>The target (the Modified skill) is the value, multiplied by any skill multiplier of effects, plus difficulty plus
+    the magic modifier plus other mods, between 0 and 100 (with no upper
     limit when the <strong>Skills Capped at 100%</strong> Rule Option is off). Roll d100:</p>
 <ul>
     <li><strong>Critical Success</strong>: a double (11, 22 ... 99) at or under the target.</li>
@@ -40,6 +40,15 @@
 <p><strong>Other Mods</strong> stays as it was, pre-filled with the native mods. If a mod there already counts the
     same magic, correct it in the dialogue so it is not counted twice. A magic modifier never makes a Master: a skill
     of 95 with +10 rolls against 100 as usual.</p>
+
+<h3>Skill multiplier</h3>
+<p>A <em>Skill test modifier</em> change with <em>Multiply by</em>, such as Demoralise's 0.5 on the Combat group,
+    multiplies the value for the test, rounded down, before difficulty and the magic modifier are added. Close Combat
+    65 under Demoralise is rolled against 32; at Easy (+50%) against 82. Several multipliers multiply together. The
+    roll dialogue and the chat card show each multiplier with its effect and source, as <em>Skill multiplied by</em>.
+    Like the magic modifier, it changes neither the skill on the sheet nor combat order.</p>
+<p>Changes on a <em>Skill group</em> or <em>All skills</em> count for weapon and casting tests through their skill.
+    Rolled special abilities get only the changes on <em>All skills</em>.</p>
 
 <h3>Rule Options</h3>
 <p>The GM can run the game with rules that differ from the OpenQuest SRD. Open <em>Game Settings</em> in the

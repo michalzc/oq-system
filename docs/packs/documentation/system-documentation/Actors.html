@@ -160,8 +160,9 @@
     <li><strong>Changes</strong>: the values the effect changes. <strong>Add change</strong> adds a row; the trash
         icon removes one. Each row has a target, an operation and a value. The editor offers only the targets the
         system supports: <strong>Armour points</strong>, <strong>Movement rate</strong>, each characteristic, from
-        <strong>Strength</strong> to <strong>Charisma</strong>, and <strong>Skill test modifier</strong>. The first
-        ones have these operations:
+        <strong>Strength</strong> to <strong>Charisma</strong>, <strong>Combat order</strong> and
+        <strong>Skill test modifier</strong>. The characteristics, armour points and movement rate have these
+        operations:
         <ul>
             <li><strong>Add</strong>: adds the value; a negative value subtracts.</li>
             <li><strong>Multiply by</strong>: multiplies the value without effects. For example 0.5 halves it. Armour
@@ -171,8 +172,13 @@
         </ul>
         Movement rate and characteristic rows also have an optional <strong>Minimum</strong>: the rule's floor, such
         as Slow's 1m or Diminish's 1.
-        A <strong>Skill test modifier</strong> row adds its value to tests of one skill, chosen in its
-        <strong>Skill</strong> list, without changing the skill itself; see <em>Recipe: Enhance Skill</em> below.
+        <strong>Combat order</strong> only adds: see <em>Recipe: Coordination</em> below.
+        A <strong>Skill test modifier</strong> row changes tests without changing the skill itself. Its
+        <strong>Applies to</strong> list chooses the tests: a <em>Named skill</em>, picked in the list next to it; a
+        <em>Skill group</em>, such as Combat; or <em>All skills</em>, which also covers rolled special abilities. It
+        either adds its value (see <em>Recipe: Enhance Skill</em>) or multiplies the skill for the test (see
+        <em>Recipe: Demoralise</em>). Changing <strong>Applies to</strong> saves the effect and clears the chosen
+        skill or group.
         Changing a row's target saves the effect, so the row shows the fields of its new target.
     </li>
 </ul>
@@ -253,8 +259,9 @@
 <h3>Recipe: Enhance Skill</h3>
 <p>Enhance Skill adds 10% per point of magnitude to tests of one skill. To record Enhance Skill 1 on Stealth, create
     an effect named <em>Enhance Stealth</em> with source <em>Enhance Skill</em>, click <strong>Add change</strong>,
-    choose <em>Skill test modifier</em>, <em>Add</em>, <em>10</em>, and pick <em>Stealth</em> in the
-    <strong>Skill</strong> list. The sheet still shows the learned Stealth; the roll dialogue and the chat card show
+    choose <em>Skill test modifier</em>, <em>Add</em>, <em>10</em>, keep <em>Named skill</em> in
+    <strong>Applies to</strong> and pick <em>Stealth</em> in the list next to it. The sheet still shows the learned
+    Stealth; the roll dialogue and the chat card show
     <em>Magic modifier +10 Enhance Stealth (Enhance Skill)</em>, and the test is rolled against the higher value.
     Weapons and spells that use the skill get the modifier too: a blessing of +10 on Close Combat, recorded the same
     way, improves sword attacks. (Enhance Skill itself only affects non-combat skills.)</p>
@@ -262,8 +269,34 @@
     learned skill.</p>
 <p>The change is bound to that very skill, not to its name. If the skill is deleted, the effect shows
     <em>Missing target</em> in the effects list and in the editor and changes nothing, even when a skill of the same
-    name is added later. To repair it, open the editor and choose the skill again in the <strong>Skill</strong>
-    list. A change whose skill was never chosen shows <em>No skill chosen</em> and changes nothing either.</p>
+    name is added later. To repair it, open the editor and choose the skill again in the list next to
+    <strong>Applies to</strong>. A change whose skill or group was never chosen shows <em>No skill or group
+    chosen</em> and changes nothing either.</p>
+
+<h3>Recipe: Demoralise</h3>
+<p>The target of Demoralise has all combat skills halved. Create an effect named <em>Demoralise</em> with source
+    <em>Demoralise</em>, click <strong>Add change</strong>, choose <em>Skill test modifier</em>, <em>Multiply by</em>,
+    <em>0.5</em>, then <em>Skill group</em> and <em>Combat Skills</em>. Put the rest of the spell in the rules text: the
+    target may not cast offensive spells; if the spell takes effect before combat begins, the target tries to avoid
+    fighting and either runs or surrenders; Fanaticism cancels it, and it cancels Fanaticism. The system does not
+    remove either effect for you: disable or delete the cancelled one. The sheet still shows Close Combat 65; a sword
+    test shows
+    <em>Skill multiplied by ×0.5 Demoralise (Demoralise)</em> and is rolled against 32. The system rounds the halved
+    skill down. Dodge, a resistance skill, is unaffected. The multiplier applies before difficulty and the magic
+    modifier: see <em>Rolls</em>.</p>
+<p>Effects that add to a whole group or to every skill work the same way with <em>Add</em>. Choose the group only
+    when the rule covers every skill in it. Fanaticism's +20% covers close combat and unarmed combat skills, not
+    ranged combat or Dodge, so record it as one <em>Named skill</em> change per skill, plus +50 on
+    <em>Persistence</em>, and put its ban on casting spells in the rules text.</p>
+
+<h3>Recipe: Coordination</h3>
+<p>Coordination adds 10% per point of magnitude to the target's combat order and to Dodge or DEX based Athletics
+    tests. For Coordination 2, create an effect with source <em>Coordination</em> and add two changes:
+    <em>Combat order</em>, <em>Add</em>, <em>20</em>, and <em>Skill test modifier</em>, <em>Add</em>, <em>20</em> on
+    the named skill <em>Dodge</em>. Mention Athletics in the rules text and apply it when DEX is what counts. With
+    Close Combat 50 declared, the initiative is 70: the sheet's initiative value shows the wand icon and its tooltip
+    lists Coordination. Dodge tests get +20; Close Combat tests are unchanged. Test modifiers and multipliers never
+    change combat order: a Demoralised fighter declaring Close Combat keeps its full value in the order.</p>
 
 <h3>Recipe: Diminish and halving</h3>
 <p>Diminish takes its magnitude from a characteristic, never below 1. For Diminish INT 4, add the change
@@ -272,7 +305,8 @@
 
 <h2>Initiative</h2>
 <p>The <strong>Initiative</strong> field selects a skill or special ability with a formula, and the
-    <strong>Mod</strong> field adds a whole number to it. The result is the actor's initiative; no dice are rolled.
+    <strong>Mod</strong> field adds a whole number to it, and <em>Combat order</em> effects add to the selected value.
+    The result is the actor's initiative; no dice are rolled.
     The same values are edited from the combat tracker; see the <em>Combat</em> page.</p>
 
 <h2>Roll data</h2>

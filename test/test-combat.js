@@ -261,6 +261,19 @@ describe('Combat declarations', function () {
     assert.equal(worldTime, 0);
   });
 
+  it("adds combat order effects to the declared item's value, never skill test modifiers", function () {
+    const coordination = { effectId: 'c', name: 'Coordination', sourceName: '', target: 'combatOrder', type: 'add' };
+    const a = actor('action', 5, 50);
+    a.effectChanges = [
+      { ...coordination, value: 20 },
+      { ...coordination, target: 'skillTest', value: 30, selector: { type: 'all', value: '' } },
+    ];
+    assert.equal(getDeclaration(a).total, 75);
+    const blank = actor('', 5);
+    blank.effectChanges = a.effectChanges;
+    assert.equal(getDeclaration(blank).total, 5);
+  });
+
   it('uses modifier-only totals for blank, deleted and ineligible actions; actorless totals are zero', async function () {
     assert.equal(getDeclaration(actor('', -4)).total, -4);
     assert.equal(getDeclaration(actor('deleted', 9)).total, 9);

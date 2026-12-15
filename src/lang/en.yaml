@@ -99,6 +99,7 @@ OQ:
     AddChange: Add change
     AddEffect: Add effect
     ChangedByEffects: Changed by effects
+    ChooseGroup: Choose a skill group
     ChooseSkill: Choose a skill
     Clock: Clock
     Clocks:
@@ -153,7 +154,13 @@ OQ:
         and applying the cast gives the recipient its own copy.
       thisItem: Changes only this item, wherever it goes. Its owner is unaffected.
     RulesText: Rules text
+    Selector: Applies to
+    Selectors:
+      all: All skills
+      group: Skill group
+      skill: Named skill
     Skill: Skill
+    SkillGroup: Skill group
     ShowRulesText: Show or hide the rules text
     SourceName: Source
     SourceNameHint: Where the effect came from, such as a spell, a blessing or a ruling.
@@ -161,10 +168,11 @@ OQ:
       disabled: Disabled
       enabled: Enabled
       missingTarget: Missing target
-      noSkillChosen: No skill chosen
+      noSkillChosen: No skill or group chosen
     Target: Target
     Targets:
       ap: Armour points
+      combatOrder: Combat order
       mr: Movement rate
       skillTest: Skill test modifier
       weaponDamage: Weapon damage
@@ -321,6 +329,7 @@ OQ:
     RollFormula: Roll Formula
     Skill: Skill
     SkillMastered: Skill Mastered!
+    SkillMultiplier: Skill multiplied by
     SkillReference: Skill reference
     SkillValue: Skill Value
     SkillsAbilities: Skills & Abilities

@@ -24,6 +24,23 @@ export function signedNumberOrEmpty(num) {
  */
 export const minMaxValue = (value, rules = CONFIG.OQ.Rules) => inRangeValue(0, rules.skillCap ? 100 : Infinity, value);
 
+/**
+ * The effective skill as one test uses it: multiplied by the skill multiplier of effects and rounded down (Demoralise:
+ * 65 × 0.5 → 32). Floating point noise is dropped first, so 100 × 0.29 gives 29.
+ * @param {number} value the effective skill
+ * @param {{value: number}|undefined} multiplier from `skillTestMultiplier`; none leaves the value as it is
+ * @returns {number}
+ */
+export function multipliedSkill(value, multiplier) {
+  if (!multiplier || multiplier.value === 1) return value;
+  return Math.floor(withoutNoise(value * multiplier.value));
+}
+
+/** Drops floating point noise such as 100 × 0.29 = 28.999999999999996. */
+export function withoutNoise(value) {
+  return Math.round(value * 1e9) / 1e9;
+}
+
 export const inRangeValue = (minimum, maximum, value) => Math.max(minimum, Math.min(maximum, value));
 
 export const mostSignificantModifier = (left, right) =>

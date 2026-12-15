@@ -5,7 +5,7 @@
  * @property {string} label The localized level with its signed modifier, e.g. "Easy (+50%)"
  */
 
-import { minMaxValue, renderTemplate } from './utils.js';
+import { minMaxValue, multipliedSkill, renderTemplate } from './utils.js';
 import { createChatMessage, evaluateRoll } from './chat.js';
 import { CriticalRules, FumbleRules } from '../consts/rules-config.js';
 
@@ -22,6 +22,8 @@ import { CriticalRules, FumbleRules } from '../consts/rules-config.js';
  * @property {string} entityName
  * @property {number} value The skill as tested: its effective value
  * @property {number|undefined} learnedValue The skill without effects, which Master eligibility reads; `value` when absent
+ * @property {object|undefined} skillMultiplier The skill multiplier of effects, from `skillTestMultiplier`: the factor
+ *   in `value` applied to `value` (rounded down) before difficulty, with its sources in `contributions`
  * @property {object|undefined} magicModifier The magic modifier of effects, from `skillTestModifier`: the applied
  *   `value`, its source in `applied`, or a `tie` of equal and opposite modifiers, of which neither applies
  * @property {string|undefined} messageMode Defaults to the mode selected in the chat log.
@@ -61,9 +63,10 @@ export async function testRoll(rollData) {
 export async function evaluateTestRoll(rollData) {
   const roll = await evaluateRoll(new Roll(CONFIG.OQ.RollConfig.baseRollFormula), rollData.messageMode);
   const resultFeatures = getResultFeatures(roll);
-  // The Modified skill: the effective skill, difficulty, the single strongest magic modifier and the other modifiers.
+  // The Modified skill: the effective skill after any skill multiplier, difficulty, the single strongest magic modifier
+  // and the other modifiers.
   const totalValue = minMaxValue(
-    (rollData.value ?? 0) +
+    multipliedSkill(rollData.value ?? 0, rollData.skillMultiplier) +
       (rollData.difficulty?.value ?? 0) +
       (rollData.magicModifier?.value ?? 0) +
       (rollData.mod ?? 0),

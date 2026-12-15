@@ -6,6 +6,6 @@
   <label for="{{rootId}}-initiativeMod">{{ localize 'OQ.Labels.Mod' }}</label>
   <input id="{{rootId}}-initiativeMod" class="short-input" type="number" data-dtype="Number"
          name="system.attributes.initiative.mod" value="{{ system.attributes.initiative.mod }}">
-  <div>{{ system.attributes.initiative.value }}</div>
+  {{> systems/oq/templates/actor/parts/effect-value.hbs value=system.attributes.initiative.value tooltip=effectTooltips.initiative}}
 
 
