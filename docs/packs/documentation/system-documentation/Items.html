@@ -49,11 +49,20 @@
     editor, which decides what it changes. Weapons have one role:</p>
 <ul>
     <li><strong>This item</strong>: changes only the weapon bearing it. Its owner, the owner's skills and other
-        weapons, even ones using the same skill, are unaffected. The editor offers one target, <strong>Weapon
-        damage</strong>, with the operation <em>Add</em>: its value is a dice or number term, such as
-        <code>1D4</code>, <code>+2</code> or <code>-1</code>. The editor refuses anything else; a blank value adds
-        nothing.</li>
+        weapons, even ones using the same skill, are unaffected. The editor offers two targets, both with the
+        operation <em>Add</em>:
+        <ul>
+            <li><strong>Weapon hit modifier</strong>: a number, such as <code>2</code> or <code>-10</code>, that is a
+                magic modifier on tests with this weapon.</li>
+            <li><strong>Weapon damage</strong>: a dice or number term, such as <code>1D4</code>, <code>+2</code> or
+                <code>-1</code>. The editor refuses anything else; a blank value adds nothing.</li>
+        </ul>
+    </li>
 </ul>
+<p>A weapon's hit modifiers are magic modifiers of tests with that weapon (see <em>Magic modifier</em> on the
+    <em>Rolls</em> page). They compete with the magic modifiers of the weapon's skill: only the strongest of them all
+    applies. The skill's value on the sheet and combat order do not change; the roll dialogue and the chat card show
+    the applied modifier with its effect and source.</p>
 <p>The weapon's damage adds the terms of its enabled <em>This item</em> effects after the damage modifier. On the
     actor sheet the damage formula then shows the wand icon; hover over it to see the formula without effects and each
     effect's term. Rolling damage uses the full formula, and the damage roll dialogue starts from it. A damage roll
@@ -65,16 +74,20 @@
     role</em>. The editor offers it no changes, only the <strong>Transfer</strong> checkbox.</p>
 
 <h3>Recipe: an intrinsically enchanted sword</h3>
-<p>A sword forged with a lasting enchantment deals an extra 1D4 damage. To make it:</p>
+<p>A sword forged with a lasting enchantment is +2 to hit and deals an extra 1D4 damage. To make it:</p>
 <ol>
     <li>Open the sword's sheet and click <strong>Add effect</strong> in its Effects section. The new effect has the
         role <em>This item</em>.</li>
     <li>Name the effect <em>Enchanted edge</em> and set the source to, for example, the smith who forged it.</li>
-    <li>Click <strong>Add change</strong>; the row has <em>Weapon damage</em> and <em>Add</em>. Enter
+    <li>Click <strong>Add change</strong>; choose <em>Weapon hit modifier</em> and <em>Add</em>. Enter
+        <code>2</code>.</li>
+    <li>Click <strong>Add change</strong> again; choose <em>Weapon damage</em> and <em>Add</em>. Enter
         <code>1D4</code>.</li>
     <li>Click <strong>Submit Changes</strong>. On a character with damage modifier +1d4, a sword dealing
-        <code>1d8</code> with <em>Include DM</em> shows <code>1d8 + 1d4 + 1d4</code> with the wand icon. A second
-        sword using the same skill keeps <code>1d8 + 1d4</code>.</li>
+        <code>1d8</code> with <em>Include DM</em> shows <code>1d8 + 1d4 + 1d4</code> with the wand icon. Its roll
+        dialogue and chat card show <em>Magic modifier +2 Enchanted edge</em> with the smith as source, unless an
+        effect on its skill is stronger. A second sword using the same skill, and the skill itself, keep their
+        values: <code>1d8 + 1d4</code> and no magic modifier.</li>
 </ol>
 
 <h2>Armour</h2>

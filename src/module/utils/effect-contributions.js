@@ -55,6 +55,8 @@ export const EFFECT_TARGETS = Object.freeze({
   },
   // Added to the declared item's value when combat order is worked out; never reached by skill test changes.
   combatOrder: { label: 'OQ.Effects.Targets.combatOrder', types: ['add'] },
+  // A flat magic modifier on tests with the weapon bearing it, competing with its skill's (`weaponTestContributions`).
+  weaponHit: { label: 'OQ.Effects.Targets.weaponHit', types: ['add'] },
   // A damage formula term (1D4, -1), added after the Damage Modifier.
   weaponDamage: { label: 'OQ.Effects.Targets.weaponDamage', types: ['add'], formula: true },
 });
@@ -74,7 +76,11 @@ export const ACTOR_TARGETS = Object.freeze([...TEMPLATE_TARGETS, 'skillTest']);
  * anywhere, enabled or not, until a cast places a copy of it on a recipient.
  */
 export const EFFECT_ROLES = Object.freeze({
-  thisItem: { label: 'OQ.Effects.Roles.thisItem', transfer: false, targets: Object.freeze(['weaponDamage']) },
+  thisItem: {
+    label: 'OQ.Effects.Roles.thisItem',
+    transfer: false,
+    targets: Object.freeze(['weaponHit', 'weaponDamage']),
+  },
   applyToRecipient: {
     label: 'OQ.Effects.Roles.applyToRecipient',
     transfer: false,
@@ -441,9 +447,22 @@ function matchesTest({ selector }, test) {
  *   modifier, 0 when none applies; `tie` lists the strongest positive and then the strongest negative modifier
  */
 export function skillTestModifier(test, changes) {
-  const modifiers = changes
+  return strongestModifier(skillTestModifiers(test, changes));
+}
+
+/** The matching flat skill test modifiers of a test; see `skillTestModifier`. */
+function skillTestModifiers(test, changes) {
+  return changes
     .filter((change) => change.target === 'skillTest' && change.type === 'add' && matchesTest(change, test))
     .map(({ effectId, name, sourceName, value }) => ({ effectId, name, sourceName, value }));
+}
+
+/**
+ * The magic modifier of one test from the modifiers that compete for it: the strongest applies, or none when the
+ * strongest positive and negative are equal and opposite; see `skillTestModifier`.
+ * @param {Array<{effectId: string, name: string, sourceName: string, value: number}>} modifiers
+ */
+function strongestModifier(modifiers) {
   const strongest = (candidates) =>
     candidates.reduce((best, modifier) => (Math.abs(modifier.value) > Math.abs(best.value) ? modifier : best));
   const positive = modifiers.filter(({ value }) => value > 0);
@@ -572,6 +591,41 @@ export function formatContribution({ type, value }) {
 }
 
 /**
+ * What effects contribute to one test with a weapon: those of tests of its skill (`skillTestContributions`), with the
+ * hit modifiers of the weapon's own "this item" definitions competing with the skill's modifiers for the single magic
+ * modifier. Hit modifiers never reach the skill, other weapons using it, or combat order.
+ * @param {{id?: string, group?: string}} test the weapon's skill's item ID and group
+ * @param {object[]} changes the actor's changes, from `activeEffectChanges`
+ * @param {Iterable<object>} itemEffects the weapon's own effects, plain data or documents
+ * @returns {ReturnType<typeof skillTestContributions>}
+ */
+export function weaponTestContributions(test, changes, itemEffects) {
+  const local = itemLocalChanges(itemEffects, 'weaponHit').map(({ effectId, name, sourceName, value }) => ({
+    effectId,
+    name,
+    sourceName,
+    value,
+  }));
+  const multiplier = skillTestMultiplier(test, changes);
+  return {
+    magicModifier: strongestModifier([...skillTestModifiers(test, changes), ...local]),
+    skillMultiplier: multiplier.contributions.length ? multiplier : undefined,
+  };
+}
+
+/**
+ * The changes naming one target of an item's own enabled "this item" definitions.
+ * @param {Iterable<object>} itemEffects the item's own effects, plain data or documents
+ * @param {string} target a key of `EFFECT_TARGETS` the "this item" role offers
+ */
+function itemLocalChanges(itemEffects, target) {
+  return activeEffectChanges(
+    [...itemEffects].filter((effect) => effect.system?.role === 'thisItem'),
+    EFFECT_ROLES.thisItem.targets,
+  ).filter((change) => change.target === target);
+}
+
+/**
  * A weapon's damage formula with the damage terms of its own "this item" definitions after the Damage Modifier.
  * @param {{formula: string, dm: string}} weapon the weapon's damage formula and the Damage Modifier it adds, blank when
  *   it adds none
@@ -580,13 +634,12 @@ export function formatContribution({ type, value }) {
  *   sourceName: string, term: string}>}} `unmodified` without the terms of effects
  */
 export function weaponDamage({ formula, dm }, itemEffects) {
-  const local = activeEffectChanges(
-    [...itemEffects].filter((effect) => effect.system?.role === 'thisItem'),
-    EFFECT_ROLES.thisItem.targets,
-  );
-  const contributions = local
-    .filter((change) => change.target === 'weaponDamage')
-    .map(({ effectId, name, sourceName, value }) => ({ effectId, name, sourceName, term: value }));
+  const contributions = itemLocalChanges(itemEffects, 'weaponDamage').map(({ effectId, name, sourceName, value }) => ({
+    effectId,
+    name,
+    sourceName,
+    term: value,
+  }));
   const unmodified = [formula, dm].filter(Boolean).join(' ');
   return {
     formula: [unmodified, ...contributions.map(({ term }) => term)].filter(Boolean).join(' '),

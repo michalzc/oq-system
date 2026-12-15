@@ -1,6 +1,6 @@
 import { OQBaseItem } from './base-item.js';
 import { minMaxValue, mostSignificantModifier } from '../../utils/utils.js';
-import { weaponDamage } from '../../utils/effect-contributions.js';
+import { weaponDamage, weaponTestContributions } from '../../utils/effect-contributions.js';
 
 export class OQWeapon extends OQBaseItem {
   /**
@@ -37,7 +37,7 @@ export class OQWeapon extends OQBaseItem {
       const skill = this.parent.system.skillsBySlug?.[correspondingSkill.skillReference];
       if (skill) {
         const skillRollValues = skill.getRollValues();
-        const { value, learnedValue, magicModifier, skillMultiplier } = skillRollValues;
+        const { value, learnedValue } = skillRollValues;
 
         const mod = mostSignificantModifier(skillRollValues.mod ?? 0, correspondingSkill?.skillMod ?? 0);
         const valueWithMod = mod && minMaxValue(skillRollValues.value + mod);
@@ -46,9 +46,13 @@ export class OQWeapon extends OQBaseItem {
           learnedValue,
           mod,
           valueWithMod,
-          // Tests with the weapon get the magic modifier and skill multiplier of tests of its skill.
-          magicModifier,
-          skillMultiplier,
+          // Tests with the weapon get the skill multiplier of tests of its skill, and a magic modifier chosen from its
+          // skill's modifiers and the weapon's own hit modifiers.
+          ...weaponTestContributions(
+            { id: skill.id, group: skill.system.type },
+            this.parent.getDataForItems().effectChanges,
+            this.effects,
+          ),
         };
       }
     }
