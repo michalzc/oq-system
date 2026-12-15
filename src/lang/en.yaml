@@ -65,6 +65,13 @@ OQ:
     AlreadyApplied: '{recipient} already has this application.'
     ApplyEffect: Apply effect
     CastBy: 'Cast by {caster} at magnitude {magnitude}.'
+    Alongside: Apply alongside
+    Choose: Choose an action
+    Duplicate: Possible duplicate
+    End: End when applying
+    Keep: Keep existing (change nothing)
+    NeedsReview: The recipient changed. Review the effects and permissions again.
+    Replace: Replace
     Confirm: Apply
     Deadline: Ends
     DeadlineRound: 'At the start of round {round}'

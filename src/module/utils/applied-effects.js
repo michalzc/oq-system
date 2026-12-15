@@ -295,10 +295,20 @@ function receiptState(receipt, effects) {
  * @param {string} options.messageId the card applied from
  * @param {string} options.applicationId this confirmation
  * @param {boolean} options.newApplication whether the recipient's "new application" is ticked
- * @returns {{earlier: Array<object>, requiresNewApplication: boolean, action: 'apply'|'keep'|'alreadyApplied'}}
+ * @param {object[]} [options.templates] incoming snapshot entries
+ * @param {object} [options.decisions] conflict choices by effect id
+ * @returns {object} review and proposed writes
  *   `earlier`: this card's receipts, each with its `effectId` and the `state` of its effect
  */
-export function applicationPlan({ receipts, effects, messageId, applicationId, newApplication }) {
+export function applicationPlan({
+  receipts,
+  effects,
+  messageId,
+  applicationId,
+  newApplication,
+  templates = [],
+  decisions = {},
+}) {
   const earlier = Object.entries(receipts)
     .map(([effectId, receipt]) => ({ ...receipt, effectId }))
     .filter((receipt) => receipt.messageId === messageId)
@@ -306,8 +316,38 @@ export function applicationPlan({ receipts, effects, messageId, applicationId, n
   const requiresNewApplication = earlier.some((receipt) => receipt.applicationId !== applicationId);
   let action = 'apply';
   if (earlier.some((receipt) => receipt.applicationId === applicationId)) action = 'alreadyApplied';
-  else if (requiresNewApplication && !newApplication) action = 'keep';
-  return { earlier, requiresNewApplication, action };
+
+  const existing = effects
+    .filter((effect) => effect.system?.applied)
+    .map((effect) => {
+      const { templateKey, magnitude } = effect.system.applied;
+      const id = effect.id ?? effect._id;
+      return {
+        id,
+        templateKey,
+        magnitude,
+        name: effect.name,
+        rulesText: effect.description ?? '',
+        state: receiptState({ effectId: id }, [effect]),
+        duplicate: templates.some((entry) => (templateKey && templateKey === entry.key) || effect.name === entry.name),
+      };
+    });
+  return decideApplication({ earlier, requiresNewApplication, existing, action }, newApplication, decisions);
+}
+
+/** Evaluate form choices against the facts the user saw, without rereading the recipient. */
+export function decideApplication({ earlier, requiresNewApplication, existing, action }, newApplication, decisions) {
+  if (action !== 'alreadyApplied') action = requiresNewApplication && !newApplication ? 'keep' : 'apply';
+  const duplicates = existing.filter((effect) => effect.duplicate);
+  const complete =
+    action !== 'apply' || duplicates.every(({ id }) => ['keep', 'replace', 'alongside'].includes(decisions[id]));
+  // Keep leaves the whole recipient untouched, including any other end marks.
+  if (action === 'apply' && duplicates.some(({ id }) => decisions[id] === 'keep')) action = 'keep';
+  const endIds =
+    complete && action === 'apply'
+      ? existing.filter(({ id, duplicate }) => decisions[id] === (duplicate ? 'replace' : 'end')).map(({ id }) => id)
+      : [];
+  return { earlier, requiresNewApplication, action, existing, complete, endIds };
 }
 
 /**
@@ -359,4 +399,11 @@ export function endedReceiptTime(receipts, effectId, time) {
  */
 export function writeOutcome({ plannedEffectIds, effectIdsNow }) {
   return plannedEffectIds.every((id) => effectIdsNow.includes(id)) ? 'applied' : 'failed';
+}
+
+/** Compare the facts shown at review with those just before writing, independently of form choices. */
+export function revalidateApplication(reviewed, fresh, permitted) {
+  if (!permitted || !fresh) return 'needsReview';
+  const facts = (plan) => JSON.stringify([plan.earlier, plan.existing]);
+  return facts(reviewed) === facts(fresh) ? 'ready' : 'needsReview';
 }

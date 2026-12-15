@@ -4,6 +4,7 @@ import {
   appliedEffectData,
   appliedEffectId,
   applicationPlan,
+  revalidateApplication,
   applicationReceipts,
   endedReceiptTime,
   castSnapshot,
@@ -413,12 +414,59 @@ describe('applied-effects', function () {
         ...options,
       });
 
+    const review = {
+      receipts: [],
+      templates: [{ key: 'protection', name: 'Protection' }],
+      effects: [
+        { id: 'key', name: 'Ward', system: { applied: { templateKey: 'protection' } } },
+        { id: 'name', name: 'Protection', system: { applied: { templateKey: 'other' } } },
+        { id: 'other', name: 'Fanaticism', description: 'Rules', system: { applied: { templateKey: 'fan' } } },
+        effect(),
+      ],
+    };
+
+    it('requires a decision for each key or name match and lists other applied effects', function () {
+      const result = plan(review);
+      assert.deepStrictEqual(
+        result.existing.map((e) => [e.id, e.duplicate]),
+        [
+          ['key', true],
+          ['name', true],
+          ['other', false],
+        ],
+      );
+      assert.strictEqual(result.existing[2].rulesText, 'Rules');
+      assert.strictEqual(result.complete, false);
+      const decisions = { key: 'replace', other: 'end' };
+      assert.strictEqual(plan({ ...review, decisions }).complete, false);
+      const ready = plan({ ...review, decisions: { ...decisions, name: 'alongside' } });
+      assert.strictEqual(ready.complete, true);
+      assert.deepStrictEqual(ready.endIds, ['key', 'other']);
+      const kept = plan({ ...review, decisions: { ...decisions, name: 'keep' } });
+      assert.strictEqual(kept.action, 'keep');
+      assert.deepStrictEqual(kept.endIds, []);
+    });
+
+    it('requires review after a new duplicate, missing end-mark, lost permission or new receipt', function () {
+      const confirmed = plan({ ...review, decisions: { key: 'alongside', name: 'replace', other: 'end' } });
+      const check = (changes, permitted = true) =>
+        revalidateApplication(confirmed, plan({ ...review, ...changes }), permitted);
+      assert.strictEqual(check({}), 'ready');
+      assert.strictEqual(check({ effects: [...review.effects, { ...review.effects[0], id: 'added' }] }), 'needsReview');
+      assert.strictEqual(check({ effects: review.effects.slice(0, 2) }), 'needsReview');
+      assert.strictEqual(check({}, false), 'needsReview');
+      assert.strictEqual(check({ receipts: [receipt()] }), 'needsReview');
+    });
+
     it('applies to a recipient without earlier applications from this card', function () {
       const other = receipt({ messageId: 'message000000002' });
       assert.deepStrictEqual(plan({ receipts: [other], effects: [effect()] }), {
         earlier: [],
         requiresNewApplication: false,
         action: 'apply',
+        existing: [],
+        complete: true,
+        endIds: [],
       });
     });
 

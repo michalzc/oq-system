@@ -33,6 +33,25 @@
             <p class="hint">{{ localize 'OQ.Apply.NewApplicationHint' }}</p>
           </div>
         {{/if}}
+        {{#each recipient.existing as |effect|}}
+          <fieldset class="existing-effect">
+            <legend>{{effect.name}} {{effect.magnitude}} ({{localize effect.state}})</legend>
+            <div class="rules-text">{{{effect.rulesText}}}</div>
+            {{#if effect.duplicate}}
+              <label>
+                <strong class="warning">{{localize 'OQ.Apply.Duplicate'}}</strong>
+                <select name="decision.{{recipient.index}}.{{effect.id}}">
+                  <option value="">{{localize 'OQ.Apply.Choose'}}</option>
+                  <option value="keep">{{localize 'OQ.Apply.Keep'}}</option>
+                  <option value="replace">{{localize 'OQ.Apply.Replace'}}</option>
+                  <option value="alongside">{{localize 'OQ.Apply.Alongside'}}</option>
+                </select>
+              </label>
+            {{else}}
+              <label><input type="checkbox" name="decision.{{recipient.index}}.{{effect.id}}"> {{localize 'OQ.Apply.End'}}</label>
+            {{/if}}
+          </fieldset>
+        {{/each}}
       {{else}}
         <p class="hint">{{ localize 'OQ.Apply.NoRecipients' }}</p>
       {{/each}}
