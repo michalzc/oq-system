@@ -16,6 +16,7 @@ import {
   skillValues,
   unreadableDamageTerms,
   weaponDamage,
+  weaponTestContributions,
 } from '../src/module/utils/effect-contributions.js';
 import { SrdRules } from '../src/module/consts/rules-config.js';
 
@@ -33,6 +34,10 @@ function mr(type, value, minimum) {
 
 function weaponDamageChange(value) {
   return { key: '', target: 'weaponDamage', type: 'add', value, phase: 'initial' };
+}
+
+function weaponHitChange(value) {
+  return { key: '', target: 'weaponHit', type: 'add', value, phase: 'initial' };
 }
 
 /** A definition on a weapon that changes only that weapon. */
@@ -148,10 +153,11 @@ describe('effect-contributions.js', function () {
   });
 
   describe('item effects in the editor', function () {
-    it('offers "this item" definitions only the weapon damage target, and actor effects only actor targets', function () {
-      assert.deepStrictEqual(effectTargets({ system: { role: 'thisItem' } }, 'Item'), ['weaponDamage']);
+    it('offers "this item" definitions only the weapon hit and damage targets, and actor effects only actor targets', function () {
+      assert.deepStrictEqual(effectTargets({ system: { role: 'thisItem' } }, 'Item'), ['weaponHit', 'weaponDamage']);
       assert.ok(effectTargets({ system: {} }, 'Actor').includes('ap'));
       assert.ok(!effectTargets({ system: {} }, 'Actor').includes('weaponDamage'));
+      assert.ok(!effectTargets({ system: {} }, 'Actor').includes('weaponHit'));
     });
 
     it('never transfers a "this item" definition, and leaves transfer alone on effects without a role', function () {
@@ -929,6 +935,65 @@ describe('effect-contributions.js', function () {
         undefined,
       );
       assert.strictEqual(skillTestContributions({}, changes).skillMultiplier, undefined);
+    });
+  });
+
+  describe('#weaponTestContributions()', function () {
+    const closeCombat = { id: 'cc', group: 'combat' };
+
+    it("applies sword A's local +2 hit as the magic modifier of tests with it, with its source", function () {
+      const swordA = [thisItem('ench', 'Enchanted edge', [weaponHitChange(2)], { sourceName: 'Dwarf smith' })];
+
+      assert.deepStrictEqual(weaponTestContributions(closeCombat, [], swordA), {
+        magicModifier: {
+          value: 2,
+          applied: { effectId: 'ench', name: 'Enchanted edge', sourceName: 'Dwarf smith', value: 2 },
+          tie: undefined,
+        },
+        skillMultiplier: undefined,
+      });
+    });
+
+    it("lets sword A's +2 compete with the skill's modifiers: the strongest applies, equal and opposite tie", function () {
+      const swordA = [thisItem('ench', 'Enchanted edge', [weaponHitChange(2)])];
+      const changes = (value) => activeEffectChanges([effect('fx', 'Skill effect', [skillTest('cc', value)])]);
+      const applied = (value) => {
+        const { magicModifier } = weaponTestContributions(closeCombat, changes(value), swordA);
+        return { value: magicModifier.value, name: magicModifier.applied?.name, tie: magicModifier.tie?.length };
+      };
+
+      assert.deepStrictEqual(applied(1), { value: 2, name: 'Enchanted edge', tie: undefined });
+      assert.deepStrictEqual(applied(10), { value: 10, name: 'Skill effect', tie: undefined });
+      assert.deepStrictEqual(applied(-30), { value: -30, name: 'Skill effect', tie: undefined });
+      assert.deepStrictEqual(applied(-2), { value: 0, name: undefined, tie: 2 });
+    });
+
+    it("keeps sword A's +2 off sword B and the skill, which get the skill's modifier and multiplier alone", function () {
+      const changes = activeEffectChanges([
+        effect('fan', 'Fanaticism', [selectedTest({ type: 'all', value: '' }, 1)]),
+        effect('dem', 'Demoralise', [selectedTest({ type: 'group', value: 'combat' }, 0.5, 'multiply')]),
+      ]);
+      const swordA = [thisItem('ench', 'Enchanted edge', [weaponHitChange(2)])];
+
+      assert.strictEqual(weaponTestContributions(closeCombat, changes, swordA).magicModifier.value, 2);
+      assert.deepStrictEqual(
+        weaponTestContributions(closeCombat, changes, []),
+        skillTestContributions(closeCombat, changes),
+      );
+      assert.strictEqual(skillTestContributions(closeCombat, changes).magicModifier.value, 1);
+      assert.strictEqual(weaponTestContributions(closeCombat, changes, swordA).skillMultiplier.value, 0.5);
+    });
+
+    it('reads only enabled, unsuppressed "this item" hit modifiers of the weapon', function () {
+      const legacy = effect('old', 'Transferred bonus', [weaponHitChange(5)]);
+      const disabled = thisItem('off', 'Dormant edge', [weaponHitChange(5)], { disabled: true });
+      const suppressed = { ...thisItem('sup', 'Suppressed edge', [weaponHitChange(5)]), active: false };
+      const damageOnly = thisItem('dmg', 'Keen edge', [weaponDamageChange('1D4')]);
+
+      assert.strictEqual(
+        weaponTestContributions(closeCombat, [], [legacy, disabled, suppressed, damageOnly]).magicModifier.applied,
+        undefined,
+      );
     });
   });
 

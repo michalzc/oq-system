@@ -176,6 +176,7 @@ OQ:
       mr: Movement rate
       skillTest: Skill test modifier
       weaponDamage: Weapon damage
+      weaponHit: Weapon hit modifier
     Tie: Tie, neither applied
     TieHint: >-
       Equal and opposite magic modifiers. Neither is applied: disable one of the effects, or enter the right modifier as
