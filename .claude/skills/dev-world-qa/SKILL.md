@@ -70,6 +70,11 @@ reads and screenshots.
    - Chat card buttons: post the card (`await ui.chat.processMessage('/hp 5')`), select the target token
      (`token.object.control({ releaseOthers: true })`), then click the button inside
      ``ui.chat.element.querySelector(`[data-message-id="${message.id}"]`)``.
+   - Compendium journal page: `(await game.packs.get('oq.oq-system-documentation').getDocument(id)).sheet.render(true,
+     { pageId })`. Clicking an `a.content-link` opens its document.
+   - Drag a link onto a sheet: `const dt = new DataTransfer()`, fire `dragstart` (with `dataTransfer: dt`) on the
+     `a.content-link`, then `drop` on the sheet's `.window-content` with the same `dt`. Check the new item's
+     `_stats.compendiumSource`.
 5. **Verify** each step:
    - Prepared values (`actor.system...`) and stored data (`actor.toObject()`). To prove "no stored field changes",
      save a baseline in `localStorage` (page state is lost on reload) and compare after each reload.
