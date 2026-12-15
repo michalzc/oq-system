@@ -12,7 +12,7 @@ a folder gets its tickets or a chunk merges.
 | Chunk list and dependency graph | [08 release chunks](issues/08-release-chunks.md), section "Chunks and dependency graph" | Done |
 | One spec per track | `.scratch/v09-*/spec.md`, section "Delivery and dependencies" in each | Done |
 | Tickets per track | `.scratch/v09-*/issues/` | Done |
-| Implementation | One PR per chunk into `master` | In progress (Fx1, Fx2, Fx3, Res1, Res2, App1, Itm1 ticket 13, App4 ticket 06, Fx5 ticket 06 merged) |
+| Implementation | One PR per chunk into `master` | In progress (Fx1, Fx2, Fx3, Res1, Res2, App1, Itm1 ticket 13, App4 ticket 06, Fx5 merged) |
 
 Where 08 and a spec disagree on a blocking edge, the spec is newer and wins. The specs added three edges:
 App4 also needs Itm2, App6 also needs Fx5, and Clk1 also needs App1. The actor-effects tickets added two more: Itm1's
@@ -95,7 +95,7 @@ Fill in the ticket path once a folder is ticketed and tick Merged when the PR la
 | Fx2 Movement | actor-effects | Fx1 | [03](../v09-actor-effects/issues/) | [x] |
 | Fx3 Characteristics | actor-effects | Fx1 | [04](../v09-actor-effects/issues/) | [x] |
 | Fx4 Maximum/current transitions | actor-effects | Res1, Res2, Fx3 | [05](../v09-actor-effects/issues/), 17 if after Itm2 | [ ] |
-| Fx5 Skill test modifiers | actor-effects | Fx1 | [06–07](../v09-actor-effects/issues/) | [ ] 06 merged |
+| Fx5 Skill test modifiers | actor-effects | Fx1 | [06–07](../v09-actor-effects/issues/) | [x] |
 | Fx6a Conditional choices | actor-effects | Fx5 | [08–10](../v09-actor-effects/issues/) | [ ] |
 | Fx6b Quick-roll paths | actor-effects | Fx6a | [11–12](../v09-actor-effects/issues/) | [ ] |
 | Itm1 Item-local effects | actor-effects | Fx1, Fx5 (ticket 14) | [13–14](../v09-actor-effects/issues/) | [ ] 13 merged |
