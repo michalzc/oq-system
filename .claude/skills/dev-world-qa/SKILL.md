@@ -78,6 +78,9 @@ reads and screenshots.
    - Drag a link onto a sheet: `const dt = new DataTransfer()`, fire `dragstart` (with `dataTransfer: dt`) on the
      `a.content-link`, then `drop` on the sheet's `.window-content` with the same `dt`. Check the new item's
      `_stats.compendiumSource`.
+
+   Remove only what your scripts created, by the IDs they returned. The world holds the user's and other tickets'
+   fixtures, such as encounters in `game.combats` and tokens on the active scene.
 5. **Verify** each step:
    - Prepared values (`actor.system...`) and stored data (`actor.toObject()`). To prove "no stored field changes",
      save a baseline in `localStorage` (page state is lost on reload) and compare after each reload.
