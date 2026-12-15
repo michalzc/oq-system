@@ -1,6 +1,6 @@
 import { OQBaseItem } from './base-item.js';
 import { makeSlug, minMaxValue } from '../../utils/utils.js';
-import { skillTestModifier, skillValues } from '../../utils/effect-contributions.js';
+import { skillTestContributions, skillValues } from '../../utils/effect-contributions.js';
 
 export class OQSkill extends OQBaseItem {
   prepareDerivedData() {
@@ -30,7 +30,9 @@ export class OQSkill extends OQBaseItem {
   /**
    * The effective value, from effective characteristics, and the learned value, from unmodified ones; see
    * `skillValues`. `magicModifier` is what the actor's effects add to tests of this skill, and to weapon and casting
-   * tests that use it; see `skillTestModifier`. It never changes the skill's values or Master eligibility.
+   * tests that use it, and `skillMultiplier`, when effects multiply them, the factor applied to the effective value for
+   * those tests; see `skillTestModifier` and `skillTestMultiplier`. Neither changes the skill's values or Master
+   * eligibility, nor combat order.
    */
   calculateRollValues() {
     if (this.parent) {
@@ -51,7 +53,7 @@ export class OQSkill extends OQBaseItem {
         ...values,
         mod: finalMod,
         valueWithMod,
-        magicModifier: skillTestModifier({ id: this.id }, actorData.effectChanges),
+        ...skillTestContributions({ id: this.id, group: this.system.type }, actorData.effectChanges),
       };
     } else {
       return {};

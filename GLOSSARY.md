@@ -27,6 +27,15 @@ A bonus or penalty applied when resolving a skill test without changing the char
 The test modifier that effects contribute to one test: the single strongest of those that match it, added to the
 Modified skill alongside difficulty. Equal and opposite strongest modifiers are a tie, and neither applies.
 
+**Skill multiplier**:
+A factor that effects apply to the effective skill for one test (Demoralise halves combat skills), rounded down,
+before difficulty and the magic modifier are added. Several multiply together; the learned and effective skill are
+unchanged.
+
+**Combat order**:
+The value a declared action acts on in a round: the declared skill or ability, plus combat order effects
+(Coordination), plus the declaration modifier. Test modifiers and skill multipliers never change it.
+
 **Characteristic-based skill**:
 A skill whose own base formula directly references a given characteristic; one formula may qualify for several
 characteristics. Fixed percentages and references through another skill do not establish that basis.

@@ -339,6 +339,28 @@ describe('roll.js', function () {
       assert.deepEqual({ totalValue, mastered, rollResult }, { totalValue: 100, mastered: false, rollResult: success });
     });
 
+    it('rolls Close Combat 65 under Demoralise ×0.5 against 32', async function () {
+      withSkillCap(true);
+      const { totalValue } = await evaluateTestRoll({
+        value: 65,
+        skillMultiplier: { value: 0.5, contributions: [{ name: 'Demoralise', value: 0.5 }] },
+        messageMode: 'public',
+      });
+      assert.equal(totalValue, 32);
+    });
+
+    it('multiplies the skill before difficulty and the magic modifier: 65 ×0.5, +20, +10 → 62', async function () {
+      withSkillCap(true);
+      const { totalValue } = await evaluateTestRoll({
+        value: 65,
+        difficulty: easy,
+        skillMultiplier: { value: 0.5 },
+        magicModifier: { value: 10 },
+        messageMode: 'public',
+      });
+      assert.equal(totalValue, 62);
+    });
+
     rows.forEach(([skillCap, value, difficulty, expected]) => {
       it(`should roll a ${value}% skill${
         difficulty ? ' at Difficult' : ''

@@ -4,6 +4,8 @@ import {
   EFFECT_TARGETS,
   effectChangesToSave,
   isTemplate,
+  SKILL_GROUPS,
+  SKILL_TEST_SELECTORS,
   takesSelector,
   unreadableDamageTerms,
 } from '../../utils/effect-contributions.js';
@@ -16,7 +18,8 @@ const FormDataExtended = foundry.applications.ux.FormDataExtended;
  * targets on actor effects, its role's targets on an item effect with a role (`EFFECT_ROLES`). Stored changes it does not manage (made by macros or modules) are only listed, and saved back
  * exactly as stored. A template ("apply to recipient") also edits the duration its applied copies get, kept in its
  * system data; core's statuses and duration stay hidden until the conditions and clocks chunks add them. A skill test
- * change names its skill among the owner's skills; one bound to a deleted skill shows a missing target until rebound.
+ * change applies to a named skill among the owner's skills, a skill group or all skills; one bound to a deleted skill
+ * shows a missing target until rebound.
  */
 export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffectConfig {
   static DEFAULT_OPTIONS = {
@@ -76,23 +79,43 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
   }
 
   /**
-   * The skill select of a skill test change: the owner's skills by name, a "missing target" option keeping a binding
-   * to a skill the owner no longer has, so it survives saves until someone rebinds it, and a blank option while no
-   * skill is chosen.
+   * The selector of a skill test change: its type (named skill, skill group, all skills) and, for a named skill, the
+   * owner's skills by name, with a "missing target" option keeping a binding to a skill the owner no longer has, so it
+   * survives saves until someone rebinds it; for a group, the skill groups. Both have a blank option while none is
+   * chosen.
    * @param {object} change from the list entry
    */
-  #skillSelectorContext(change) {
-    if (!takesSelector(change.target, 'skill')) return { selectsSkill: false };
-    const chosen = change.selector?.value;
-    const skills = this.document.ownerSkills ?? [];
-    const skillOptions = [
-      ...(chosen ? [] : [{ value: '', label: game.i18n.localize('OQ.Effects.ChooseSkill') }]),
-      ...(chosen && change.missingTarget
-        ? [{ value: chosen, label: game.i18n.localize('OQ.Effects.MissingSkillOption') }]
-        : []),
-      ...skills.map(({ id, name }) => ({ value: id, label: name })),
-    ];
-    return { selectsSkill: true, skillOptions, selectedSkill: chosen ?? '' };
+  #selectorContext(change) {
+    if (!takesSelector(change.target, 'skill')) return { hasSelector: false };
+    const selectorType = change.selector?.type ?? 'skill';
+    const chosen = change.selector?.value || '';
+    const choose = (key) => (chosen ? [] : [{ value: '', label: game.i18n.localize(key) }]);
+    const context = {
+      hasSelector: true,
+      selectorType,
+      selectorTypeOptions: Object.fromEntries(
+        SKILL_TEST_SELECTORS.map((type) => [type, `OQ.Effects.Selectors.${type}`]),
+      ),
+      selectedValue: chosen,
+    };
+    if (selectorType === 'skill') {
+      const skills = this.document.ownerSkills ?? [];
+      context.valueOptions = [
+        ...choose('OQ.Effects.ChooseSkill'),
+        ...(chosen && change.missingTarget
+          ? [{ value: chosen, label: game.i18n.localize('OQ.Effects.MissingSkillOption') }]
+          : []),
+        ...skills.map(({ id, name }) => ({ value: id, label: name })),
+      ];
+      context.valueLabel = 'OQ.Effects.Skill';
+    } else if (selectorType === 'group') {
+      context.valueOptions = [
+        ...choose('OQ.Effects.ChooseGroup'),
+        ...SKILL_GROUPS.map((group) => ({ value: group, label: game.i18n.localize(`OQ.SkillTypes.${group}`) })),
+      ];
+      context.valueLabel = 'OQ.Effects.SkillGroup';
+    }
+    return context;
   }
 
   async _preparePartContext(partId, context) {
@@ -113,7 +136,7 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
           perMagnitude: change.perMagnitude ?? false,
           allowsMinimum: EFFECT_TARGETS[change.target].allowsMinimum ?? false,
           isFormula: EFFECT_TARGETS[change.target].formula ?? false,
-          ...this.#skillSelectorContext(change),
+          ...this.#selectorContext(change),
           targetOptions,
           typeOptions: Object.fromEntries(
             EFFECT_TARGETS[change.target].types.map((type) => [type, `OQ.Effects.Operations.${type}`]),
@@ -129,6 +152,11 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
     super._onChangeForm(formConfig, event);
     // Another target may allow other operations or a minimum: save, so the row is drawn again for its new target.
     if (event.target.matches('.oq-changes select.target')) this.submit();
+    // Another selector type chooses from other values: drop the chosen one, then draw the row again.
+    if (event.target.matches('.oq-changes select.selector-type')) {
+      event.target.closest('.selector').querySelector('.selector-value')?.remove();
+      this.submit();
+    }
     // Another clock shows other duration fields.
     if (event.target.matches('.template-duration select.clock')) this.submit();
   }
@@ -138,8 +166,13 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
     const { oqChanges, ...data } = submitData;
     if (!this.offersChanges) return data;
     data.system ??= {};
-    // The operation select is not named `type`: core's change listener would take it for one of its own rows.
-    const edited = Object.values(oqChanges ?? {}).map(({ operation, ...change }) => ({ ...change, type: operation }));
+    // Neither the operation select nor the selector type select is named `type`: core's change listener would take it
+    // for one of its own rows.
+    const edited = Object.values(oqChanges ?? {}).map(({ operation, selector, ...change }) => ({
+      ...change,
+      type: operation,
+      ...(selector && { selector: { type: selector.kind, value: selector.value } }),
+    }));
     const unreadable = unreadableDamageTerms(edited);
     // Thrown, as core's own validation does here: the submission shows the message and the editor stays open.
     if (unreadable.length) {
