@@ -1,6 +1,6 @@
 import { OQBaseItem } from './base-item.js';
 import { makeSlug, minMaxValue } from '../../utils/utils.js';
-import { skillValues } from '../../utils/effect-contributions.js';
+import { skillTestModifier, skillValues } from '../../utils/effect-contributions.js';
 
 export class OQSkill extends OQBaseItem {
   prepareDerivedData() {
@@ -36,9 +36,10 @@ export class OQSkill extends OQBaseItem {
     if (this.parent) {
       const { formula, advancement, mod } = this.system;
       const finalMod = mod ?? 0;
+      const actorData = this.parent.getDataForItems();
       const values = skillValues(
         {
-          base: this.evalRollSafe(formula, this.parent.getDataForItems()),
+          base: this.evalRollSafe(formula, actorData),
           learnedBase: this.evalRollSafe(formula, this.parent.getDataForItems({ learned: true })),
           advancement,
         },
@@ -50,7 +51,7 @@ export class OQSkill extends OQBaseItem {
         ...values,
         mod: finalMod,
         valueWithMod,
-        magicModifier: this.parent.skillTestModifier(this.id),
+        magicModifier: skillTestModifier({ id: this.id }, actorData.effectChanges),
       };
     } else {
       return {};

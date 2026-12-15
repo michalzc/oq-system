@@ -6,7 +6,6 @@ import {
   attributeContribution,
   effectiveCharacteristics,
   normalMaximums,
-  skillTestModifier,
 } from '../../utils/effect-contributions.js';
 import { getDeclaration } from '../../utils/initiative.js';
 import {
@@ -139,10 +138,12 @@ export class OQBaseActor extends Actor {
    * Actor data an embedded item is allowed to read while it prepares itself. At that point the
    * actor is only partially prepared, so this is deliberately limited to level 1 attributes plus
    * the skills prepared so far - anything else does not exist yet and must not be reached for.
+   * `effectChanges` are the OpenQuest changes of the actor's active effects, read in level 1, from which skills work out
+   * their own test modifiers.
    *
    * @param {object} [options]
    * @param {boolean} [options.learned] unmodified characteristics and learned skill values, without effects, for
-   *   skills' learned values; effective ones otherwise
+   *   skills' learned values (and no effect changes); effective ones otherwise
    * @returns {object}
    */
   getDataForItems({ learned = false } = {}) {
@@ -154,13 +155,17 @@ export class OQBaseActor extends Actor {
       ...characteristics,
       dm: learned ? this.calculateDamageModifier({ learned }) : this.system.attributes.dm.value,
       skills: this.getSkillsRollData({ learned }),
+      effectChanges: learned ? [] : this.effectChanges ?? [],
     };
   }
 
+  /** Roll formulas get the data items read, without the effect changes, which no formula can use. */
   getRollData() {
+    // eslint-disable-next-line no-unused-vars
+    const { effectChanges, ...itemData } = this.getDataForItems();
     return {
       ...super.getRollData(),
-      ...this.getDataForItems(),
+      ...itemData,
     };
   }
 
@@ -218,16 +223,6 @@ export class OQBaseActor extends Actor {
   effectAttribute(target, unmodified) {
     const result = attributeContribution(target, unmodified, this.effectChanges);
     return { value: result.value, effects: result.contributions.length ? result : undefined };
-  }
-
-  /**
-   * The magic modifier the actor's effects give tests of one skill. Skills read it while they prepare, after the
-   * actor's effect changes are read in base data.
-   * @param {string} skillId the skill's item ID
-   * @returns {ReturnType<typeof skillTestModifier>}
-   */
-  skillTestModifier(skillId) {
-    return skillTestModifier({ id: skillId }, this.effectChanges ?? []);
   }
 
   /**

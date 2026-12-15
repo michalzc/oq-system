@@ -42,7 +42,7 @@ editor. It never attaches to a same-named skill.
   the change schema; `CHANGE_FIELDS` in the pack-content test). The seam is `skillTestModifier(skill, changes)` in
   `utils/effect-contributions.js`: the single strongest matching modifier by absolute value; when the strongest
   positive and negative are equal and opposite it returns `tie` with both and applies 0. Skills store it as
-  `rollValues.magicModifier` (via `OQBaseActor#skillTestModifier`), weapons and spells take their skill's;
+  `rollValues.magicModifier` (from `getDataForItems().effectChanges`), weapons and spells take their skill's;
   `evaluateTestRoll` adds it between difficulty and Other Mods. `effectListEntry` takes the owner's skills and marks
   changes and the effect `missingTarget`. Judgement calls:
   - Templates ("apply to recipient") do not offer `skillTest`: a named selector would name a skill of the caster, not
@@ -71,6 +71,10 @@ editor. It never attaches to a same-named skill.
   non-combat skills); the Rolls page quotes the SRD's "only one modifier is used during a test" and presents the
   strongest-magic-modifier rule as the system's application of it; the 95 + 10 roll test passes `mastered: true` so
   the learned value is what blocks Mastery; glossary entry **Magic modifier**. Re-checked in the world: an unbound
-  change shows "No skill chosen" with no "skill is gone" hint. Open: skills read the modifier through
-  `actor.skillTestModifier(id)` rather than `getDataForItems()`, which CLAUDE.md's "Items may read only" line does not
-  mention; the editor's Skill list is not redrawn if the actor's skills change while it is open.
+  change shows "No skill chosen" with no "skill is gone" hint. Open: the editor's Skill list is not redrawn if the
+  actor's skills change while it is open.
+- 2026-12-15: skills now read the actor's effect changes through `getDataForItems().effectChanges` (empty for the
+  learned variant) and call `skillTestModifier` themselves, as CLAUDE.md's "Items may read only
+  `actor.getDataForItems()`" requires; `OQBaseActor#skillTestModifier` is gone. `getRollData` leaves
+  `effectChanges` out of roll formula data. Re-checked in the world: +10, the tie on skill, sword and spell, and
+  roll data without `effectChanges`; no console errors.
