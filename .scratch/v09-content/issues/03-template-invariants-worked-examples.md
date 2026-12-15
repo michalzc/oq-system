@@ -48,3 +48,9 @@ Implemented in `test/test-pack-content.js`:
   until Sp3 adds values entered at application.
 - Manual check done: Protection's target changed to `armour` fails naming Protection, its template and the unknown
   target; Shield's row set to Manual fails naming Shield; a reminder template on Fly passes, a numeric one fails.
+
+Review fixes: a pack effect without a role now fails (it would escape the vocabulary and the treatment check); the
+numeric check casts at magnitude 12, so a per-N step contributes, and counts every target of the "apply to recipient"
+role; released template ids are checked by item id. Left as is: the template duration check restates the clock and unit
+rules of `applied-effects.js`'s private `isValidDuration` over template fields (`base`, `perMagnitude`), not the
+snapshot's `amount`; the snapshot validation test covers the resolved side.

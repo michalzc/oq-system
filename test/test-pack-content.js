@@ -334,12 +334,13 @@ function assertRowCells(rows) {
 const ITEM_PACKS = ['spells', 'equipment', 'basic-skills'];
 const items = ITEM_PACKS.flatMap(loadPack).filter((doc) => doc._key?.startsWith('!items!'));
 const templatesOf = (item) => (item.effects ?? []).filter(isTemplate);
+const itemNamed = (name) => items.find((candidate) => candidate.name === name);
 
 // Ids of the released effect templates: applied effects record a template's key (its item's compendium UUID plus the
-// template id), so a changed id orphans every applied copy.
+// template id), so a changed id orphans every applied copy. By template id: its item's id and name.
 const RELEASED_TEMPLATES = {
-  JQMDBtdJBZBhSZFV: 'Protection',
-  WzpopcygyhAMFu0Q: 'Shield',
+  JQMDBtdJBZBhSZFV: ['g6dVEuxsN0egrt3O', 'Protection'],
+  WzpopcygyhAMFu0Q: ['lj0twPzomiKt38zt', 'Shield'],
 };
 
 // The fields an OpenQuest change may carry. A batch adding a template capability extension (a selector, a step, a
@@ -355,13 +356,16 @@ function templateRuleBreaks(item, effect) {
   const where = `${item.name} (${item._id}), effect ${effect.name} (${effect._id})`;
   const breaks = [];
   const role = EFFECT_ROLES[effect.system?.role];
-  if (!role) return effect.system?.role ? [`${where} has the unknown role "${effect.system.role}"`] : [];
+  // A pack effect without a role would keep core behaviour, outside the vocabulary and the treatment check.
+  if (!role) return [`${where} has the unknown role "${effect.system?.role ?? ''}"`];
   if (effect._key !== `!items.effects!${item._id}.${effect._id}`) breaks.push(`${where} has the key ${effect._key}`);
   if (effect.transfer !== role.transfer) breaks.push(`${where} should have transfer ${role.transfer}`);
   for (const change of effect.system.changes ?? []) {
     const vocabulary = EFFECT_TARGETS[change.target];
     if (!role.targets.includes(change.target)) {
-      breaks.push(`${where} has a change with the unknown target "${change.target}"`);
+      breaks.push(
+        `${where} has a change with the target "${change.target}", unknown to its role ${effect.system.role}`,
+      );
       continue;
     }
     if (!vocabulary.types.includes(change.type)) {
@@ -427,11 +431,35 @@ function appliedEffects(snapshot, entries) {
   }));
 }
 
-/** Whether a template changes any value once applied: a reminder carrying only rules text does not. */
+// A magnitude at which every per-magnitude value contributes, including one counted per N points of magnitude.
+const NUMERIC_CHECK_MAGNITUDE = 12;
+
+/**
+ * Whether a template changes any value once applied: a reminder carrying only rules text does not. Any target its role
+ * names counts, so a target added to the vocabulary counts without changing this test.
+ */
 function isNumericTemplate(item, template) {
-  const snapshot = packCast(item, 1);
+  const snapshot = packCast(item, NUMERIC_CHECK_MAGNITUDE);
   const entry = snapshot.templates.find(({ key }) => key.endsWith(`.ActiveEffect.${template._id}`));
-  return activeEffectChanges(appliedEffects(snapshot, [entry]), ACTOR_TARGETS).length > 0;
+  return activeEffectChanges(appliedEffects(snapshot, [entry]), EFFECT_ROLES.applyToRecipient.targets).length > 0;
+}
+
+// The strongest treatment among an item's coverage rows decides: an ability item may group several rule families.
+const TREATMENT_STRENGTH = { Manual: 0, Assisted: 1, Automated: 2 };
+const strongestTreatment = (rows) =>
+  rows
+    .map((row) => row.treatment)
+    .reduce((strongest, treatment) =>
+      TREATMENT_STRENGTH[treatment] > TREATMENT_STRENGTH[strongest] ? treatment : strongest,
+    );
+
+/** The coverage rows linking each item, by item id. */
+function coverageRowsByItem() {
+  const rowsByItem = new Map();
+  for (const row of SPELL_PAGES.flatMap(coverageRows).filter((candidate) => candidate.itemId)) {
+    rowsByItem.set(row.itemId, [...(rowsByItem.get(row.itemId) ?? []), row]);
+  }
+  return rowsByItem;
 }
 
 /**
@@ -495,7 +523,7 @@ const WORKED_EXAMPLES = [
  */
 function runWorkedExample({ name, item: itemName, magnitude, choices, entered = {}, actor }) {
   const label = `Worked example "${name}"`;
-  const item = items.find((candidate) => candidate.name === itemName);
+  const item = itemNamed(itemName);
   assert.ok(item, `${label}: no pack item ${itemName}`);
   const snapshot = packCast(item, magnitude);
   assert.ok(snapshot, `${label}: ${itemName} has no effect template`);
@@ -669,11 +697,12 @@ describe('Pack content', function () {
     });
 
     it('Should keep every released template id', function () {
-      for (const [id, name] of Object.entries(RELEASED_TEMPLATES)) {
-        const item = items.find((candidate) => candidate.name === name);
+      for (const [id, [itemId, name]] of Object.entries(RELEASED_TEMPLATES)) {
+        const item = items.find((candidate) => candidate._id === itemId);
+        assert.ok(item, `${name} (${itemId}), bearing the template ${id}, is missing from the packs`);
         assert.ok(
-          templatesOf(item ?? {}).some((template) => template._id === id),
-          `${name} lost its template ${id}, or the template changed its id`,
+          templatesOf(item).some((template) => template._id === id),
+          `${item.name} lost its template ${id}, or the template changed its id`,
         );
       }
     });
@@ -715,20 +744,16 @@ describe('Pack content', function () {
   });
 
   describe('Treatments against templates', function () {
-    // The strongest treatment among an item's rows decides: an ability item may group several rule families.
-    const STRENGTH = { Manual: 0, Assisted: 1, Automated: 2 };
     let rowsByItem;
     before(function () {
-      rowsByItem = new Map();
-      for (const row of SPELL_PAGES.flatMap(coverageRows).filter((candidate) => candidate.itemId)) {
-        rowsByItem.set(row.itemId, [...(rowsByItem.get(row.itemId) ?? []), row]);
-      }
+      rowsByItem = coverageRowsByItem();
     });
 
     it('Should carry a numeric change exactly when a coverage row is Automated or Assisted', function () {
       for (const [itemId, rows] of rowsByItem) {
         const item = items.find((candidate) => candidate._id === itemId);
-        const treatment = rows.map((row) => row.treatment).reduce((a, b) => (STRENGTH[a] >= STRENGTH[b] ? a : b));
+        assert.ok(item, `${rows[0].label} links ${itemId}, which is in no item pack`);
+        const treatment = strongestTreatment(rows);
         const numeric = templatesOf(item).filter((template) => isNumericTemplate(item, template));
         if (treatment === 'Manual') {
           assert.deepEqual(
@@ -744,13 +769,17 @@ describe('Pack content', function () {
   });
 
   describe('Worked examples', function () {
+    let rowsByItem;
+    before(function () {
+      rowsByItem = coverageRowsByItem();
+    });
+
     for (const example of WORKED_EXAMPLES) {
       it(`${example.item}: ${example.name}`, function () {
         const { before, after } = runWorkedExample(example);
         assert.deepEqual(after, { ...before, ...example.expected }, `Worked example "${example.name}"`);
         if (!example.treatment) return;
-        const item = items.find((candidate) => candidate.name === example.item);
-        const rows = SPELL_PAGES.flatMap(coverageRows).filter((row) => row.itemId === item._id);
+        const rows = rowsByItem.get(itemNamed(example.item)._id) ?? [];
         assert.deepEqual(
           rows.map((row) => row.treatment),
           [example.treatment],
