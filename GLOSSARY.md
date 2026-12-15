@@ -51,6 +51,13 @@ An ability may supply passive effects as well as effect templates used explicitl
 **Applied effect**:
 A particular instance of an ongoing benefit or restriction on a recipient, with its own duration and ending.
 
+**Coverage treatment**:
+How much of a spell or creature ability the installed system handles, as listed in the Spell and Ability Coverage
+journal: **Automated** (an effect template's numbers are the whole ongoing effect), **Assisted** (some numbers are
+calculated, the rest is done by hand) or **Manual** (nothing is calculated beyond casting; the table follows written
+steps). It states shipped behaviour, never a plan, and in every treatment a person decides outcome, recipient and
+application.
+
 **Application receipt**:
 A short record on a recipient of one effect applied to it from a chat card: the card, the confirmation, the effect
 and, once it ended, when. It lets the card show earlier applications without anyone editing the caster's message, and

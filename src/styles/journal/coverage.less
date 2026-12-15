@@ -1,0 +1,20 @@
+// Spell and Ability Coverage journal: a fixed four-column layout, so long spell names wrap between words instead of
+// widening the table past the page.
+table.oq-coverage {
+  table-layout: fixed;
+  width: 100%;
+
+  th:nth-child(1),
+  th:nth-child(3) {
+    width: 24%;
+  }
+
+  th:nth-child(2) {
+    width: 14%;
+  }
+
+  .content-link {
+    white-space: normal;
+    word-break: normal;
+  }
+}

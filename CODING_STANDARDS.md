@@ -14,6 +14,13 @@ changed sentence against the code:
 - A sentence about several things (HP and MP, characters and NPCs, linked and unlinked tokens) holds for each of them.
 - Examples use values the code actually produces.
 
+## Rules text follows the SRD
+
+Coverage rows (`docs/packs/documentation/spell-and-ability-coverage/`), effect template rules text and ability
+descriptions match the entry in `docs/OpenQuest3-SRD/`: its Resist trait and test, magnitude comparisons (equal or
+higher versus strictly higher), conditions, scope (all combat skills, not a few) and named interactions with other
+spells. The inventory drafts in `.scratch/` are starting wording; the SRD is the rules source.
+
 ## One route per resource change
 
 Ordinary HP and MP and their temporary-point pools change only through `OQBaseActor`'s resource methods

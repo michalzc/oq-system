@@ -32,5 +32,8 @@ jobs:
       - name: Test
         run: yarn test
 
+      - name: Journal sources match docs/packs
+        run: yarn check:docs
+
       - name: Build
         run: yarn build

@@ -1,0 +1,16 @@
+_id: Mh8G9J0bYSmrMsg0
+name: Spell and Ability Coverage
+sort: 0
+pages:
+  - _id: Vg3cElafCMBQXIUQ
+    name: Overview
+    file: Overview.html
+  - _id: rRMv8nUh6ym5C29v
+    name: Personal Magic
+    file: Personal_Magic.html
+  - _id: xhETOu50gGrhaz44
+    name: Divine Magic
+    file: Divine_Magic.html
+  - _id: v8ERTyuZtIjbQbzP
+    name: Sorcery
+    file: Sorcery.html

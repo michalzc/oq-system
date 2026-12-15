@@ -1,5 +1,10 @@
 # Spell coverage inventory
 
+> **No longer maintained.** The in-game **Spell and Ability Coverage** journal (documentation pack, authored in
+> [docs/packs/documentation/spell-and-ability-coverage/](../../docs/packs/documentation/spell-and-ability-coverage/))
+> replaced this draft when Cov landed: it states each spell's shipped treatment and manual workflow, and
+> `test/test-pack-content.js` keeps it consistent with the spells pack. Edit the journal, not this file.
+
 Supporting evidence for [Choose effect mechanics and the spell/ability coverage boundary](issues/01-supported-mechanics.md).
 The resolved mechanics ticket owns the authoritative scope and operation decisions. This inventory applies that boundary
 to content; per-template details, UI and implementation order still need their own review. No spell behavior is implemented.

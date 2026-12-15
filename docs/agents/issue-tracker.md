@@ -9,6 +9,8 @@ Issues and specs for this repo live as markdown files in `.scratch/`.
 - Implementation issues are one file per ticket at `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01`, never a single combined tickets file
 - Triage state is recorded as a `**Status:**` line near the top of each implementation ticket (see `triage-labels.md` for the role strings); `**Status:** resolved` marks one implemented
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading
+- When two tickets claim the same deliverable, the ticket whose checkbox names it owns it; read the other ticket's
+  broader wording as excluding it, and say so in its `## Comments`
 
 ## When a skill says "publish to the issue tracker"
 

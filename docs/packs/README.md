@@ -27,3 +27,7 @@ pages: # listed order is the page order
 
 New journals and pages need an `_id`. Leave it out and `yarn build:docs` fails, suggesting a generated one to paste;
 nothing is written until all metadata is valid.
+
+A table whose cells hold `@UUID` links takes `<table class="oq-coverage">` (`src/styles/journal/coverage.less`):
+core content links break mid-word and don't wrap, so under the default layout the table spills past the page. The
+class gives a fixed four-column layout (24%, 14%, 24%, the rest) with links wrapping between words.
