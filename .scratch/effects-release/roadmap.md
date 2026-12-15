@@ -114,7 +114,7 @@ Fill in the ticket path once a folder is ticketed and tick Merged when the PR la
 | Ench2 Recoverable payment | enchanted | Res2 | [04–06](../v09-enchanted/issues/) | [ ] |
 | Ench3 Store-paid casting | enchanted | Ench1, Ench2 | [07–08](../v09-enchanted/issues/), 13 if after Ench4 | [ ] |
 | Ench4 Personal Magic charms | enchanted | App1 (ticket 09), Ench2, App2 (ticket 12) | [09–12](../v09-enchanted/issues/), 13 if after Ench3 | [ ] |
-| Cov Coverage page | content | — (ticket 03: App4 ticket 06) | [01–03](../v09-content/issues/) | [ ] |
+| Cov Coverage page | content | — (ticket 03: App4 ticket 06) | [01–03](../v09-content/issues/) | [ ] 01 merged |
 | Sp1 Movement and combat order | content | Content 03, Fx2, Fx5 | [04](../v09-content/issues/) | [ ] |
 | Sp2 Skill test modifiers | content | Content 03, Fx5, App2 (ticket 05 only) | [05–06](../v09-content/issues/) | [ ] |
 | Sp3 Characteristics | content | Content 03, App6 (ticket 09), Fx4, Sp2 (ticket 08 only) | [07–08](../v09-content/issues/) | [ ] |
