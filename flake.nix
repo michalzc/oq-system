@@ -11,7 +11,18 @@
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
-      yarn = pkgs.yarn.override { nodejs = pkgs.nodejs_24; };
+      # Yarn 1 calls the deprecated url.parse() on every run; silence only that warning (DEP0169), in the shell and in
+      # the build commands start-dev runs.
+      yarn = pkgs.symlinkJoin {
+        name = "yarn";
+        paths = [ (pkgs.yarn.override { nodejs = pkgs.nodejs_24; }) ];
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        postBuild = ''
+          for bin in yarn yarnpkg; do
+            wrapProgram $out/bin/$bin --suffix NODE_OPTIONS " " --disable-warning=DEP0169
+          done
+        '';
+      };
       env = foundry-dev.lib.mkFoundryEnvironment {
         inherit system;
         foundry = {

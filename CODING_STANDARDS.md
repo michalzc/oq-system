@@ -16,10 +16,13 @@ changed sentence against the code:
 
 ## Rules text follows the SRD
 
-Coverage rows (`docs/packs/documentation/spell-and-ability-coverage/`), effect template rules text and ability
-descriptions match the entry in `docs/OpenQuest3-SRD/`: its Resist trait and test, magnitude comparisons (equal or
-higher versus strictly higher), conditions, scope (all combat skills, not a few) and named interactions with other
-spells. The inventory drafts in `.scratch/` are starting wording; the SRD is the rules source.
+Coverage rows (`docs/packs/documentation/spell-and-ability-coverage/`), effect template rules text, ability
+descriptions and the recipes and rules claims of the system documentation pages
+(`docs/packs/documentation/system-documentation/`) match the entry in `docs/OpenQuest3-SRD/`: its Resist trait and
+test, magnitude comparisons (equal or higher versus strictly higher), conditions, scope (all combat skills, not a few;
+non-combat skills only) and named interactions with other spells. A rule the system adds or interprets is worded as
+the system's, never attributed to the SRD. The inventory drafts in `.scratch/` are starting wording; the SRD is the
+rules source.
 
 ## One route per resource change
 
