@@ -49,6 +49,11 @@
     }
   }
 
+  // Bound to a skill the actor no longer has, or to none yet: it contributes nothing until bound in the editor.
+  .item.effect.effect-unbound .effect-state {
+    color: @failure-color;
+  }
+
   .effect-rules-text {
     padding: 0 0.5em 0.5em calc(@item-row-height + 1em);
   }

@@ -4,6 +4,7 @@ import {
   EFFECT_TARGETS,
   effectChangesToSave,
   isTemplate,
+  takesSelector,
   unreadableDamageTerms,
 } from '../../utils/effect-contributions.js';
 
@@ -14,7 +15,8 @@ const FormDataExtended = foundry.applications.ux.FormDataExtended;
  * text, source name and OpenQuest changes chosen from the curated vocabulary instead of free key/type/value rows: actor
  * targets on actor effects, its role's targets on an item effect with a role (`EFFECT_ROLES`). Stored changes it does not manage (made by macros or modules) are only listed, and saved back
  * exactly as stored. A template ("apply to recipient") also edits the duration its applied copies get, kept in its
- * system data; core's statuses and duration stay hidden until the conditions and clocks chunks add them.
+ * system data; core's statuses and duration stay hidden until the conditions and clocks chunks add them. A skill test
+ * change names its skill among the owner's skills; one bound to a deleted skill shows a missing target until rebound.
  */
 export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffectConfig {
   static DEFAULT_OPTIONS = {
@@ -73,6 +75,26 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
     };
   }
 
+  /**
+   * The skill select of a skill test change: the owner's skills by name, a "missing target" option keeping a binding
+   * to a skill the owner no longer has, so it survives saves until someone rebinds it, and a blank option while no
+   * skill is chosen.
+   * @param {object} change from the list entry
+   */
+  #skillSelectorContext(change) {
+    if (!takesSelector(change.target, 'skill')) return { selectsSkill: false };
+    const chosen = change.selector?.value;
+    const skills = this.document.ownerSkills ?? [];
+    const skillOptions = [
+      ...(chosen ? [] : [{ value: '', label: game.i18n.localize('OQ.Effects.ChooseSkill') }]),
+      ...(chosen && change.missingTarget
+        ? [{ value: chosen, label: game.i18n.localize('OQ.Effects.MissingSkillOption') }]
+        : []),
+      ...skills.map(({ id, name }) => ({ value: id, label: name })),
+    ];
+    return { selectsSkill: true, skillOptions, selectedSkill: chosen ?? '' };
+  }
+
   async _preparePartContext(partId, context) {
     const partContext = await super._preparePartContext(partId, context);
     if (partId === 'details') {
@@ -91,6 +113,7 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
           perMagnitude: change.perMagnitude ?? false,
           allowsMinimum: EFFECT_TARGETS[change.target].allowsMinimum ?? false,
           isFormula: EFFECT_TARGETS[change.target].formula ?? false,
+          ...this.#skillSelectorContext(change),
           targetOptions,
           typeOptions: Object.fromEntries(
             EFFECT_TARGETS[change.target].types.map((type) => [type, `OQ.Effects.Operations.${type}`]),

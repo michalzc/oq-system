@@ -6,6 +6,7 @@ import {
   attributeContribution,
   effectiveCharacteristics,
   normalMaximums,
+  skillTestModifier,
 } from '../../utils/effect-contributions.js';
 import { getDeclaration } from '../../utils/initiative.js';
 import {
@@ -217,6 +218,16 @@ export class OQBaseActor extends Actor {
   effectAttribute(target, unmodified) {
     const result = attributeContribution(target, unmodified, this.effectChanges);
     return { value: result.value, effects: result.contributions.length ? result : undefined };
+  }
+
+  /**
+   * The magic modifier the actor's effects give tests of one skill. Skills read it while they prepare, after the
+   * actor's effect changes are read in base data.
+   * @param {string} skillId the skill's item ID
+   * @returns {ReturnType<typeof skillTestModifier>}
+   */
+  skillTestModifier(skillId) {
+    return skillTestModifier({ id: skillId }, this.effectChanges ?? []);
   }
 
   /**

@@ -22,6 +22,8 @@ import { CriticalRules, FumbleRules } from '../consts/rules-config.js';
  * @property {string} entityName
  * @property {number} value The skill as tested: its effective value
  * @property {number|undefined} learnedValue The skill without effects, which Master eligibility reads; `value` when absent
+ * @property {object|undefined} magicModifier The magic modifier of effects, from `skillTestModifier`: the applied
+ *   `value`, its source in `applied`, or a `tie` of equal and opposite modifiers, of which neither applies
  * @property {string|undefined} messageMode Defaults to the mode selected in the chat log.
  */
 
@@ -59,7 +61,13 @@ export async function testRoll(rollData) {
 export async function evaluateTestRoll(rollData) {
   const roll = await evaluateRoll(new Roll(CONFIG.OQ.RollConfig.baseRollFormula), rollData.messageMode);
   const resultFeatures = getResultFeatures(roll);
-  const totalValue = minMaxValue((rollData.value ?? 0) + (rollData.difficulty?.value ?? 0) + (rollData?.mod ?? 0));
+  // The Modified skill: the effective skill, difficulty, the single strongest magic modifier and the other modifiers.
+  const totalValue = minMaxValue(
+    (rollData.value ?? 0) +
+      (rollData.difficulty?.value ?? 0) +
+      (rollData.magicModifier?.value ?? 0) +
+      (rollData.mod ?? 0),
+  );
 
   const learnedValue = rollData.learnedValue ?? rollData.value;
   const rollResult = getResult(resultFeatures, roll.total, { value: learnedValue, totalValue });

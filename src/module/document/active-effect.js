@@ -62,8 +62,25 @@ export class OQActiveEffect extends foundry.documents.ActiveEffect {
     return effectTargets(this._source, this.parent?.documentName);
   }
 
-  /** What the effects list and the editor show, read from the stored data. See `effectListEntry`. */
+  /**
+   * What the effects list and the editor show, read from the stored data. On an actor, named skill selectors are
+   * resolved against its skills. See `effectListEntry`.
+   */
   get listEntry() {
-    return effectListEntry(this._source, this.targets);
+    return effectListEntry(this._source, this.targets, { skills: this.ownerSkills });
+  }
+
+  /**
+   * The skills of the actor owning this effect, by name, which a named skill selector may bind to. Undefined on an item
+   * effect.
+   * @returns {Array<{id: string, name: string}>|undefined}
+   */
+  get ownerSkills() {
+    const actor = this.parent?.documentName === 'ActorDelta' ? this.parent.syntheticActor : this.parent;
+    if (actor?.documentName !== 'Actor') return undefined;
+    return actor.items
+      .filter((item) => item.type === 'skill')
+      .map(({ id, name }) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
   }
 }

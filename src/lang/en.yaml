@@ -99,6 +99,7 @@ OQ:
     AddChange: Add change
     AddEffect: Add effect
     ChangedByEffects: Changed by effects
+    ChooseSkill: Choose a skill
     Clock: Clock
     Clocks:
       none: No duration
@@ -122,6 +123,9 @@ OQ:
     InvalidDamageTerms: 'Not a damage term: {terms}. Use dice and numbers, such as 1D4, +2 or -1.'
     Learned: Learned, without effects
     Minimum: Minimum
+    MissingSkillOption: Missing skill (deleted)
+    MissingTargetHint: >-
+      The skill this change was bound to is gone, so it changes nothing. Choose one of the actor's skills to rebind it.
     MinimumOf: 'minimum {minimum}'
     MinimumHint: Optional. The effective value never goes below it, whatever else applies.
     NeedsReview: Combines multiplied and added amounts, or several overrides. Check which of them apply.
@@ -149,17 +153,25 @@ OQ:
         and applying the cast gives the recipient its own copy.
       thisItem: Changes only this item, wherever it goes. Its owner is unaffected.
     RulesText: Rules text
+    Skill: Skill
     ShowRulesText: Show or hide the rules text
     SourceName: Source
     SourceNameHint: Where the effect came from, such as a spell, a blessing or a ruling.
     States:
       disabled: Disabled
       enabled: Enabled
+      missingTarget: Missing target
+      noSkillChosen: No skill chosen
     Target: Target
     Targets:
       ap: Armour points
       mr: Movement rate
+      skillTest: Skill test modifier
       weaponDamage: Weapon damage
+    Tie: Tie, neither applied
+    TieHint: >-
+      Equal and opposite magic modifiers. Neither is applied: disable one of the effects, or enter the right modifier as
+      another modifier.
     TimeUnit: Unit
     TimeUnits:
       days: Days
@@ -274,6 +286,7 @@ OQ:
     Group: Group
     Hands: Hands
     Heal: Heal
+    MagicModifier: Magic modifier
     Magnitude: Magnitude
     Mastered: Mastered
     MPSpent: MP Spent

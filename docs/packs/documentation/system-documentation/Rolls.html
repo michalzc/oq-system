@@ -1,7 +1,8 @@
 <h2>Tests</h2>
 <p>Click a skill, weapon or special ability name, or its value, on the actor sheet to open the roll dialogue.
     Shift-click rolls immediately, with Normal difficulty and the item's mod.</p>
-<p>The dialogue shows the value and lets you choose:</p>
+<p>The dialogue shows the value, the magic modifier of effects, if any (see <em>Magic modifier</em> below), and lets
+    you choose:</p>
 <ul>
     <li><strong>Difficulty</strong>: Easy (+50%), Simple (+20%), Normal (0%), Difficult (-20%) or Hard (-50%). These
         are the OpenQuest SRD values; the GM can change them, see <em>Rule Options</em> below.</li>
@@ -12,7 +13,8 @@
 <h3>Results</h3>
 <p>This section describes the default OpenQuest SRD rules; <em>Rule Options</em> below lists what the GM can
     change.</p>
-<p>The target (the Modified skill) is the value plus difficulty plus other mods, between 0 and 100 (with no upper
+<p>The target (the Modified skill) is the value plus difficulty plus the magic modifier plus other mods, between 0
+    and 100 (with no upper
     limit when the <strong>Skills Capped at 100%</strong> Rule Option is off). Roll d100:</p>
 <ul>
     <li><strong>Critical Success</strong>: a double (11, 22 ... 99) at or under the target.</li>
@@ -22,6 +24,22 @@
 </ul>
 <p>When the value is 100 or more and the target is still 100 or more, the character is a Master: the result is
     always a Critical Success. The sheet marks the skill and the chat card says <em>Mastered</em>.</p>
+
+<h3>Magic modifier</h3>
+<p>Effects with a <em>Skill test modifier</em> change (see <em>Effects</em> on the <em>Actors</em> page), such as
+    Enhance Skill, modify tests of their skill without changing the skill itself. Weapon tests get the modifiers of
+    the weapon's skill, and spell casting those of the casting skill.</p>
+<p>The OpenQuest SRD uses only one modifier during a test. The system applies this to the magic modifiers of
+    effects: when several apply, only the strongest counts, whether it is a bonus or a penalty, and the difficulty
+    is still added. For example, a skill of 60 at a
+    difficulty of +20 under two effects of +20 and −30 is rolled against 60 + 20 − 30 = 50. The roll dialogue and the
+    chat card show the applied modifier with its effect and source.</p>
+<p>When the strongest bonus and the strongest penalty are equal, such as +20 and −20, the system does not decide:
+    neither is applied, and the dialogue and the card show a <em>Tie</em> with both effects. Resolve it by disabling
+    one of the effects, or by entering the right amount in <strong>Other Mods</strong>.</p>
+<p><strong>Other Mods</strong> stays as it was, pre-filled with the native mods. If a mod there already counts the
+    same magic, correct it in the dialogue so it is not counted twice. A magic modifier never makes a Master: a skill
+    of 95 with +10 rolls against 100 as usual.</p>
 
 <h3>Rule Options</h3>
 <p>The GM can run the game with rules that differ from the OpenQuest SRD. Open <em>Game Settings</em> in the

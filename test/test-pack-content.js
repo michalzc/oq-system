@@ -345,7 +345,7 @@ const RELEASED_TEMPLATES = {
 
 // The fields an OpenQuest change may carry. A batch adding a template capability extension (a selector, a step, a
 // value entered at application) adds its field here with the module support that reads it.
-const CHANGE_FIELDS = ['key', 'target', 'type', 'value', 'minimum', 'perMagnitude', 'phase', 'priority'];
+const CHANGE_FIELDS = ['key', 'target', 'type', 'value', 'minimum', 'selector', 'perMagnitude', 'phase', 'priority'];
 
 /**
  * The broken template rules of one item effect, as messages naming the item and the effect. An effect with a role must

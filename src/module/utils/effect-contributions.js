@@ -33,12 +33,20 @@ export const EFFECT_TARGETS = Object.freeze({
       },
     ]),
   ),
+  // A flat magic modifier on tests of the skill its selector names; the strongest one applies (`skillTestModifier`).
+  skillTest: { label: 'OQ.Effects.Targets.skillTest', types: ['add'], selectors: ['skill'] },
   // A damage formula term (1D4, -1), added after the Damage Modifier.
   weaponDamage: { label: 'OQ.Effects.Targets.weaponDamage', types: ['add'], formula: true },
 });
 
+/**
+ * The targets spell templates may name. A named-skill selector would name a skill of the caster, never of the
+ * recipient, so templates offer no skill test modifier.
+ */
+export const TEMPLATE_TARGETS = Object.freeze(['ap', 'mr', ...CHARACTERISTICS]);
+
 /** The targets actor effects may name. */
-export const ACTOR_TARGETS = Object.freeze(['ap', 'mr', ...CHARACTERISTICS]);
+export const ACTOR_TARGETS = Object.freeze([...TEMPLATE_TARGETS, 'skillTest']);
 
 /**
  * The roles an item-borne effect may have, each with whether it transfers to the item's owner and the targets it may
@@ -50,7 +58,7 @@ export const EFFECT_ROLES = Object.freeze({
   applyToRecipient: {
     label: 'OQ.Effects.Roles.applyToRecipient',
     transfer: false,
-    targets: ACTOR_TARGETS,
+    targets: TEMPLATE_TARGETS,
     dormant: true,
   },
 });
@@ -126,29 +134,43 @@ function displayValue(value) {
  * What the effects list and the effect editor show for one effect.
  * @param {object} effect plain effect data
  * @param {readonly string[]} [targets] the targets the effect may name, from `effectTargets`; actor targets by default
- * @returns {{name: string, img: string, sourceName: string, rulesText: string, state: 'enabled'|'disabled',
- *   enabled: boolean, changes: Array<{target: string, type: string, value: number}>,
- *   otherChanges: Array<{key: string, type: string, value: string}>}}
+ * @param {object} [owner]
+ * @param {Array<{id: string, name: string}>} [owner.skills] the skills of the actor owning the effect, against which
+ *   named skill selectors are resolved; without them no target is reported missing
+ * @returns {{name: string, img: string, sourceName: string, rulesText: string,
+ *   state: 'enabled'|'disabled'|'missingTarget'|'noSkillChosen', enabled: boolean, changes: Array<{target: string,
+ *   type: string, value: number, selector?: object, skillName?: string, missingTarget?: true,
+ *   noSkillChosen?: true}>,
+ *   otherChanges: Array<{key: string, type: string, value: string}>}} a change bound to a skill the owner has gets its
+ *   `skillName`; one bound to a skill the owner no longer has is marked `missingTarget`, one bound to none yet
+ *   `noSkillChosen`. The effect takes the first of these states, enabled or not: it contributes nothing to those
+ *   tests until repaired
  */
-export function effectListEntry(effect, targets = ACTOR_TARGETS) {
+export function effectListEntry(effect, targets = ACTOR_TARGETS, { skills } = {}) {
   const changes = effect.system?.changes ?? [];
   const managed = (change) => isManagedChange(change, targets);
   const enabled = !effect.disabled;
+  const entryChanges = changes
+    .filter(managed)
+    .map((change) =>
+      withSkillTarget(
+        change,
+        skills,
+        withPerMagnitude(
+          change,
+          withSelector(change, withMinimum(change, { target: change.target, type: change.type, value: change.value })),
+        ),
+      ),
+    );
+  const unboundState = ['missingTarget', 'noSkillChosen'].find((state) => entryChanges.some((change) => change[state]));
   return {
     name: effect.name,
     img: effect.img,
     sourceName: effect.system?.sourceName ?? '',
     rulesText: effect.description ?? '',
-    state: enabled ? 'enabled' : 'disabled',
+    state: unboundState ?? (enabled ? 'enabled' : 'disabled'),
     enabled,
-    changes: changes
-      .filter(managed)
-      .map((change) =>
-        withPerMagnitude(
-          change,
-          withMinimum(change, { target: change.target, type: change.type, value: change.value }),
-        ),
-      ),
+    changes: entryChanges,
     // Made by a macro or module (keeping core behaviour), or naming a target this version does not know.
     otherChanges: changes
       .filter((change) => !managed(change))
@@ -160,22 +182,25 @@ export function effectListEntry(effect, targets = ACTOR_TARGETS) {
  * The changes an effect editor saves: the stored changes it does not manage, exactly as stored, followed by the edited
  * OpenQuest changes.
  * @param {object[]} storedChanges the effect's stored changes
- * @param {Array<{target: string, type: string, value: number|string|null, minimum?: *, perMagnitude?: boolean}>}
- *   edited the OpenQuest changes from the editor; a damage term is saved as typed, trimmed; `perMagnitude` is kept only
- *   when set
+ * @param {Array<{target: string, type: string, value: number|string|null, minimum?: *, selector?: object,
+ *   perMagnitude?: boolean}>} edited the OpenQuest changes from the editor; a damage term is saved as typed, trimmed;
+ *   `perMagnitude` is kept only when set, `selector` only on targets that take one and when a skill is chosen
  * @param {readonly string[]} [targets] the targets the effect may name, from `effectTargets`; actor targets by default
  * @returns {object[]}
  */
 export function effectChangesToSave(storedChanges, edited, targets = ACTOR_TARGETS) {
   return [
     ...storedChanges.filter((change) => !isManagedChange(change, targets)),
-    ...edited.map(({ target, type, value, minimum, perMagnitude }) => ({
+    ...edited.map(({ target, type, value, minimum, selector, perMagnitude }) => ({
       key: '',
       ...withPerMagnitude(
         { perMagnitude },
-        withMinimum(
-          { target, minimum },
-          { target, type, value: EFFECT_TARGETS[target].formula ? String(value ?? '').trim() : Number(value) || 0 },
+        withSelector(
+          { target, selector },
+          withMinimum(
+            { target, minimum },
+            { target, type, value: EFFECT_TARGETS[target].formula ? String(value ?? '').trim() : Number(value) || 0 },
+          ),
         ),
       ),
       phase: 'initial',
@@ -230,6 +255,43 @@ function withMinimum(change, fields) {
   return minimum === undefined ? fields : { ...fields, minimum };
 }
 
+/**
+ * Whether changes to the target name the tests they apply to with a selector of the type, such as `skill`.
+ * @param {string} target a key of `EFFECT_TARGETS`
+ * @param {string} selectorType
+ * @returns {boolean}
+ */
+export function takesSelector(target, selectorType) {
+  return EFFECT_TARGETS[target]?.selectors?.includes(selectorType) ?? false;
+}
+
+/**
+ * The selector a change names, if its target takes one: `{type: 'skill', value}` names one skill by its item ID.
+ * Undefined when none is chosen.
+ */
+function changeSelector(change) {
+  const { type, value } = change.selector ?? {};
+  return takesSelector(change.target, type) && value ? { type, value } : undefined;
+}
+
+/** The given fields of a change, plus its selector, if its target takes one and one is chosen. */
+function withSelector(change, fields) {
+  const selector = changeSelector(change);
+  return selector ? { ...fields, selector } : fields;
+}
+
+/**
+ * The given fields of a change, plus, for a change bound to a named skill, that skill's name among the owner's skills,
+ * or the mark of a missing target, or of no skill chosen yet. Unchanged without the owner's skills.
+ */
+function withSkillTarget(change, skills, fields) {
+  if (!skills || !takesSelector(change.target, 'skill')) return fields;
+  const selector = changeSelector(change);
+  if (selector?.type !== 'skill') return { ...fields, noSkillChosen: true };
+  const skill = skills.find(({ id }) => id === selector.value);
+  return skill ? { ...fields, skillName: skill.name } : { ...fields, missingTarget: true };
+}
+
 /** The given fields of a change, plus its per-magnitude mark, if set (spell templates only). */
 function withPerMagnitude(change, fields) {
   return change.perMagnitude ? { ...fields, perMagnitude: true } : fields;
@@ -258,15 +320,18 @@ export function activeEffectChanges(effects, targets) {
       const value = changeValue(change);
       if (value === undefined) continue;
       changes.push(
-        withMinimum(change, {
-          effectId: effect.id ?? effect._id,
-          name: effect.name,
-          sourceName: effect.system?.sourceName ?? '',
-          rulesText: effect.description ?? '',
-          target: change.target,
-          type: change.type,
-          value,
-        }),
+        withSelector(
+          change,
+          withMinimum(change, {
+            effectId: effect.id ?? effect._id,
+            name: effect.name,
+            sourceName: effect.system?.sourceName ?? '',
+            rulesText: effect.description ?? '',
+            target: change.target,
+            type: change.type,
+            value,
+          }),
+        ),
       );
     }
   }
@@ -318,6 +383,43 @@ export function attributeContribution(target, unmodified, changes) {
     ...(minimum === undefined ? {} : { minimum }),
     contributions,
   };
+}
+
+/**
+ * Whether a skill test change applies to tests of the skill. A named selector binds by item ID, so a change whose
+ * skill was deleted applies to no test, not even of a same-named skill added later.
+ * @param {{selector?: {type: string, value: string}}} change
+ * @param {{id: string}} skill
+ */
+function matchesSkill({ selector }, skill) {
+  return selector?.type === 'skill' && selector.value === skill.id;
+}
+
+/**
+ * The magic modifier of a test of one skill. Under the SRD's one-modifier rule only the strongest of the matching
+ * modifiers applies, whatever their signs and independently of difficulty. When the strongest positive and negative
+ * modifiers are equal and opposite, neither applies: the tie is reported for a human to resolve.
+ * @param {{id: string}} skill the tested skill's item ID
+ * @param {object[]} changes from `activeEffectChanges`
+ * @returns {{value: number, applied?: {effectId: string, name: string, sourceName: string, value: number},
+ *   tie?: Array<{effectId: string, name: string, sourceName: string, value: number}>}} `value` is the applied
+ *   modifier, 0 when none applies; `tie` lists the strongest positive and then the strongest negative modifier
+ */
+export function skillTestModifier(skill, changes) {
+  const modifiers = changes
+    .filter((change) => change.target === 'skillTest' && change.type === 'add' && matchesSkill(change, skill))
+    .map(({ effectId, name, sourceName, value }) => ({ effectId, name, sourceName, value }));
+  const strongest = (candidates) =>
+    candidates.reduce((best, modifier) => (Math.abs(modifier.value) > Math.abs(best.value) ? modifier : best));
+  const positive = modifiers.filter(({ value }) => value > 0);
+  const negative = modifiers.filter(({ value }) => value < 0);
+  const bestPositive = positive.length ? strongest(positive) : undefined;
+  const bestNegative = negative.length ? strongest(negative) : undefined;
+  if (bestPositive && bestNegative && bestPositive.value === -bestNegative.value) {
+    return { value: 0, applied: undefined, tie: [bestPositive, bestNegative] };
+  }
+  const applied = modifiers.length ? strongest(modifiers) : undefined;
+  return { value: applied?.value ?? 0, applied, tie: undefined };
 }
 
 /**

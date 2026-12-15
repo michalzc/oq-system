@@ -1,5 +1,6 @@
 import { logError } from '../utils/logger.js';
 import _ from 'lodash-es';
+import { formatContribution } from '../utils/effect-contributions.js';
 
 export function registerHelpers() {
   Handlebars.registerHelper('getPartial', function (name, context) {
@@ -18,6 +19,9 @@ export function registerHelpers() {
     const icon = itemState?.icon ?? '';
     return new Handlebars.SafeString(icon);
   });
+
+  // A signed amount as the effect tooltips show it: +10, −30.
+  Handlebars.registerHelper('signedAmount', (value) => formatContribution({ type: 'add', value }));
 
   Handlebars.registerHelper('propertyByName', function (obj, propertyName) {
     return obj && propertyName in obj && obj[propertyName];

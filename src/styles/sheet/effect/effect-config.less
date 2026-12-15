@@ -23,6 +23,30 @@
       margin-bottom: 0.25em;
     }
 
+    .change {
+      flex-wrap: wrap;
+    }
+
+    // The skill a skill test change applies to, on a line of its own under the change.
+    .selector {
+      display: flex;
+      flex: 1 0 100%;
+      gap: 0.5em;
+      align-items: center;
+
+      select {
+        flex: 1;
+      }
+
+      .hint {
+        flex: 0 0 auto;
+      }
+
+      &.missing-target .hint {
+        color: @failure-color;
+      }
+    }
+
     .target {
       flex: 2;
     }

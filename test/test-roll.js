@@ -291,6 +291,54 @@ describe('roll.js', function () {
       [true, 150, undefined, 100],
     ];
 
+    const easy = { key: 'easy', value: 20 };
+
+    it('adds difficulty, the magic modifier and the other modifier: 60 at +20, magic -30, other +5 → 55', async function () {
+      withSkillCap(true);
+      const { totalValue } = await evaluateTestRoll({
+        value: 60,
+        difficulty: easy,
+        magicModifier: { value: -30 },
+        mod: 5,
+        messageMode: 'public',
+      });
+      assert.equal(totalValue, 55);
+    });
+
+    it('rolls skill 60 at difficulty +20 with +20 and -30 effects against 50', async function () {
+      withSkillCap(true);
+      const { totalValue } = await evaluateTestRoll({
+        value: 60,
+        difficulty: easy,
+        magicModifier: { value: -30, applied: { name: 'Cursed', value: -30 } },
+        messageMode: 'public',
+      });
+      assert.equal(totalValue, 50);
+    });
+
+    it('applies no magic modifier on a tie', async function () {
+      withSkillCap(true);
+      const { totalValue } = await evaluateTestRoll({
+        value: 60,
+        magicModifier: { value: 0, tie: [{ value: 20 }, { value: -20 }] },
+        messageMode: 'public',
+      });
+      assert.equal(totalValue, 60);
+    });
+
+    it('rolls skill 95 with Enhance Skill +10 against 100, not as a Master', async function () {
+      withSkillCap(true);
+      const { totalValue, mastered, rollResult } = await evaluateTestRoll({
+        value: 95,
+        learnedValue: 95,
+        // As if the skill were marked mastered: the learned 95 alone must keep the test from being a Master's.
+        mastered: true,
+        magicModifier: { value: 10 },
+        messageMode: 'public',
+      });
+      assert.deepEqual({ totalValue, mastered, rollResult }, { totalValue: 100, mastered: false, rollResult: success });
+    });
+
     rows.forEach(([skillCap, value, difficulty, expected]) => {
       it(`should roll a ${value}% skill${
         difficulty ? ' at Difficult' : ''

@@ -29,7 +29,8 @@ export class OQSkill extends OQBaseItem {
 
   /**
    * The effective value, from effective characteristics, and the learned value, from unmodified ones; see
-   * `skillValues`.
+   * `skillValues`. `magicModifier` is what the actor's effects add to tests of this skill, and to weapon and casting
+   * tests that use it; see `skillTestModifier`. It never changes the skill's values or Master eligibility.
    */
   calculateRollValues() {
     if (this.parent) {
@@ -49,6 +50,7 @@ export class OQSkill extends OQBaseItem {
         ...values,
         mod: finalMod,
         valueWithMod,
+        magicModifier: this.parent.skillTestModifier(this.id),
       };
     } else {
       return {};

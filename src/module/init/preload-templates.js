@@ -25,6 +25,7 @@ export async function preloadTemplates() {
     'systems/oq/templates/chat/parts/damage-roll.hbs',
     'systems/oq/templates/chat/parts/weapon-roll.hbs',
     'systems/oq/templates/chat/parts/spell-cast.hbs',
+    'systems/oq/templates/chat/parts/magic-modifier.hbs',
     'systems/oq/templates/item/parts/traits.hbs',
     'systems/oq/templates/item/parts/effects.hbs',
     'systems/oq/templates/applications/rules-config-dialog.hbs',

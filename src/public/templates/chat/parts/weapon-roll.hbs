@@ -18,6 +18,7 @@
         <div class="label">{{ localize 'OQ.Labels.Difficulty'}}</div>
         <div>{{ difficulty.label }}</div>
       {{/if}}
+      {{> systems/oq/templates/chat/parts/magic-modifier.hbs}}
       {{#if mod}}
         <div class="label">{{ localize 'OQ.Labels.OtherMods'}}</div>
         <div>{{mod}}</div>
