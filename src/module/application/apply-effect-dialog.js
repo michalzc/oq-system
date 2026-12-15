@@ -2,6 +2,9 @@ import {
   appliedEffectData,
   appliedEffectId,
   applicationPlan,
+  decideApplication,
+  DUPLICATE_CHOICES,
+  revalidateApplication,
   applicationReceipts,
   proposedTiming,
   recipientChoices,
@@ -87,62 +90,78 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
     this.choices = choices;
     const now = clockNow();
     const entries = await Promise.all(snapshot.templates.map((entry) => entryContext(entry, now)));
+    const recipients = await Promise.all(
+      choices.map(async (choice, index) => {
+        const actor = choice.permitted && recipientActor(choice);
+        choice.review = actor ? this.#plan(actor) : null;
+        const review = choice.review;
+        return {
+          ...choice,
+          index,
+          checked: choice.key === selected,
+          earlier: review?.earlier.map((receipt) => ({
+            confirmed: game.time.calendar.format(receipt.confirmedTime),
+            state: `OQ.Apply.States.${receipt.state}`,
+          })),
+          existing: await Promise.all(
+            (review?.existing ?? []).map(async (effect) => ({
+              ...effect,
+              state: `OQ.Apply.States.${effect.state}`,
+              rulesText: await enrichRules(effect.rulesText),
+            })),
+          ),
+        };
+      }),
+    );
     return Object.assign(context, {
       rootId: this.id,
+      duplicateChoices: DUPLICATE_CHOICES,
       sourceName: snapshot.sourceName,
       casterName: this.message.alias,
       magnitude: snapshot.magnitude,
       entries,
-      recipients: choices.map((choice, index) => ({
-        ...choice,
-        index,
-        checked: choice.key === selected,
-        ...this.#repeatContext(choice),
-      })),
+      recipients,
       buttons: [
         {
           type: 'submit',
           icon: 'fa-solid fa-wand-magic-sparkles',
           label: 'OQ.Apply.Confirm',
-          disabled: !selected,
+          disabled: !this.#selectedChoice(selected)?.review?.complete,
         },
       ],
     });
   }
 
-  /** Picking a recipient the user may apply to enables Confirm; recipients they may not apply to can't be picked. */
   _onChangeForm(formConfig, event) {
     super._onChangeForm(formConfig, event);
-    if (event.target.name === 'recipient') {
-      this.element.querySelector('button[type=submit]').disabled = !this.#selectedChoice(event.target.value);
+    const form = this.element;
+    const choice = this.#selectedChoice(form.querySelector('input[name=recipient]:checked')?.value);
+    form.querySelector('button[type=submit]').disabled =
+      this.#writing || !choice?.review || !this.#decision(choice, form).complete;
+  }
+
+  #decision(choice, form) {
+    const index = this.choices.indexOf(choice);
+    const repeat = form.elements.namedItem(`newApplication.${index}`)?.checked;
+    const decisions = {};
+    for (const { id, duplicate } of choice.review.existing) {
+      const field = form.elements.namedItem(`decision.${index}.${id}`);
+      decisions[id] = duplicate ? field.value : field.checked && 'end';
     }
+    return decideApplication(choice.review, repeat, decisions);
   }
 
-  /**
-   * The earlier applications from this card to a recipient the user may apply to, with the state of their effects.
-   * @param {object} choice
-   * @returns {{earlier: object[], requiresNewApplication: boolean}}
-   */
-  #repeatContext(choice) {
-    const actor = choice.permitted ? recipientActor(choice) : null;
-    if (!actor) return { earlier: [], requiresNewApplication: false };
-    const { earlier, requiresNewApplication } = this.#plan(actor, false);
-    return {
-      earlier: earlier.map((receipt) => ({
-        confirmed: game.time.calendar.format(receipt.confirmedTime),
-        state: `OQ.Apply.States.${receipt.state}`,
-      })),
-      requiresNewApplication,
-    };
-  }
-
-  #plan(actor, newApplication) {
+  #plan(actor) {
     return applicationPlan({
+      templates: this.snapshot.templates,
       receipts: actor.system.applicationReceipts ?? {},
-      effects: actor.effects.contents,
+      effects: actor.effects.map((effect) => ({
+        ...effect.toObject(),
+        duration: { expired: effect.duration?.expired },
+      })),
       messageId: this.message.id,
       applicationId: this.applicationId,
-      newApplication,
+      newApplication: false,
     });
   }
 
@@ -159,9 +178,13 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
     if (this.#writing) return;
     const choice = this.#selectedChoice(formData.object.recipient);
     const actor = choice && recipientActor(choice);
-    if (!actor || !(game.user.isGM || actor.isOwner)) {
-      ui.notifications.warn('OQ.Apply.NotPermitted', { localize: true });
-      return;
+    if (!choice?.review) return;
+    const permitted = actor && (game.user.isGM || actor.isOwner);
+    const plan = this.#decision(choice, form);
+    if (!plan.complete) return;
+    if (revalidateApplication(plan, permitted && this.#plan(actor), permitted) === 'needsReview') {
+      ui.notifications.warn('OQ.Apply.NeedsReview', { localize: true });
+      return this.render();
     }
     const snapshot = this.snapshot;
     if (!validateSnapshot(snapshot).valid) {
@@ -170,7 +193,6 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
     }
     const notify = (key, level = 'info') => ui.notifications[level](game.i18n.format(key, { recipient: choice.name }));
 
-    const plan = this.#plan(actor, Boolean(formData.object[`newApplication.${this.choices.indexOf(choice)}`]));
     if (plan.action === 'keep' || plan.action === 'alreadyApplied') {
       notify(plan.action === 'keep' ? 'OQ.Apply.Kept' : 'OQ.Apply.AlreadyApplied');
       return this.close();
@@ -181,6 +203,13 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
     submit?.setAttribute('disabled', '');
     let applied;
     try {
+      if (plan.endIds.length) {
+        await actor.deleteEmbeddedDocuments('ActiveEffect', plan.endIds);
+        if (plan.endIds.some((id) => actor.effects.has(id))) {
+          notify('OQ.Apply.Failed', 'error');
+          return this.render();
+        }
+      }
       applied = await this.#write(actor, choice);
     } finally {
       this.#writing = false;
@@ -298,6 +327,10 @@ function recipientActor({ key, tokenUuid, actorUuid }) {
   return foundry.utils.fromUuidSync(actorUuid);
 }
 
+function enrichRules(text) {
+  return foundry.applications.ux.TextEditor.implementation.enrichHTML(text ?? '');
+}
+
 /** One snapshot entry as the dialog shows it. */
 async function entryContext(entry, now) {
   const timing = proposedTiming(entry.duration, now);
@@ -310,7 +343,7 @@ async function entryContext(entry, now) {
       minimum: change.minimum,
       hasMinimum: change.minimum !== undefined,
     })),
-    rulesText: await foundry.applications.ux.TextEditor.implementation.enrichHTML(entry.rulesText ?? ''),
+    rulesText: await enrichRules(entry.rulesText),
     duration: durationLabel(entry.duration),
     start: game.time.calendar.format(timing.start.worldTime),
     deadline: deadlineLabel(timing),
