@@ -29,6 +29,9 @@ Run `yarn test`, `yarn lint` and `yarn build` before submitting changes, and `ya
 while the dev world runs, `yarn build:code` and `yarn check:packs` stand in for it. A pre-commit hook runs
 lint-staged (eslint --fix, stylelint, prettier). Prettier: single quotes, trailing commas, 120 columns.
 
+For in-world QA, follow [dev-world-qa](.claude/skills/dev-world-qa/SKILL.md) before launching Foundry.
+It covers the pinned launcher, browser checks and the Apply effect regression script.
+
 The optional Nix shell (`direnv allow` / `nix develop`) comes from the shared
 [`michalzc/foundry-dev`](https://github.com/michalzc/foundry-dev) flake (read its README before changing `flake.nix`).
 It provides `start-dev [--watch] [--headless]`, which runs `yarn build`, links `build/` into

@@ -12,7 +12,7 @@ a folder gets its tickets or a chunk merges.
 | Chunk list and dependency graph | [08 release chunks](issues/08-release-chunks.md), section "Chunks and dependency graph" | Done |
 | One spec per track | `.scratch/v09-*/spec.md`, section "Delivery and dependencies" in each | Done |
 | Tickets per track | `.scratch/v09-*/issues/` | Done |
-| Implementation | One PR per chunk into `master` | In progress (Fx1, Fx2, Fx3, Res1, Res2, App1, Itm1, App4 ticket 06, Fx5 merged) |
+| Implementation | One PR per chunk into `master` | In progress. See [All chunks](#all-chunks) for merge status. |
 
 Where 08 and a spec disagree on a blocking edge, the spec is newer and wins. The specs added three edges:
 App4 also needs Itm2, App6 also needs Fx5, and Clk1 also needs App1. The actor-effects tickets added two more: Itm1's
@@ -78,7 +78,9 @@ earliest point they can start. Anything in a wave can be worked in any order, or
 | 8 | Rel | Needs every must-ship chunk |
 
 The longest path to release is **Fx1 → Itm1 (ticket 13) → App1 → App4 (ticket 06) → template harness → Sp2 → Sp3b → Ab2
-→ Man → Rel**, so App1 and the first App4 ticket should not wait behind other work.
+→ Man → Rel**. With the template harness, Fx5 and App2 merged, both Sp2 tickets can start in one PR:
+[05 standard-skill selector](../v09-content/issues/05-sp2a-standard-skill-selector.md) and
+[06 alternative templates](../v09-content/issues/06-sp2b-alternative-templates.md).
 
 Ench1–Ench4 and Ref may slip to 0.9.x as a unit without blocking anything else. Everything else must ship.
 
@@ -101,7 +103,7 @@ Fill in the ticket path once a folder is ticketed and tick Merged when the PR la
 | Itm1 Item-local effects | actor-effects | Fx1, Fx5 (ticket 14) | [13–14](../v09-actor-effects/issues/) | [x] |
 | Itm2 Owner passives | actor-effects | Fx1, Itm1 (ticket 13) | [15–16](../v09-actor-effects/issues/), 17 if after Fx4 | [ ] |
 | App1 Apply effect | application | Fx1, Itm1 (ticket 13) | [01–03](../v09-application/issues/) | [x] |
-| App2 Conflict review | application | App1 | [04](../v09-application/issues/) | [ ] |
+| App2 Conflict review | application | App1 | [04](../v09-application/issues/04-conflict-review.md) | [x] |
 | App3 Multiple recipients | application | App1 | [05](../v09-application/issues/) | [ ] |
 | App4 Use ability / non-rolled | application | App1, Itm2 (ticket 07 only) | [06–07](../v09-application/issues/) | [ ] 06 merged |
 | App5 Damage basis snapshot | application | Fx6a, Itm1 (ticket 13) | [08](../v09-application/issues/) | [ ] |
