@@ -1,10 +1,14 @@
 import { randomInt } from 'node:crypto';
 import { readFile, readdir, rm, writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import yaml from 'js-yaml';
 
 // Generates journal pack sources from HTML documentation. Run manually and commit the output:
 // docs/packs/<pack>/<journal>/journal.yml + *.html -> src/packs/<pack>/<Name>_<id>.yml
+// With --check, writes nothing and exits 1 when the committed sources differ from what would be generated. Sources
+// are compared as parsed YAML, so formatting alone (Prettier in the pre-commit hook) is not a difference.
+const CHECK = process.argv.includes('--check');
 const DOCS_PACKS = join('docs', 'packs');
 const SRC_PACKS = join('src', 'packs');
 const JOURNAL_META = 'journal.yml';
@@ -104,12 +108,44 @@ if (errors.length) {
   process.exit(1);
 }
 
-for (const { pack, journals } of packs) {
-  const destPack = join(SRC_PACKS, pack);
+const outputs = packs.map(({ pack, journals }) => ({
+  destPack: join(SRC_PACKS, pack),
+  files: new Map(journals.map((journal) => [`${safeFilename(journal.name)}_${journal._id}.yml`, journal])),
+}));
+
+if (CHECK) {
+  const stale = [];
+  for (const { destPack, files } of outputs) {
+    let existing = [];
+    try {
+      existing = (await readdir(destPack)).filter((name) => name.endsWith('.yml'));
+    } catch (e) {
+      if (e.code !== 'ENOENT') throw e;
+    }
+    for (const [name, journal] of files) {
+      const path = join(destPack, name);
+      if (!existing.includes(name)) stale.push(`${path} is missing`);
+      else if (!isDeepStrictEqual(yaml.load(await readFile(path, 'utf8')), journal))
+        stale.push(`${path} is out of date`);
+    }
+    for (const name of existing.filter((name) => !files.has(name))) {
+      stale.push(`${join(destPack, name)} has no source in ${DOCS_PACKS}`);
+    }
+  }
+  if (stale.length) {
+    stale.forEach((line) => console.error(line));
+    console.error('Run `yarn build:docs` and commit the regenerated sources.');
+    process.exit(1);
+  }
+  console.log('Journal pack sources are up to date.');
+  process.exit(0);
+}
+
+for (const { destPack, files } of outputs) {
   await rm(destPack, { recursive: true, force: true });
   await mkdir(destPack, { recursive: true });
-  for (const journal of journals) {
-    const dest = join(destPack, `${safeFilename(journal.name)}_${journal._id}.yml`);
+  for (const [name, journal] of files) {
+    const dest = join(destPack, name);
     console.log(`Writing ${dest}`);
     await writeFile(dest, yaml.dump(journal, { lineWidth: -1 }));
   }
