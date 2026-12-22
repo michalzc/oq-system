@@ -26,8 +26,8 @@
       env = foundry-dev.lib.mkFoundryEnvironment {
         inherit system;
         foundry = {
-          version = "14.370";
-          sha256 = "sha256-6JGkayh4dFs43Ywo6EPXY/g+aaoUvb0xVu3Y2vqr6EY=";
+          version = "14.371";
+          sha256 = "sha256-AjqoPT3ACvnbHeIGU9Exf2N/24DPM+8PiIW0DPN5wec=";
         };
         nodejsMajor = 24;
         port = 32000;
