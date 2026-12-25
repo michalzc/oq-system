@@ -1,36 +1,58 @@
-# Issue tracker: Local Markdown
+# Issue tracker: Backlog.md
 
-Issues and specs for this repo live as markdown files in `.scratch/`.
+Issues and specs live in `backlog/` and are read and changed only through the `backlog` CLI; never edit those files by
+hand. Start with `backlog agent-instructions`; `backlog <command> --help` lists the options. The repo is also a project
+of the shared workspace in `../backlog`. Run commands from this repo, so IDs such as `TASK-30` mean this project's.
+
+The tracker used to be `.scratch/`. Its tickets, specs and evidence were imported on 2026-12-25; git history has the
+original files.
 
 ## Conventions
 
-- One feature per directory: `.scratch/<feature-slug>/`
-- The spec is `.scratch/<feature-slug>/spec.md`
-- Implementation issues are one file per ticket at `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01`, never a single combined tickets file
-- Triage state is recorded as a `**Status:**` line near the top of each implementation ticket (see `triage-labels.md` for the role strings); `**Status:** resolved` marks one implemented
-- Comments and conversation history append to the bottom of the file under a `## Comments` heading
-- When two tickets claim the same deliverable, the ticket whose checkbox names it owns it; read the other ticket's
-  broader wording as excluding it, and say so in its `## Comments`
+- **Feature**: one milestone (`backlog milestone list`). A single stand-alone ticket needs none.
+- **Spec**: a doc under `backlog/docs/<feature-slug>/` with the label `spec`, named in the milestone's description and
+  linked from every ticket (`--doc doc-N`).
+- **Ticket**: one task per ticket, titled `<track> <NN>: <outcome>` with `NN` counting from `01` in its feature. Specs
+  and tickets cite each other by that name ("application 06"; a bare "06" means the same feature). Find its ID with
+  `ls backlog/tasks | grep -- '- application-06-'` (`--search` is fuzzy and lists its neighbours too).
+- **Blocking**: native dependencies (`--dep`, `--add-dep`). A ticket is unblocked when every dependency is Done.
+  "Dependency notes" in a description only explain the reasons.
+- **Chunk**: the tickets that ship in one PR share a `chunk:<name>` label
+  (`backlog task list --labels chunk:Fx6a`). A ticket with two shipped with whichever chunk lands second.
+- **Status**: To Do, In Progress, Done. Done means implemented; its PR may still be open. Triage state is a label (see
+  `triage-labels.md`).
+- **Comments** go on the task (`--comment`): implementation notes, manual QA and review results.
+- **Decisions**: domain decisions stay in `docs/adr/` (see `domain.md`), not in `backlog decision`.
+- When two tickets claim the same deliverable, the ticket whose acceptance criterion names it owns it; read the other
+  ticket's broader wording as excluding it, and say so in a comment there.
 
 ## When a skill says "publish to the issue tracker"
 
-Create a new file under `.scratch/<feature-slug>/` (creating the directory if needed).
+- Spec: `backlog doc create "<title>" -p <feature-slug> -l spec --content "$(cat FILE)"`, then
+  `backlog milestone add "<feature>" -d "Spec: doc-N"`.
+- Ticket: `backlog task create "<track> <NN>: <outcome>" -m <milestone> --doc <spec> -l <triage label>` with `-d` for the
+  description, one `--ac` per criterion (a single line each) and `--dep` for its blockers. Create blockers first.
+
+Single-quote text that contains backticks, or pass it from a file with `"$(cat FILE)"`.
 
 ## When a skill says "fetch the relevant ticket"
 
-Read the file at the referenced path. The user will normally pass the path or the issue number directly. When its
-effort has a `roadmap.md`, first tick Merged there for every chunk whose PR has merged into `master`
-(`git log --merges master`), and commit that with the ticket's work.
-Specs run to 60 KB or more: list their headings (`grep -n '^#'`) and read the sections the ticket names.
+`backlog task view TASK-N`, then the linked spec. Specs run to 60 KB or more: list the headings
+(`backlog doc view doc-N | grep -n '^#'`) and read the sections the ticket names.
+
+- What can start now: `backlog task list --ready`; order and blockers: `backlog task flow -m <milestone>`.
+- Claim: `backlog task edit TASK-N -s "In Progress" -a @<name>`, before any work.
+- Finish: check each criterion with `--check-ac`, remove the triage label, set `-s Done`. Commit the `backlog/` changes
+  with the ticket's work.
 
 ## Wayfinding operations
 
-Used by `/wayfinder`. The **map** is a file with one **child** file per ticket. Map tickets record decisions, not
-work to implement; the effort's `roadmap.md` lists the implementation tickets, in `.scratch/<track>/issues/`.
+Used by `/wayfinder`. Map tickets record decisions, not work to implement.
 
-- **Map**: `.scratch/<effort>/map.md` (the Notes / Decisions-so-far / Fog body).
-- **Child ticket**: `.scratch/<effort>/issues/NN-<slug>.md`, numbered from `01`, with the question in the body. A `Type:` line records the ticket type (`research`/`prototype`/`grilling`/`task`); a `Status:` line records `claimed`/`resolved`.
-- **Blocking**: a `Blocked by: NN, NN` line near the top. A ticket is unblocked when every file it lists is `resolved`.
-- **Frontier**: scan `.scratch/<effort>/issues/` for files that are open, unblocked, and unclaimed; first by number wins.
-- **Claim**: set `Status: claimed` and save before any work.
-- **Resolve**: append the answer under an `## Answer` heading, set `Status: resolved`, then append a context pointer (gist + link) to the map's Decisions-so-far in `map.md`.
+- **Map**: a doc labelled `wayfinder:map` (Notes / Decisions-so-far / Fog), named in the effort's milestone.
+- **Child ticket**: a task in that milestone, linked to the map with `--doc`, with the question in the description and a
+  `wayfinder:<type>` label (`research`/`prototype`/`grilling`/`task`).
+- **Frontier**: `backlog task list --ready -m <milestone> --unassigned`; lowest number wins.
+- **Claim**: as above.
+- **Resolve**: `backlog task edit TASK-N -s Done --final-summary "<answer>"`, then add a context pointer (gist and task
+  ID) to the map's Decisions-so-far with `backlog doc edit`.
