@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import yaml from 'js-yaml';
+import { ConditionPalette } from '../src/module/consts/conditions-config.js';
 import {
   DURATION_CLOCKS,
   TIME_UNITS,
@@ -211,46 +212,10 @@ const RELEASED_SPELLS = {
 };
 
 const TREATMENTS = ['Automated', 'Assisted', 'Manual'];
-// Token status markers the coverage rows may name: Foundry's default CONFIG.statusEffects, by their English labels
-// (foundryvtt-api/client/config.mjs, EFFECT.Status* in foundryvtt-api/public/lang/en.json). When the system defines
-// its own marker list, check the rows against that instead.
-const STATUS_MARKERS = [
-  'Dead',
-  'Unconscious',
-  'Asleep',
-  'Stunned',
-  'Prone',
-  'Restrained',
-  'Paralyzed',
-  'Flying',
-  'Blind',
-  'Deaf',
-  'Silenced',
-  'Frightened',
-  'Burning',
-  'Frozen',
-  'Shocked',
-  'Corroding',
-  'Bleeding',
-  'Diseased',
-  'Poisoned',
-  'Cursed',
-  'Regenerating',
-  'Degenerating',
-  'Hovering',
-  'Burrowing',
-  'Empowered',
-  'Weakened',
-  'Invisible',
-  'Targeted',
-  'Marked',
-  'Blessed',
-  'Fire Shield',
-  'Ice Shield',
-  'Magic Shield',
-  'Holy Shield',
-];
-// A named marker in coverage text: "the Prone status marker", "(Unconscious marker)", "Blind or Deaf status marker".
+// Token status markers the coverage rows may name: the condition palette, by its English labels.
+const en = yaml.load(readFileSync(new URL('../src/lang/en.yaml', import.meta.url), 'utf8'));
+const STATUS_MARKERS = ConditionPalette.map(({ id }) => en.OQ.Conditions[id].Label);
+// A named marker in coverage text: "the Prone status marker", "(Unconscious marker)", "Blinded or Deafened status marker".
 const NAMED_MARKER = /\b([A-Z][a-z]+(?: [A-Z][a-z]+)?)(?: or ([A-Z][a-z]+))? (?:status )?markers?\b/g;
 const SPELL_LINK = /@UUID\[Compendium\.oq\.oq-system-spells\.Item\.([a-zA-Z0-9]{16})\]/;
 

@@ -84,6 +84,13 @@ what caused it.
 A visible indication of a condition. The marker supplies no numeric modifiers by itself; any such consequences
 belong to the effect causing the condition.
 
+**Condition palette**:
+The curated list of OpenQuest conditions offered for marking a creature.
+
+**Standalone marker**:
+An effect placed directly from the condition palette that only marks its condition, independent of anything else that
+causes it.
+
 **Reminder**:
 A visible rule or instruction retained for human adjudication. It may accompany numeric effects or stand alone
 without changing any values.

@@ -73,6 +73,20 @@ World settings cannot be written before `ready`.
 - The HUD's bar containers (`#token-hud .attribute.bar1`) are `position: static`: an absolutely positioned element
   inside one lands relative to the middle column, and outside the input the side columns cover it.
 
+## Status effects
+
+- `CONFIG.statusEffects` is a proxy over an array that also answers by status ID. Assigning `CONFIG.statusEffects` is
+  deprecated: set `length = 0` and `push` the new entries, which keeps the ID keys in step.
+- With a fixed `_id` on an entry, `Actor#toggleStatusEffect` (`client/documents/actor.mjs:547`), the token HUD's
+  highlighting (`client/applications/hud/token-hud.mjs:131`) and `ActiveEffect.fromStatusEffect` deal only with the
+  effect of that ID, on world and synthetic actors. Without it, the toggle deletes every effect whose only status it is.
+- `fromStatusEffect` localizes the entry's `name` only. The HUD sorts by `order`, then by label.
+- The `BLIND` and `INVISIBLE` keys of `CONFIG.specialStatusEffects` can be deleted: vision and detection code then asks
+  for the status `undefined`, which no actor has.
+- The tracker's defeated toggle updates the combatant, then calls `toggleStatusEffect` with `overlay: true` and an
+  explicit `active` (`client/applications/sidebar/tabs/combat-tracker.mjs:667`). With a fixed `_id`, clearing it leaves
+  another effect carrying Dead in place, and the combatant still counts as defeated.
+
 ## Forcing dice results
 
 A die face is `minValue - 1 + Math.ceil((1 - u) * faces)` with `u = CONFIG.Dice.randomUniform()`
