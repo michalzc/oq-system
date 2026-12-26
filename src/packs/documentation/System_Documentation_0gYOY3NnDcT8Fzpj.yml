@@ -225,6 +225,13 @@ pages:
             text. The toggle enables or disables the effect, the edit icon opens the effect editor and the trash icon deletes
             the effect immediately, without confirmation. Disabled effects stay in the list, marked <em>Disabled</em>, and
             change nothing until enabled again.</p>
+        <p>When the actor has active conditions, the list opens with a <strong>condition summary</strong>: one chip per
+            condition, with its icon and name. Hover over a chip to read the condition's rules summary and what supplies it:
+            the standalone marker placed from the token HUD, an effect in the list, or an effect of one of the actor's items,
+            with the item's name. A condition supplied by several effects has one chip.</p>
+        <p>The conditions an effect carries are shown under its row. A disabled effect still shows them there, but supplies no
+            chip. A status that is not one of the OpenQuest conditions, such as one stored by an earlier version of the system,
+            is shown under its stored ID (<code>stun</code>) with the effect's own icon. See the <em>Conditions</em> page.</p>
         <p>The <strong>+</strong> button creates a new effect and opens it in the editor. Anyone who can edit the actor can
             manage its effects. On an unlinked token's sheet the effects belong to that token only; on a linked token they
             belong to the actor.</p>
@@ -952,7 +959,8 @@ pages:
                 condition's name, icon and rules summary, and no changes. It is listed among the actor's effects and stays,
                 also after a reload, until someone removes it.</li>
             <li>Click the condition again to remove its marker. Only the standalone marker is removed, never another effect
-                that causes the same condition.</li>
+                that causes the same condition. If other active effects still supply it, a notification names
+                them.</li>
         </ol>
         <p>Players can mark and unmark the tokens of characters they own. On an unlinked token the marker belongs to that token
             only: its base actor and the other tokens of that actor do not change.</p>
@@ -972,8 +980,9 @@ pages:
             the combat tracker lights up, and the turn is skipped when <em>Skip Defeated</em> is on. That button also marks the
             creature Dead, and clears the mark again. To bring a combatant back, use the button rather than the token HUD, which
             leaves the combatant defeated if the tracker marked it; any other effect that carries Dead, such as one from an
-            earlier version, must also be deleted from the actor's effects. Only a person sets or clears Dead: a creature at
-            zero Hit Points is not marked, because a non-lethal blow, a Fortune point or quick healing may still save it.</p>
+            earlier version, must also be deleted from the actor's effects. The button shows a notification naming it. Only a
+            person sets or clears Dead: a creature at zero Hit Points is not marked, because a non-lethal blow, a Fortune point
+            or quick healing may still save it.</p>
 
         <h2>Conditions</h2>
         <p>References are to sections of the OpenQuest SRD.</p>

@@ -81,6 +81,8 @@ World settings cannot be written before `ready`.
 - With a fixed `_id` on an entry, `Actor#toggleStatusEffect` (`client/documents/actor.mjs:547`), the token HUD's
   highlighting (`client/applications/hud/token-hud.mjs:131`) and `ActiveEffect.fromStatusEffect` deal only with the
   effect of that ID, on world and synthetic actors. Without it, the toggle deletes every effect whose only status it is.
+- `ActiveEffect#active` already excludes expired effects: `isSuppressed` falls back to `duration.expired`
+  (`client/documents/active-effect.mjs:191`) unless the system data defines its own `isSuppressed`.
 - `fromStatusEffect` localizes the entry's `name` only. The HUD sorts by `order`, then by label.
 - The `BLIND` and `INVISIBLE` keys of `CONFIG.specialStatusEffects` can be deleted: vision and detection code then asks
   for the status `undefined`, which no actor has.

@@ -3,12 +3,15 @@ id: TASK-59
 title: >-
   conditions 02: Condition sources, removal notification and sheet condition
   summary
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-25T01:33:52Z'
-updated_date: '2026-12-25T01:35:26Z'
+updated_date: '2026-12-26T22:48:10Z'
 field_updated_at:
   content: '2026-12-25T01:35:26.802Z'
+  status: '2026-12-26T22:48:10.999Z'
+  assignee: '2026-12-26T22:48:10.999Z'
 labels:
   - chunk:Cnd1
   - ready-for-agent
@@ -22,6 +25,9 @@ ordinal: 59000
 workflow_history:
   - at: '2026-12-25T01:33:54Z'
     status: To Do
+  - at: '2026-12-26T22:48:10Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

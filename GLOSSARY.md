@@ -91,6 +91,10 @@ The curated list of OpenQuest conditions offered for marking a creature.
 An effect placed directly from the condition palette that only marks its condition, independent of anything else that
 causes it.
 
+**Condition source**:
+An active effect that supplies a condition: a standalone marker, another effect on the actor or an item's passive
+effect. A condition lasts while it has at least one.
+
 **Reminder**:
 A visible rule or instruction retained for human adjudication. It may accompany numeric effects or stand alone
 without changing any values.

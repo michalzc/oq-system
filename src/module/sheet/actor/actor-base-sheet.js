@@ -1,10 +1,12 @@
 import _ from 'lodash-es';
 import { AttributesDialog } from '../../application/attributes-dialog.js';
 import { TemporaryPointsDialog } from '../../application/temporary-points-dialog.js';
+import { ConditionPalette } from '../../consts/conditions-config.js';
 import { OQBaseActor } from '../../document/actor/base-actor.js';
 import { OQActiveEffect } from '../../document/active-effect.js';
 import { OQSpell } from '../../document/item/spell.js';
 import { deleteEffect, editEffect, effectFromElement, toggleEffect } from '../effect/effect-list-actions.js';
+import { conditionSources, conditionSummary, effectMarkers } from '../../utils/condition-sources.js';
 import { formatContribution, referencedCharacteristics } from '../../utils/effect-contributions.js';
 import { getInitiativeOptions } from '../../utils/initiative.js';
 import { customSpellGroups } from '../../utils/magic.js';
@@ -80,6 +82,7 @@ export class OQActorBaseSheet extends foundry.applications.api.HandlebarsApplica
       initiativeOptions: this.getInitiativeOptions(),
       groupedItems: this.prepareGroupedItems(),
       itemTooltips: await this.prepareItemTooltips(),
+      conditions: await this.prepareConditions(),
       effects: await this.prepareEffects(),
       effectTooltips: await this.prepareEffectTooltips(),
       skillEffectTooltips: await this.prepareSkillEffectTooltips(),
@@ -108,6 +111,21 @@ export class OQActorBaseSheet extends foundry.applications.api.HandlebarsApplica
   }
 
   /**
+   * The condition summary above the effects list: every active condition, with a tooltip listing its rules summary
+   * and active sources.
+   * @returns {Promise<object[]>}
+   */
+  async prepareConditions() {
+    const conditions = conditionSummary(conditionSources(ConditionPalette, this.actor.conditionRecords));
+    return Promise.all(
+      conditions.map(async (condition) => ({
+        ...condition,
+        tooltip: await renderTemplate('systems/oq/templates/actor/parts/condition-tooltip.hbs', condition),
+      })),
+    );
+  }
+
+  /**
    * The actor's own effects for the effects list, enabled or not. On an unlinked token's sheet these are the token's.
    * @returns {Promise<object[]>}
    */
@@ -120,6 +138,7 @@ export class OQActorBaseSheet extends foundry.applications.api.HandlebarsApplica
         return {
           ...entry,
           id: effect.id,
+          markers: effectMarkers(ConditionPalette, effect.conditionRecord),
           expanded,
           enrichedRulesText: expanded && entry.rulesText ? await this.enrichHTML(entry.rulesText) : '',
         };

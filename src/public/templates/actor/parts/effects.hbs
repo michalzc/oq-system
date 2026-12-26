@@ -6,6 +6,14 @@
           class="fas fa-plus"></i></a>
     {{/if}}
   </div>
+  {{#if conditions.length}}
+    <div class="condition-summary" role="list" aria-label="{{ localize 'OQ.Conditions.ActiveConditions' }}">
+      {{#each conditions as |condition|}}
+        <span class="condition-chip" role="listitem" data-condition-id="{{condition.id}}"
+              data-tooltip-html="{{condition.tooltip}}"><img src="{{condition.img}}" alt="">{{ localize condition.label }}</span>
+      {{/each}}
+    </div>
+  {{/if}}
   {{#each effects as |effect|}}
     <div class="item effect{{#unless effect.enabled}} effect-disabled{{/unless}}{{#if (or (eq effect.state 'missingTarget') (eq effect.state 'noSkillChosen'))}} effect-unbound{{/if}}" data-effect-id="{{effect.id}}">
       <img class="effect-icon" src="{{effect.img}}" alt="{{effect.name}}">
@@ -27,6 +35,13 @@
             class="fas fa-trash"></i></a>
       {{/if}}
     </div>
+    {{#if effect.markers.length}}
+      <div class="effect-conditions{{#unless effect.enabled}} effect-disabled{{/unless}}">
+        {{#each effect.markers as |marker|}}
+          <span class="condition-marker"><img src="{{marker.img}}" alt="">{{ localize marker.label }}</span>
+        {{/each}}
+      </div>
+    {{/if}}
     {{#if effect.expanded}}
       <div class="effect-rules-text" data-effect-id="{{effect.id}}">
         {{#if effect.rulesText}}{{{effect.enrichedRulesText}}}{{else}}<p class="hint">{{ localize 'OQ.Effects.NoRulesText' }}</p>{{/if}}

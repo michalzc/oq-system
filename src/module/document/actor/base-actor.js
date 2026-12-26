@@ -1,5 +1,7 @@
 import _ from 'lodash-es';
+import { ConditionPalette } from '../../consts/conditions-config.js';
 import { getDefaultItemsForActor } from '../../utils/compendium-utils.js';
+import { standaloneTogglePlan } from '../../utils/condition-sources.js';
 import {
   ACTOR_TARGETS,
   activeEffectChanges,
@@ -271,6 +273,37 @@ export class OQBaseActor extends Actor {
         ? { ...order, value: declaration.total, unmodified: order.unmodified + declaration.mod }
         : undefined,
     };
+  }
+
+  /**
+   * Every effect that may supply a condition: the actor's own and those its items transfer, active or not.
+   * @returns {import('../../utils/condition-sources.js').EffectRecord[]}
+   */
+  get conditionRecords() {
+    return Array.from(this.allApplicableEffects(), (effect) => effect.conditionRecord);
+  }
+
+  /**
+   * Core toggles only the standalone marker of a palette condition. When other effects still supply the condition
+   * after it is switched off, a notification names them, so it is clear why the condition still shows.
+   * @override
+   */
+  async toggleStatusEffect(statusId, options = {}) {
+    const plan = standaloneTogglePlan(ConditionPalette, this.conditionRecords, statusId, options.active);
+    const result = await super.toggleStatusEffect(statusId, options);
+    if (plan?.remaining.length) this.#notifyRemainingSources(statusId, plan.remaining);
+    return result;
+  }
+
+  #notifyRemainingSources(statusId, sources) {
+    const { name } = ConditionPalette.find(({ id }) => id === statusId);
+    ui.notifications.info('OQ.Conditions.StillSupplied', {
+      format: {
+        actor: this.token?.name ?? this.name,
+        condition: game.i18n.localize(name),
+        sources: game.i18n.getListFormatter().format(sources.map((source) => source.name)),
+      },
+    });
   }
 
   /**
