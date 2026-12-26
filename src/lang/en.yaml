@@ -282,6 +282,8 @@ OQ:
     Targets:
       ap: Armour points
       combatOrder: Combat order
+      hpMax: Hit Points maximum
+      mpMax: Magic Points maximum
       mr: Movement rate
       skillTest: Skill test modifier
       weaponDamage: Weapon damage

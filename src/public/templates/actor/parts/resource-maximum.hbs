@@ -1,0 +1,6 @@
+{{!-- A resource's normal maximum after the current points, marked when effects change it. --}}
+{{#if tooltip}}
+  <div class="effect-changed" data-tooltip-html="{{tooltip}}">&nbsp;/&nbsp;{{max}}{{> systems/oq/templates/actor/parts/effect-marker.hbs}}</div>
+{{else}}
+  <div>&nbsp;/&nbsp;{{max}}</div>
+{{/if}}

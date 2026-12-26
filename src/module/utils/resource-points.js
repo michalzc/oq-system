@@ -241,6 +241,17 @@ export function setOrdinaryPoints(state, value) {
 }
 
 /**
+ * Moves ordinary points with a change of the normal maximum by effects: by the same amount, floored at zero and capped
+ * at the new maximum. Points lost to a floor are not remembered. Pools are untouched.
+ * @param {ResourceState} state the points before the change, with the old maximum
+ * @param {number} max the new normal maximum
+ * @returns {{state: ResourceState}}
+ */
+export function adjustForMaximumChange(state, max) {
+  return { state: { ...state, value: clampOrdinary(state.value + max - state.max, max), max } };
+}
+
+/**
  * A value typed into a token HUD bar input: a relative decrease spends (temporary points first), a relative increase
  * restores ordinary points, and an absolute value sets ordinary points, clamped. The same rules as damage, healing and
  * typing on the sheet.

@@ -2,6 +2,7 @@ import assert from 'assert';
 import {
   activeEffectChanges,
   attributeContribution,
+  EFFECT_TARGETS,
   effectChangesToSave,
   effectTargets,
   effectiveCharacteristics,
@@ -589,22 +590,64 @@ describe('effect-contributions.js', function () {
   });
 
   describe('#normalMaximums()', function () {
-    const characteristics = (changes) => effectiveCharacteristics({ siz: 10, con: 10, pow: 10 }, changes);
+    const maximum = (target, value) => ({ key: '', target, type: 'add', value, phase: 'initial' });
+    const maximums = (effects, mods = { hp: 0, mp: 0 }) => {
+      const changes = activeEffectChanges(effects);
+      return normalMaximums(effectiveCharacteristics({ siz: 10, con: 10, pow: 10 }, changes), mods, changes);
+    };
+    const values = (...args) => {
+      const { hp, mp } = maximums(...args);
+      return { hp: hp.value, mp: mp.value };
+    };
 
     it('raises the HP normal maximum with Enhance CON +4: 10 becomes 12', function () {
-      const changes = activeEffectChanges([effect('enh', 'Enhance CON', [characteristic('con', 'add', 4)])]);
+      const enhance = effect('enh', 'Enhance CON', [characteristic('con', 'add', 4)]);
 
-      assert.deepStrictEqual(normalMaximums(characteristics(changes), { hp: 0, mp: 0 }), { hp: 12, mp: 10 });
+      assert.deepStrictEqual(values([enhance]), { hp: 12, mp: 10 });
+      assert.strictEqual(maximums([enhance]).hp.unmodified, 10);
     });
 
     it('keeps the MP normal maximum at unmodified POW under Enhance POW +3', function () {
-      const changes = activeEffectChanges([effect('enh', 'Enhance POW', [characteristic('pow', 'add', 3)])]);
+      const enhance = effect('enh', 'Enhance POW', [characteristic('pow', 'add', 3)]);
 
-      assert.deepStrictEqual(normalMaximums(characteristics(changes), { hp: 0, mp: 0 }), { hp: 10, mp: 10 });
+      assert.deepStrictEqual(values([enhance]), { hp: 10, mp: 10 });
     });
 
     it('adds the native HP and MP modifiers', function () {
-      assert.deepStrictEqual(normalMaximums(characteristics([]), { hp: 2, mp: -1 }), { hp: 12, mp: 9 });
+      assert.deepStrictEqual(values([], { hp: 2, mp: -1 }), { hp: 12, mp: 9 });
+    });
+
+    it('adds direct maximum changes, after the round-up of the CON and SIZ formula', function () {
+      const effects = [
+        effect('bless', 'Blessing', [maximum('hpMax', 4), maximum('mpMax', -3)]),
+        effect('enh', 'Enhance CON', [characteristic('con', 'add', 1)]),
+      ];
+
+      // (10 + 11) / 2 rounds up to 11, plus 4.
+      assert.deepStrictEqual(values(effects), { hp: 15, mp: 7 });
+    });
+
+    it('reports the value without effects and the direct contributions', function () {
+      const { hp, mp } = maximums([effect('bless', 'Blessing', [maximum('hpMax', 4)])], { hp: 1, mp: 0 });
+
+      assert.strictEqual(hp.unmodified, 11);
+      assert.deepStrictEqual(
+        hp.contributions.map(({ name, type, value }) => ({ name, type, value })),
+        [{ name: 'Blessing', type: 'add', value: 4 }],
+      );
+      assert.deepStrictEqual(mp.contributions, []);
+    });
+
+    it('keeps maximums whole, so a fractional change cannot gain points by toggling', function () {
+      assert.deepStrictEqual(values([effect('odd', 'Odd', [maximum('hpMax', 1.5)])]), { hp: 11, mp: 10 });
+    });
+
+    it('offers only the add operation, to actor effects and spell templates', function () {
+      for (const target of ['hpMax', 'mpMax']) {
+        assert.deepStrictEqual(EFFECT_TARGETS[target].types, ['add']);
+        assert.ok(effectTargets({ system: {} }, 'Actor').includes(target));
+        assert.ok(effectTargets({ system: { role: 'applyToRecipient' } }, 'Item').includes(target));
+      }
     });
   });
 
