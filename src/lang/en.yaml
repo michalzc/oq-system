@@ -38,6 +38,98 @@ OQ:
     damageSoaked: >-
       {0} soaked all damage.
 
+  Conditions:
+    blind:
+      Label: Blinded
+      Summary: >-
+        Cannot see. Ranged attacks at −50; the Referee rules on other tests. Token vision does not change. (SRD: Combat,
+        Ranged Attack Situational Modifiers; Personal Magic, Block Sense)
+    burning:
+      Label: Burning
+      Summary: >-
+        Takes damage each combat round, by the intensity of the fire, until extinguished. Metal armour does not help.
+        Roll and apply the damage by hand. (SRD: Spot Rules, Burning; Personal Magic, Fireblade)
+    dead:
+      Label: Dead
+      Summary: >-
+        Declared by a human, never set by the system: a creature at zero HP is not marked Dead automatically. A
+        non-lethal blow, a Fortune point, or healing by the end of the next round can still avert death. Counts as
+        defeated in combat. (SRD: Combat, Zero Hit Points)
+    deaf:
+      Label: Deafened
+      Summary: >-
+        Cannot hear. The Referee rules on the tests and actions affected; nothing is restricted automatically. (SRD:
+        Personal Magic, Block Sense)
+    disease:
+      Label: Diseased
+      Summary: >-
+        Potency, delay, progression, recovery and treatment depend on the disease. Resist with Resilience against its
+        potency, again after each delay. (SRD: Spot Rules, Disease)
+    entangled:
+      Label: Entangled
+      Summary: >-
+        Caught and unable to move freely; the way out depends on the source. A spider’s web: escape with Athletics
+        against the attack roll that caught the creature, so note that roll, or destroy the web, which has HP equal to
+        the spider’s POW × 2. (SRD: Creatures, The Animal List)
+    fatigued:
+      Label: Fatigued
+      Summary: >-
+        All skill tests −20, movement rate down by a quarter, DEX and INT −3 each. Complete rest for 20 − CON hours or a
+        Vigour spell removes it. This marker alone changes nothing. (SRD: Spot Rules, Fatigue)
+    heavilyFatigued:
+      Label: Heavily fatigued
+      Summary: >-
+        The penalties of fatigue rise to −50; the Referee rules on the other consequences. Complete rest for 20 − CON
+        hours or a Vigour spell removes it. This marker alone changes nothing. (SRD: Spot Rules, Fatigue)
+    held:
+      Label: Held
+      Summary: >-
+        Held in a grapple. Once per round, as an action, an opposed Unarmed Combat test breaks free. At the end of each
+        round the holder may inflict 1D4 + damage modifier, ignoring armour. (SRD: Combat, Making Unarmed Combat
+        Attacks)
+    invisible:
+      Label: Invisible
+      Summary: >-
+        Cannot be seen, but can be heard, felt or smelled with Perception at −20. What ends it depends on the source:
+        the Invisibility spell ends on an attack, a cast spell or lost concentration. The token is not hidden. (SRD:
+        Divine Magic, Invisibility)
+    paralysis:
+      Label: Paralysed
+      Summary: >-
+        Cannot move. Onset, duration and ending depend on the source: ghoul venom lasts 1D10 hours or until healing
+        restores at least 1 HP; spider venom paralyses at DEX 0. (SRD: Creatures, Ghoul and Animal Poisons)
+    poison:
+      Label: Poisoned
+      Summary: >-
+        Potency, delay, symptoms, duration and recovery depend on the poison. Resist with Resilience against its
+        potency. (SRD: Spot Rules, Poison)
+    prone:
+      Label: Prone
+      Summary: >-
+        Close combat: −20 to attack and defend while prone, +20 to attack a prone target. Ranged combat: −50 to attack
+        while prone, −20 to hit a prone target. The context decides which applies. (SRD: Combat, Close Combat and Ranged
+        Attack Situational Modifiers)
+    sleep:
+      Label: Asleep
+      Summary: >-
+        Sleeping. How long it lasts and what wakes the creature depend on the source, such as Mischief (1D6 rounds) or a
+        poison. (SRD: Divine Magic, Mischief; Spot Rules, Poison)
+    stuck:
+      Label: Stuck
+      Summary: >-
+        Stuck in glue or the like, for one round at first. On later rounds, Athletics against the magnitude × 10 breaks
+        free. (SRD: Personal Magic, Glue)
+    surprised:
+      Label: Surprised
+      Summary: >-
+        For one combat round, no combat actions except Parry and Dodge. If the Perception test was a fumble, no defence
+        either. (SRD: Combat, Surprise Attack Procedure)
+    unconscious:
+      Label: Unconscious
+      Summary: >-
+        Out cold. Waking depends on the cause: 3D6 minutes after a fatigue fumble, one regained Magic Point after
+        falling to zero MP, or as the injury dictates. (SRD: Spot Rules, Fatigue; Personal Magic, Magic Points; Combat,
+        Zero Hit Points)
   Dialog:
     AllPoints: All
     Base: Base

@@ -67,3 +67,21 @@ export function showTemporaryPointsOnHud(hud, html) {
     input.after(marker);
   }
 }
+
+/**
+ * Shows each condition's label and rules summary as the tooltip of its token HUD icon. Core's tooltip has only the
+ * label.
+ * @param {foundry.applications.hud.TokenHUD} hud
+ * @param {HTMLElement} html
+ */
+export function showConditionRulesOnHud(hud, html) {
+  for (const icon of html.querySelectorAll('.effect-control[data-status-id]')) {
+    const condition = CONFIG.statusEffects[icon.dataset.statusId];
+    if (!condition?.description) continue;
+    const label = document.createElement('strong');
+    label.textContent = game.i18n.localize(condition.name);
+    const summary = document.createElement('p');
+    summary.textContent = game.i18n.localize(condition.description);
+    icon.dataset.tooltipHtml = label.outerHTML + summary.outerHTML;
+  }
+}

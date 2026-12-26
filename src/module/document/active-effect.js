@@ -19,6 +19,12 @@ export class OQActiveEffect extends foundry.documents.ActiveEffect {
     return effect;
   }
 
+  /** Core localizes only the name of a status effect; a standalone marker's rules text is a localization key too. */
+  static async _fromStatusEffect(statusId, effectData, options) {
+    if (effectData.description) effectData.description = `<p>${game.i18n.localize(effectData.description)}</p>`;
+    return super._fromStatusEffect(statusId, effectData, options);
+  }
+
   /** An effect with a role transfers as its role requires, whatever its data says. */
   async _preCreate(data, options, user) {
     if ((await super._preCreate(data, options, user)) === false) return false;

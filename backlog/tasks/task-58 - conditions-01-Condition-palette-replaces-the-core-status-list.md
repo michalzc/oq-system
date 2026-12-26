@@ -1,12 +1,18 @@
 ---
 id: TASK-58
 title: 'conditions 01: Condition palette replaces the core status list'
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@claude'
 created_date: '2026-12-25T01:33:51Z'
+updated_date: '2026-12-26T00:36:10Z'
+field_updated_at:
+  status: '2026-12-26T00:34:01.063Z'
+  assignee: '2026-12-26T00:24:56.550Z'
+  labels: '2026-12-26T00:34:01.063Z'
+  content: '2026-12-26T00:36:10.408Z'
 labels:
   - chunk:Cnd1
-  - ready-for-agent
 milestone: m-5
 dependencies: []
 documentation:
@@ -15,6 +21,13 @@ ordinal: 58000
 workflow_history:
   - at: '2026-12-25T01:33:52Z'
     status: To Do
+  - at: '2026-12-26T00:24:56Z'
+    from: To Do
+    status: In Progress
+  - at: '2026-12-26T00:34:01Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}
 ---
 
 ## Description
@@ -51,16 +64,63 @@ second rebases.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The token HUD lists exactly the seventeen palette conditions in the spec's table order, each with a distinct Game-Icons.net glyph in the themed two-colour style, kept in a conditions subfolder of the themed icon set (no legacy black copies), and its label and rules summary as the tooltip.
-- [ ] #2 Adding a palette condition from the HUD creates its standalone marker with the fixed id; removing it deletes only that effect, even when another effect carries the same status. An actor has at most one standalone marker per condition.
-- [ ] #3 Blinded and Invisible, on new and on stored pre-v0.9 effects, change no token vision, detection or visibility. Explicitly saved token settings are untouched.
-- [ ] #4 Dead set from the HUD or the tracker marks the combatant defeated, the tracker shows the skull, and skip-defeated keeps working. Nothing sets or clears Dead from HP or any other value.
-- [ ] #5 No palette condition changes a characteristic, movement, test, damage or HP, blocks an action, changes token settings or removes itself.
-- [ ] #6 Stored v0.8 effects with core statuses are kept as they are; none are converted or deleted.
-- [ ] #7 A player who owns a character can add and remove standalone markers on their own token.
-- [ ] #8 Palette data test (new test file): every entry has a unique id and a unique fixed standalone id, points to an existing themed icon, and has its label and rules summary keys in the English localization source.
-- [ ] #9 A new Conditions documentation page lists every palette condition with its rules summary and SRD references, and states the vision and Dead boundaries (edit the HTML source and regenerate the journal sources).
-- [ ] #10 New strings live under `OQ.*`.
-- [ ] #11 Manual: the spec's Cnd1 rows "Any token: open the token HUD", "Token with explicit vision settings", "Combat with skip-defeated on", "Any actor: add Fatigued, Heavily fatigued, Burning, Poisoned, Diseased", "Two unlinked tokens of one actor" and "Owned character, player user" pass, plus the Prone row without the sheet chip (token icon, skill test at 60, still there after reload). The v0.8-world row's "Blind no longer changes vision" part passes.
-- [ ] #12 `yarn test`, `yarn lint` and `yarn build` pass.
+- [x] #1 The token HUD lists exactly the seventeen palette conditions in the spec's table order, each with a distinct Game-Icons.net glyph in the themed two-colour style, kept in a conditions subfolder of the themed icon set (no legacy black copies), and its label and rules summary as the tooltip.
+- [x] #2 Adding a palette condition from the HUD creates its standalone marker with the fixed id; removing it deletes only that effect, even when another effect carries the same status. An actor has at most one standalone marker per condition.
+- [x] #3 Blinded and Invisible, on new and on stored pre-v0.9 effects, change no token vision, detection or visibility. Explicitly saved token settings are untouched.
+- [x] #4 Dead set from the HUD or the tracker marks the combatant defeated, the tracker shows the skull, and skip-defeated keeps working. Nothing sets or clears Dead from HP or any other value.
+- [x] #5 No palette condition changes a characteristic, movement, test, damage or HP, blocks an action, changes token settings or removes itself.
+- [x] #6 Stored v0.8 effects with core statuses are kept as they are; none are converted or deleted.
+- [x] #7 A player who owns a character can add and remove standalone markers on their own token.
+- [x] #8 Palette data test (new test file): every entry has a unique id and a unique fixed standalone id, points to an existing themed icon, and has its label and rules summary keys in the English localization source.
+- [x] #9 A new Conditions documentation page lists every palette condition with its rules summary and SRD references, and states the vision and Dead boundaries (edit the HTML source and regenerate the journal sources).
+- [x] #10 New strings live under `OQ.*`.
+- [x] #11 Manual: the spec's Cnd1 rows "Any token: open the token HUD", "Token with explicit vision settings", "Combat with skip-defeated on", "Any actor: add Fatigued, Heavily fatigued, Burning, Poisoned, Diseased", "Two unlinked tokens of one actor" and "Owned character, player user" pass, plus the Prone row without the sheet chip (token icon, skill test at 60, still there after reload). The v0.8-world row's "Blind no longer changes vision" part passes.
+- [x] #12 `yarn test`, `yarn lint` and `yarn build` pass.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Pure palette module consts/conditions-config.js with a data test (tdd)
+2. Themed Game-Icons.net glyphs in themed/conditions
+3. init registration: replace CONFIG.statusEffects, drop the BLIND and INVISIBLE mappings; localized rules text on markers
+4. Token HUD subclass: palette tooltip; themed icon styling
+5. Conditions documentation page, notes, glossary
+6. In-world QA of the manual rows, then lint/test/build
+<!-- SECTION:PLAN:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: @claude
+created: 2026-12-26T00:34:01Z
+
+---
+
+Manual QA 2026-12-26, Foundry 14.371, world oq-dev, GM client plus a temporary player client. All fixtures removed.
+- HUD: 17 conditions in table order, themed icons, label and rules summary as tooltip; no core entries.
+- Prone from the HUD: effect oqConditionProne, no changes, icon on token and tracker, skill test against 60, kept after reload. With an extra Prone effect (random id) present, removing the marker left that effect alone.
+- Every condition toggled on and off on a character: stored system data, attributes, characteristics and roll values unchanged.
+- Vision (scene with token vision on): Blinded on the viewer and Invisible on the target changed no vision source, visibility, filter or sight setting, also for effects with random ids. Control: with core's INVISIBLE mapping put back, the target disappeared.
+- Dead from tracker and HUD: defeated; with Skip Defeated on, the dead combatant's turn was skipped. An actor at 0 HP was not marked Dead. A Dead effect with a random id keeps the combatant defeated until deleted (the notification naming it is TASK-59).
+- Two unlinked tokens: marker only on one, base actor unchanged, kept after reload. A marker inherited from the base actor can be removed and re-added on one token.
+- Player owner: added and removed Prone on own token, no other actor changed.
+The v0.8 rows used effects created with core status ids and random ids, not a world saved by v0.8.
+
+---
+
+author: @claude
+created: 2026-12-26T00:36:10Z
+
+---
+
+Review 2026-12-26 (standards and spec): no blocking findings. Fixed: citations for Unconscious and Entangled, Vigour in the fatigue summaries, Entangled worded so the way out depends on the source (the slime's differs from the web's), long comment lines. A test now keeps the Conditions page and the rules summaries equal.
+
+---
+<!-- COMMENTS:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The condition palette (consts/conditions-config.js) replaces the core status list during init, with themed icons, rules summaries and fixed standalone marker ids. The Blind and Invisible special-status mappings are removed. HUD tooltips show the rules summary. New Conditions documentation page; coverage rows now name palette markers, checked by test-pack-content.js. Tests, lint and build pass.
+<!-- SECTION:FINAL_SUMMARY:END -->

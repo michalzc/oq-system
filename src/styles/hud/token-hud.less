@@ -17,3 +17,8 @@
   text-shadow: 0 0 4px #000000;
   white-space: nowrap;
 }
+
+// Core inverts SVG status icons in the dark interface theme; the themed condition icons bring their own colours.
+#token-hud .status-effects .effect-control[src*='/icons/themed/'] {
+  filter: none;
+}
