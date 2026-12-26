@@ -5,12 +5,12 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-25T01:33:51Z'
-updated_date: '2026-12-26T00:36:10Z'
+updated_date: '2026-12-26T22:21:02Z'
 field_updated_at:
   status: '2026-12-26T00:34:01.063Z'
   assignee: '2026-12-26T00:24:56.550Z'
   labels: '2026-12-26T00:34:01.063Z'
-  content: '2026-12-26T00:36:10.408Z'
+  content: '2026-12-26T22:21:02.339Z'
 labels:
   - chunk:Cnd1
 milestone: m-5
@@ -115,6 +115,15 @@ created: 2026-12-26T00:36:10Z
 ---
 
 Review 2026-12-26 (standards and spec): no blocking findings. Fixed: citations for Unconscious and Entangled, Vigour in the fatigue summaries, Entangled worded so the way out depends on the source (the slime's differs from the web's), long comment lines. A test now keeps the Conditions page and the rules summaries equal.
+
+---
+
+author: @claude
+created: 2026-12-26T22:21:02Z
+
+---
+
+Follow-up 2026-12-26, after #206 was merged: the first standards review had not been given CODING_STANDARDS.md. Rerun with it. Fixed: rules texts of Unconscious, Fatigued, Heavily fatigued, Blinded, Deafened, Paralysed, Entangled, Stuck and Diseased (SRD wording kept apart from the Referee's rulings); the Dead section of the Conditions page; coverage rows for Block Sense, Glue, Invisibility, Sun Disc, Restore Energy and Sap Energy; the coverage test no longer skips marker names it cannot parse. Checked in oq-dev: unmarking Dead from the HUD leaves a combatant marked in the tracker defeated, the tracker button clears both.
 
 ---
 <!-- COMMENTS:END -->

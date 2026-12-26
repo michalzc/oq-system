@@ -72,11 +72,11 @@ describe('Condition palette', function () {
       new URL('../docs/packs/documentation/system-documentation/Conditions.html', import.meta.url),
       'utf8',
     );
-    for (const { name, description } of ConditionPalette) {
-      const [, summary, references] = localized(description).match(/^(.*) \(SRD: (.*)\)$/);
-      const row = `<td><strong>${localized(name)}</strong></td>\n<td>${summary}</td>\n<td>${references}</td>`;
-      assert.ok(page.includes(row), localized(name));
-    }
+    const rows = [...page.matchAll(/<tr>\n<td><strong>(.*)<\/strong><\/td>\n<td>(.*)<\/td>\n<td>(.*)<\/td>\n<\/tr>/g)];
+    assert.deepEqual(
+      rows.map(([, label, summary, references]) => [label, `${summary} (SRD: ${references})`]),
+      ConditionPalette.map(({ name, description }) => [localized(name), localized(description)]),
+    );
   });
 
   it('Should carry no numbers', function () {

@@ -18,8 +18,8 @@ export function registerCustomHookHandlers() {
     const combat = ui.combat?.viewed;
     const actor = relatedActor(doc);
     if (!combat?.isDeclaration || !actor) return;
-    // A world actor's ID also matches unlinked tokens inheriting its changes. A synthetic token actor shares that ID, so
-    // it must match exactly, or every other token of the same base actor would re-render the tracker.
+    // A world actor's ID also matches unlinked tokens inheriting its changes. A synthetic token actor shares that ID,
+    // so it must match exactly, or every other token of the same base actor would re-render the tracker.
     const affected = (c) => (actor.isToken ? c.actor?.uuid === actor.uuid : c.actorId === actor.id);
     if (combat.combatants.some(affected)) renderDeclarations();
   };

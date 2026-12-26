@@ -138,8 +138,8 @@ export class OQBaseActor extends Actor {
    * Actor data an embedded item is allowed to read while it prepares itself. At that point the
    * actor is only partially prepared, so this is deliberately limited to level 1 attributes plus
    * the skills prepared so far - anything else does not exist yet and must not be reached for.
-   * `effectChanges` are the OpenQuest changes of the actor's active effects, read in level 1, from which skills work out
-   * their own test modifiers.
+   * `effectChanges` are the OpenQuest changes of the actor's active effects, read in level 1, from which skills work
+   * out their own test modifiers.
    *
    * @param {object} [options]
    * @param {boolean} [options.learned] unmodified characteristics and learned skill values, without effects, for
