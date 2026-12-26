@@ -66,7 +66,8 @@ config maps, `documentTypes` in `src/system.yaml`, and `src/lang/en.yaml` (`TYPE
 
 OpenQuest effect changes (those with a `target`) are applied only by the pure `utils/effect-contributions.js`, never
 by core key-path application, and never written back to source; `OQBaseActor#effectAttribute` gives an attribute's
-effective value and its tooltip breakdown.
+effective value and its tooltip breakdown. Current HP and MP follow a maximum changed by an effect: the client that
+created, updated or deleted the effect calls `OQBaseActor#followMaximums` once; preparation never moves points.
 
 Items compute `system.rollValues` / `system.damageRollValues` in their own `prepareDerivedData`.
 

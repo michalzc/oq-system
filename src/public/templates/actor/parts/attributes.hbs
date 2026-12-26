@@ -9,7 +9,7 @@
     <div class="value">
       <input id="{{rootId}}-hp" class="ordinary-points" data-resource-id="hp" type="number"
              value="{{system.attributes.hp.value}}">
-      <div>&nbsp;/&nbsp{{system.attributes.hp.max}}</div>
+      {{> systems/oq/templates/actor/parts/resource-maximum.hbs max=system.attributes.hp.max tooltip=effectTooltips.hp}}
       {{> systems/oq/templates/actor/parts/temporary-points.hbs resource='hp' temporary=system.attributes.hp.temporary}}
     </div>
 
@@ -18,7 +18,7 @@
     <div class="value">
       <input id="{{rootId}}-mp" class="ordinary-points" data-resource-id="mp" type="number"
              value="{{system.attributes.mp.value}}">
-      <div>&nbsp;/&nbsp{{system.attributes.mp.max}}</div>
+      {{> systems/oq/templates/actor/parts/resource-maximum.hbs max=system.attributes.mp.max tooltip=effectTooltips.mp}}
       {{> systems/oq/templates/actor/parts/temporary-points.hbs resource='mp' temporary=system.attributes.mp.temporary}}
     </div>
 

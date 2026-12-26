@@ -470,11 +470,11 @@ const fixtureActor = ({ characteristics = {}, ...rest } = {}) => ({
 function actorValues(actor, effects) {
   const changes = activeEffectChanges(effects, ACTOR_TARGETS);
   const characteristics = effectiveCharacteristics(actor.characteristics, changes);
-  const { hp, mp } = normalMaximums(characteristics, actor.mods);
+  const { hp, mp } = normalMaximums(characteristics, actor.mods, changes);
   return {
     ...Object.fromEntries(CHARACTERISTICS.map((key) => [key, characteristics[key].value])),
-    hpMax: hp,
-    mpMax: mp,
+    hpMax: hp.value,
+    mpMax: mp.value,
     ap: attributeContribution('ap', actor.ap, changes).value,
     mr: attributeContribution('mr', actor.mr, changes).value,
   };

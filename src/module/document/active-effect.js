@@ -1,6 +1,17 @@
 import { endedReceiptTime } from '../utils/applied-effects.js';
 import { effectListEntry, effectTargets, isOpenQuestChange, roleTransfer } from '../utils/effect-contributions.js';
 
+/**
+ * The actor whose own effects a parent holds: the parent itself or, for an unlinked token, the synthetic actor of the
+ * ActorDelta that core works on. Undefined for an item.
+ * @param {Document} [parent]
+ * @returns {OQBaseActor|undefined}
+ */
+function owningActor(parent) {
+  const actor = parent?.documentName === 'ActorDelta' ? parent.syntheticActor : parent;
+  return actor?.documentName === 'Actor' ? actor : undefined;
+}
+
 export class OQActiveEffect extends foundry.documents.ActiveEffect {
   /** Core uses it as the initial `img` of new effects; icons come only from the themed set. */
   static DEFAULT_ICON = 'systems/oq/assets/icons/themed/flint-spark.svg';
@@ -45,13 +56,40 @@ export class OQActiveEffect extends foundry.documents.ActiveEffect {
    */
   _onDelete(options, userId) {
     super._onDelete(options, userId);
-    // On an unlinked token core deletes the delta's copy of the effect, whose parent is the ActorDelta.
-    const actor = this.parent?.documentName === 'ActorDelta' ? this.parent.syntheticActor : this.parent;
-    if (userId !== game.user.id || !this.system.applied || actor?.documentName !== 'Actor') return;
+    const actor = owningActor(this.parent);
+    if (userId !== game.user.id || !this.system.applied || !actor) return;
     // The whole actor is being deleted: there is nothing to mark.
     if (!actor.isToken && !game.actors.has(actor.id)) return;
     const endedTime = endedReceiptTime(actor.system.applicationReceipts ?? {}, this.id, game.time.worldTime);
     if (endedTime !== undefined) actor.update({ [`system.applicationReceipts.${this.id}.endedTime`]: endedTime });
+  }
+
+  /** @override */
+  static async _onCreateOperation(documents, operation, user) {
+    await super._onCreateOperation(documents, operation, user);
+    await OQActiveEffect.#followMaximums(operation, user);
+  }
+
+  /** @override */
+  static async _onUpdateOperation(documents, operation, user) {
+    await super._onUpdateOperation(documents, operation, user);
+    await OQActiveEffect.#followMaximums(operation, user);
+  }
+
+  /** @override */
+  static async _onDeleteOperation(documents, operation, user) {
+    await super._onDeleteOperation(documents, operation, user);
+    await OQActiveEffect.#followMaximums(operation, user);
+  }
+
+  /**
+   * After an operation on an actor's own effects, the client that made it moves current HP and MP with their maximums.
+   * Core awaits the operation callbacks, so whoever awaits the operation finds the points already moved.
+   */
+  static async #followMaximums({ parent }, user) {
+    if (!user?.isSelf) return;
+    const actor = owningActor(parent);
+    if (actor) await actor.followMaximums();
   }
 
   /**
@@ -106,10 +144,8 @@ export class OQActiveEffect extends foundry.documents.ActiveEffect {
    * @returns {Array<{id: string, name: string}>|undefined}
    */
   get ownerSkills() {
-    const actor = this.parent?.documentName === 'ActorDelta' ? this.parent.syntheticActor : this.parent;
-    if (actor?.documentName !== 'Actor') return undefined;
-    return actor.items
-      .filter((item) => item.type === 'skill')
+    return owningActor(this.parent)
+      ?.items.filter((item) => item.type === 'skill')
       .map(({ id, name }) => ({ id, name }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }

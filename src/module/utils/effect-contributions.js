@@ -45,6 +45,10 @@ export const EFFECT_TARGETS = Object.freeze({
       },
     ]),
   ),
+  // Added to the maximum worked out from CON and SIZ (HP) or unmodified POW (MP). Current points follow the maximum
+  // when such an effect starts, changes or ends (`OQBaseActor#followMaximums`).
+  hpMax: { label: 'OQ.Effects.Targets.hpMax', types: ['add'] },
+  mpMax: { label: 'OQ.Effects.Targets.mpMax', types: ['add'] },
   // On tests its selector matches: a flat magic modifier, of which the strongest applies (`skillTestModifier`), or a
   // multiplier of the effective skill, rounded down (`skillTestMultiplier`).
   skillTest: {
@@ -65,7 +69,7 @@ export const EFFECT_TARGETS = Object.freeze({
  * The targets spell templates may name. A named-skill selector would name a skill of the caster, never of the
  * recipient, so templates offer no skill test modifier.
  */
-export const TEMPLATE_TARGETS = Object.freeze(['ap', 'mr', ...CHARACTERISTICS, 'combatOrder']);
+export const TEMPLATE_TARGETS = Object.freeze(['ap', 'mr', ...CHARACTERISTICS, 'hpMax', 'mpMax', 'combatOrder']);
 
 /** The targets actor effects may name. */
 export const ACTOR_TARGETS = Object.freeze([...TEMPLATE_TARGETS, 'skillTest']);
@@ -526,16 +530,32 @@ export function effectiveCharacteristics(unmodified, changes) {
 
 /**
  * The HP and MP normal maximums. HP follows the effective SIZ and CON. MP follows unmodified POW, so Enhance and
- * Diminish POW never change it, as the SRD says of both spells.
+ * Diminish POW never change it, as the SRD says of both spells. Direct maximum changes are added to both; a fractional
+ * result rounds down, because points are whole.
  * @param {Object<string, {value: number, unmodified: number}>} characteristics from `effectiveCharacteristics`
  * @param {{hp: number, mp: number}} mods the native HP and MP modifiers
- * @returns {{hp: number, mp: number}}
+ * @param {object[]} changes from `activeEffectChanges`
+ * @returns {{hp: NormalMaximum, mp: NormalMaximum}}
+ *
+ * @typedef {object} NormalMaximum
+ * @property {number} value
+ * @property {number} unmodified the maximum without any effects, those on characteristics included
+ * @property {object[]} contributions the direct maximum changes only, as `attributeContribution` lists them
  */
-export function normalMaximums(characteristics, mods) {
+export function normalMaximums(characteristics, mods, changes) {
   const { siz, con, pow } = characteristics;
+  const maximum = (target, calculated, unmodified) => {
+    const { value, contributions } = attributeContribution(target, calculated, changes);
+    return { value: Math.floor(value), unmodified, contributions };
+  };
+  const mp = mpNormalMaximum(pow.unmodified, mods.mp);
   return {
-    hp: hpNormalMaximum(siz.value, con.value, mods.hp),
-    mp: mpNormalMaximum(pow.unmodified, mods.mp),
+    hp: maximum(
+      'hpMax',
+      hpNormalMaximum(siz.value, con.value, mods.hp),
+      hpNormalMaximum(siz.unmodified, con.unmodified, mods.hp),
+    ),
+    mp: maximum('mpMax', mp, mp),
   };
 }
 

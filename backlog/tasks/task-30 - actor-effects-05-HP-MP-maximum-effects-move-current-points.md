@@ -1,12 +1,15 @@
 ---
 id: TASK-30
 title: 'actor-effects 05: HP/MP maximum effects move current points'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-25T01:33:00Z'
-updated_date: '2026-12-25T01:35:22Z'
+updated_date: '2026-12-26T23:12:33Z'
 field_updated_at:
-  content: '2026-12-25T01:35:22.024Z'
+  content: '2026-12-26T23:12:33.203Z'
+  status: '2026-12-26T23:12:33.203Z'
+  assignee: '2026-12-26T23:12:33.203Z'
 labels:
   - chunk:Fx4
   - ready-for-agent
@@ -20,6 +23,9 @@ ordinal: 30000
 workflow_history:
   - at: '2026-12-25T01:33:02Z'
     status: To Do
+  - at: '2026-12-26T23:12:33Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -53,3 +59,13 @@ MP) (TASK-25) (closes Res2, and Res1 with it)
 - [ ] #7 Manual: every Fx4 row of the spec's acceptance table passes (6/10 + temp 4 with +4 and removal; −4; −8; 2/14 under +4; Enhance CON +4; disable/enable/reload/edit to +6; attributes-dialog HP modifier edit), on a character and an NPC, linked and unlinked, with reloads. Enhance POW leaves MP current unchanged.
 - [ ] #8 `yarn test`, `yarn lint` and `yarn build` pass.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. resource-points: adjustForMaximumChange, tests first (every Fx4 row)
+2. effect-contributions: hpMax and mpMax targets (add), normalMaximums adds direct changes and reports the breakdown
+3. OQBaseActor records maximums before an effect operation; OQActiveEffect operation callbacks of the initiating client await one follow-up actor update
+4. Sheet: wand and tooltip on changed HP/MP maximums
+5. Actors page, in-world QA (character/NPC, linked/unlinked), review
+<!-- SECTION:PLAN:END -->

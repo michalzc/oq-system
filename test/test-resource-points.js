@@ -1,5 +1,6 @@
 import expect from 'expect.js';
 import {
+  adjustForMaximumChange,
   applyBarInput,
   availablePoints,
   availableTemporaryPoints,
@@ -466,6 +467,50 @@ describe('resource-points.js', function () {
         expect(() => applyBarInput(state(6, 10), value, true)).to.throwError(RangeError);
         expect(() => applyBarInput(state(6, 10), value, false)).to.throwError(RangeError);
       }
+    });
+  });
+
+  describe('#adjustForMaximumChange()', function () {
+    const vigour = [{ id: 'v', label: 'Vigour', remaining: 4 }];
+    /** The ordinary points after each new maximum in turn, starting from `value`/`max`. */
+    const transitions = (value, max, ...newMaximums) => {
+      let state = { value, max, pools: vigour };
+      return newMaximums.map((newMax) => {
+        ({ state } = adjustForMaximumChange(state, newMax));
+        expect(state.max).to.be(newMax);
+        expect(state.pools).to.be(vigour);
+        return state.value;
+      });
+    };
+
+    it('Should raise current points with the maximum and lower them again, leaving pools alone', function () {
+      expect(transitions(6, 10, 14, 10)).to.eql([10, 6]);
+    });
+
+    it('Should lower current points with the maximum and raise them again', function () {
+      expect(transitions(6, 10, 6, 10)).to.eql([2, 6]);
+    });
+
+    it('Should floor current points at zero without a hidden debt', function () {
+      expect(transitions(6, 10, 2, 10)).to.eql([0, 8]);
+      expect(transitions(2, 14, 10)).to.eql([0]);
+    });
+
+    it('Should move current points by the change in maximum, not in the characteristic (CON +4: 10 to 12)', function () {
+      expect(transitions(6, 10, 12)).to.eql([8]);
+    });
+
+    it('Should follow disabling, enabling and editing to +6 by the resulting change only', function () {
+      expect(transitions(10, 14, 10, 14, 14, 16)).to.eql([6, 10, 10, 12]);
+    });
+
+    it('Should keep current points within a maximum pushed below zero', function () {
+      expect(transitions(6, 10, -2, 10)).to.eql([0, 10]);
+    });
+
+    it('Should change nothing when the maximum stays the same', function () {
+      const state = { value: 6, max: 10, pools: vigour };
+      expect(adjustForMaximumChange(state, 10).state).to.eql(state);
     });
   });
 });

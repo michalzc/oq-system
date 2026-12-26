@@ -37,6 +37,24 @@ function renderContributionsTooltip(data) {
   });
 }
 
+/**
+ * The effects on some characteristics, for the tooltip of a value calculated from them: `Con +4`.
+ * @param {object[]} characteristics from `withCharacteristicLabels`
+ * @returns {{needsReview: boolean, contributions: object[]}}
+ */
+function characteristicContributions(characteristics) {
+  return {
+    needsReview: characteristics.some(({ effects }) => effects?.needsReview),
+    contributions: characteristics.flatMap(({ effects, abbr }) => {
+      const characteristic = game.i18n.localize(abbr);
+      return (effects?.contributions ?? []).map((contribution) => ({
+        ...contribution,
+        amount: `${characteristic} ${formatContribution(contribution)}`,
+      }));
+    }),
+  };
+}
+
 export class OQActorBaseSheet extends foundry.applications.api.HandlebarsApplicationMixin(
   foundry.applications.sheets.ActorSheetV2,
 ) {
@@ -148,26 +166,36 @@ export class OQActorBaseSheet extends foundry.applications.api.HandlebarsApplica
 
   /**
    * Tooltips listing the effects that changed an attribute, a characteristic or the declared combat order and by how
-   * much, keyed by attribute or characteristic (`initiative` for combat order). One without a tooltip is not changed by
-   * effects.
+   * much, keyed by attribute or characteristic (`initiative` for combat order; `hp` and `mp` for their maximums). One
+   * without a tooltip is not changed by effects. The HP maximum also lists the effects on CON and SIZ.
    * @returns {Promise<Object<string, string>>}
    */
   async prepareEffectTooltips() {
     const attributes = withAttributeLabels(this.actor.system.attributes);
     attributes.initiative.label = 'OQ.Labels.Initiative';
+    attributes.hp.label = 'OQ.Effects.Targets.hpMax';
+    attributes.mp.label = 'OQ.Effects.Targets.mpMax';
     const characteristics = withCharacteristicLabels(this.actor.system.characteristics);
+    const inherited = { hp: characteristicContributions([characteristics.con, characteristics.siz]) };
     const tooltips = await Promise.all(
-      [...Object.entries(_.pick(attributes, ['mr', 'ap', 'initiative'])), ...Object.entries(characteristics)]
+      [
+        ...Object.entries(_.pick(attributes, ['hp', 'mp', 'mr', 'ap', 'initiative'])),
+        ...Object.entries(characteristics),
+      ]
         .filter(([, { effects }]) => effects)
         .map(async ([key, { effects, label }]) => [
           key,
           await renderContributionsTooltip({
             ...effects,
             label,
-            contributions: effects.contributions.map((contribution) => ({
-              ...contribution,
-              amount: formatContribution(contribution),
-            })),
+            needsReview: effects.needsReview || inherited[key]?.needsReview,
+            contributions: [
+              ...(inherited[key]?.contributions ?? []),
+              ...effects.contributions.map((contribution) => ({
+                ...contribution,
+                amount: formatContribution(contribution),
+              })),
+            ],
           }),
         ]),
     );
@@ -186,20 +214,12 @@ export class OQActorBaseSheet extends foundry.applications.api.HandlebarsApplica
       skills.map(async (skill) => {
         const { value, learnedValue } = skill.system.rollValues;
         const referenced = referencedCharacteristics(skill.system.formula).map((key) => characteristics[key]);
-        const contributions = referenced.flatMap(({ effects, abbr }) => {
-          const characteristic = game.i18n.localize(abbr);
-          return (effects?.contributions ?? []).map((contribution) => ({
-            ...contribution,
-            amount: `${characteristic} ${formatContribution(contribution)}`,
-          }));
-        });
         const html = await renderContributionsTooltip({
           label: skill.name,
           value,
           unmodifiedLabel: 'OQ.Effects.Learned',
           unmodified: learnedValue,
-          needsReview: referenced.some(({ effects }) => effects?.needsReview),
-          contributions,
+          ...characteristicContributions(referenced),
         });
         return [skill.id, html];
       }),

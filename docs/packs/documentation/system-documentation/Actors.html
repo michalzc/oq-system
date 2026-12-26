@@ -137,7 +137,8 @@
 <p>An effect records an ongoing benefit or restriction on a creature: a spell, a blessing, a curse or a ruling. It
     can change values on the sheet, and it can simply remind everyone of a rule. Effects never rewrite the actor's
     stored values: they are applied each time the sheet is calculated, so disabling or deleting an effect restores
-    the values it changed.</p>
+    the values it changed. The one exception is current Hit Points and Magic Points, which move with their maximums:
+    see <em>Effects on maximums</em> below.</p>
 
 <h3>Effects list</h3>
 <p>Characters have an <strong>Effects</strong> tab; NPCs have an <strong>Effects</strong> section at the end of the
@@ -167,7 +168,8 @@
     <li><strong>Changes</strong>: the values the effect changes. <strong>Add change</strong> adds a row; the trash
         icon removes one. Each row has a target, an operation and a value. The editor offers only the targets the
         system supports: <strong>Armour points</strong>, <strong>Movement rate</strong>, each characteristic, from
-        <strong>Strength</strong> to <strong>Charisma</strong>, <strong>Combat order</strong> and
+        <strong>Strength</strong> to <strong>Charisma</strong>, <strong>Hit Points maximum</strong>,
+        <strong>Magic Points maximum</strong>, <strong>Combat order</strong> and
         <strong>Skill test modifier</strong>. The characteristics, armour points and movement rate have these
         operations:
         <ul>
@@ -179,6 +181,8 @@
         </ul>
         Movement rate and characteristic rows also have an optional <strong>Minimum</strong>: the rule's floor, such
         as Slow's 1m or Diminish's 1.
+        The <strong>Hit Points</strong> and <strong>Magic Points maximum</strong> only add, and move the current points
+        too: see <em>Effects on maximums</em> below.
         <strong>Combat order</strong> only adds: see <em>Recipe: Coordination</em> below.
         A <strong>Skill test modifier</strong> row changes tests without changing the skill itself. Its
         <strong>Applies to</strong> list chooses the tests: a <em>Named skill</em>, picked in the list next to it; a
@@ -226,6 +230,23 @@
 <p>Typing a negative number into a skill's advances sets the learned value, not the effective one: effects never
     become advances.</p>
 
+<h3>Effects on maximums</h3>
+<p>An effect can change the maximum of Hit Points or Magic Points directly, or the Hit Points maximum through CON or
+    SIZ. When the maximum changes this way, the current points move by the same amount. A creature at HP 6/10 that
+    gets an effect with <em>Hit Points maximum</em>, <em>Add</em>, <em>4</em> goes to 10/14, and back to 6/10 when the
+    effect is disabled or deleted. Changing the 4 to 6 moves the points by the difference, to 12/16. What counts is the
+    change in the maximum, not in the characteristic: with CON 10 and SIZ 10, Enhance CON 4 raises the maximum by
+    2.</p>
+<p>A negative change lowers the current points the same way, but never below zero, and points lost to that limit are
+    not remembered: −8 on HP 6/10 gives 0/2, and ending the effect gives 8/10. Likewise, a creature that dropped to 2/14
+    under the +4 effect is at 0/10 when it ends.</p>
+<p>Points move only when an effect is created, edited, enabled, disabled or deleted. Reloading the world never
+    repeats the adjustment, and temporary Hit Points and Magic Points are never touched. Changing a characteristic or a
+    modifier in the Characteristics or Attributes dialogue (or a characteristic on the NPC sheet) is not an effect: it
+    changes the maximum, and only lowers the current points shown if they would be above it.</p>
+<p>POW is different: effects on POW change neither the maximum nor the current Magic Points. Use <em>Magic Points
+    maximum</em> when a rule changes the capacity itself.</p>
+
 <h3>Recipe: Protection</h3>
 <p>Protection gives one extra armour point per point of magnitude. To record Protection 3 cast on a character
     wearing 2 AP leather:</p>
@@ -259,9 +280,8 @@
     <em>Add</em>, <em>2</em>. STR shows 14 with the wand icon. Skills whose formula uses STR rise with it (Close
     Combat <code>@str+@dex</code> by 2), the Damage Modifier goes from none to +1d4 (STR + SIZ 27) and weapon damage
     that includes it follows, such as 1D8 becoming 1D8 +1D4. Disabling or deleting the effect restores all of it.</p>
-<p>Enhance CON or SIZ changes the Hit Points maximum, but not the current Hit Points: raise or lower them by hand
-    if the creature should gain or lose the points. Enhance POW changes neither the maximum nor the
-    current Magic Points.</p>
+<p>Enhance CON or SIZ changes the Hit Points maximum, and the current Hit Points with it: see <em>Effects on
+    maximums</em> above. Enhance POW changes neither the maximum nor the current Magic Points.</p>
 
 <h3>Recipe: Enhance Skill</h3>
 <p>Enhance Skill adds 10% per point of magnitude to tests of one skill. To record Enhance Skill 1 on Stealth, create
