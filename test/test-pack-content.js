@@ -215,9 +215,32 @@ const TREATMENTS = ['Automated', 'Assisted', 'Manual'];
 // Token status markers the coverage rows may name: the condition palette, by its English labels.
 const en = yaml.load(readFileSync(new URL('../src/lang/en.yaml', import.meta.url), 'utf8'));
 const STATUS_MARKERS = ConditionPalette.map(({ id }) => en.OQ.Conditions[id].Label);
-// A named marker in coverage text: "the Prone status marker",
-// "(Unconscious marker)", "Blinded or Deafened status marker".
-const NAMED_MARKER = /\b([A-Z][a-z]+(?: [A-Z][a-z]+)?)(?: or ([A-Z][a-z]+))? (?:status )?markers?\b/g;
+
+/**
+ * The marker names in coverage text that are not in the palette. Every "marker" must follow a palette label ("the Prone
+ * status marker", "the Blinded or Deafened marker") or refer back to one named before ("remove the marker", "the effect
+ * and markers"); anything else is returned, so an unknown or misspelt name is never skipped.
+ */
+function unknownMarkers(text) {
+  const endsWithLabel = (words) => STATUS_MARKERS.find((label) => new RegExp(`\\b${label}$`).test(words));
+  const unknown = [];
+  for (const match of text.matchAll(/ (?:status )?markers?\b/g)) {
+    let words = text.slice(0, match.index);
+    if (/\b(?:the|and|or)$/.test(words)) continue;
+    // Walk back through a list: "Prone, Blinded or Deafened".
+    for (let listed = true; listed; ) {
+      const label = endsWithLabel(words);
+      if (!label) {
+        unknown.push(words.split(' ').slice(-3).join(' '));
+        break;
+      }
+      const rest = words.slice(0, -label.length);
+      words = rest.replace(/(?:,| or| and) $/, '');
+      listed = words !== rest;
+    }
+  }
+  return unknown;
+}
 const SPELL_LINK = /@UUID\[Compendium\.oq\.oq-system-spells\.Item\.([a-zA-Z0-9]{16})\]/;
 
 const bestiary = loadPack('bestiary').find((journal) => journal.name === 'Bestiary');
@@ -614,14 +637,25 @@ describe('Pack content', function () {
     it('Should name only status markers that exist', function () {
       for (const page of coverage.pages) {
         const text = page.text.content.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
-        for (const match of text.matchAll(NAMED_MARKER)) {
-          for (const name of match.slice(1).filter(Boolean)) {
-            assert.ok(
-              STATUS_MARKERS.includes(name),
-              `The ${page.name} page names the marker "${name}", which does not exist`,
-            );
-          }
-        }
+        assert.deepEqual(unknownMarkers(text), [], `Markers the ${page.name} page names that do not exist`);
+      }
+    });
+
+    it('Should recognise unknown marker names in any wording', function () {
+      for (const text of [
+        'put the Prone status marker',
+        'the Fatigued or Heavily fatigued marker',
+        'remove the marker',
+      ]) {
+        assert.deepEqual(unknownMarkers(text), [], text);
+      }
+      for (const text of [
+        'the Restrained marker',
+        'the prone marker',
+        'the Frozen and Prone markers',
+        'a status marker',
+      ]) {
+        assert.equal(unknownMarkers(text).length, 1, text);
       }
     });
   });

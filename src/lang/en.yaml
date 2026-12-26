@@ -42,8 +42,8 @@ OQ:
     blind:
       Label: Blinded
       Summary: >-
-        Cannot see. Ranged attacks at −50; the Referee rules on other tests. Token vision does not change. (SRD: Combat,
-        Ranged Attack Situational Modifiers; Personal Magic, Block Sense)
+        Cannot see. Ranged attacks at −50. The SRD gives no other modifiers: the Referee rules on other tests. Token
+        vision does not change. (SRD: Combat, Ranged Attack Situational Modifiers; Personal Magic, Block Sense)
     burning:
       Label: Burning
       Summary: >-
@@ -58,29 +58,33 @@ OQ:
     deaf:
       Label: Deafened
       Summary: >-
-        Cannot hear. The Referee rules on the tests and actions affected; nothing is restricted automatically. (SRD:
-        Personal Magic, Block Sense)
+        Cannot hear. The SRD gives no modifiers: the Referee rules on the tests and actions affected. Nothing is
+        restricted automatically. (SRD: Personal Magic, Block Sense)
     disease:
       Label: Diseased
       Summary: >-
         Potency, delay, progression, recovery and treatment depend on the disease. Resist with Resilience against its
-        potency, again after each delay. (SRD: Spot Rules, Disease)
+        potency; after a failure, test again after each delay until a test succeeds. (SRD: Spot Rules, Disease)
     entangled:
       Label: Entangled
       Summary: >-
-        Caught and unable to move freely; the way out depends on the source. A spider’s web: escape with Athletics
-        against the attack roll that caught the creature, so note that roll, or destroy the web, which has HP equal to
-        the spider’s POW × 2. (SRD: Creatures, The Animal List)
+        Caught in a web, net or the like. The SRD gives no general penalties: the Referee rules on movement and actions.
+        The way out depends on the source. A spider’s web: escape with Athletics against the attack roll that caught the
+        creature, so note that roll, or destroy the web, which has HP equal to the spider’s POW × 2. (SRD: Creatures,
+        The Animal List)
     fatigued:
       Label: Fatigued
       Summary: >-
         All skill tests −20, movement rate down by a quarter, DEX and INT −3 each. Complete rest for 20 − CON hours or a
-        Vigour spell removes it. This marker alone changes nothing. (SRD: Spot Rules, Fatigue)
+        Vigour spell removes it; Restore Energy removes one fatigue level per point of magnitude. This marker alone
+        changes nothing. (SRD: Spot Rules, Fatigue; Personal Magic, Restore Energy)
     heavilyFatigued:
       Label: Heavily fatigued
       Summary: >-
-        The penalties of fatigue rise to −50; the Referee rules on the other consequences. Complete rest for 20 − CON
-        hours or a Vigour spell removes it. This marker alone changes nothing. (SRD: Spot Rules, Fatigue)
+        The penalties of fatigue rise to −50. The SRD does not say how DEX, INT and movement rate change: the Referee
+        rules on them. Complete rest for 20 − CON hours or a Vigour spell removes it; Restore Energy removes one fatigue
+        level per point of magnitude. This marker alone changes nothing. (SRD: Spot Rules, Fatigue; Personal Magic,
+        Restore Energy)
     held:
       Label: Held
       Summary: >-
@@ -96,8 +100,9 @@ OQ:
     paralysis:
       Label: Paralysed
       Summary: >-
-        Cannot move. Onset, duration and ending depend on the source: ghoul venom lasts 1D10 hours or until healing
-        restores at least 1 HP; spider venom paralyses at DEX 0. (SRD: Creatures, Ghoul and Animal Poisons)
+        The SRD does not define its limits: the Referee rules on what the creature can still do. Onset, duration and
+        ending depend on the source: ghoul venom lasts 1D10 hours or until healing restores at least 1 HP; spider venom
+        paralyses at DEX 0. (SRD: Creatures, Ghoul and Animal Poisons)
     poison:
       Label: Poisoned
       Summary: >-
@@ -117,8 +122,8 @@ OQ:
     stuck:
       Label: Stuck
       Summary: >-
-        Stuck in glue or the like, for one round at first. On later rounds, Athletics against the magnitude × 10 breaks
-        free. (SRD: Personal Magic, Glue)
+        Stuck in place; the way out depends on the source. The Glue spell: stuck for one round, then Athletics against
+        the magnitude × 10 each round to break free. (SRD: Personal Magic, Glue)
     surprised:
       Label: Surprised
       Summary: >-
@@ -127,9 +132,10 @@ OQ:
     unconscious:
       Label: Unconscious
       Summary: >-
-        Out cold. Waking depends on the cause: 3D6 minutes after a fatigue fumble, one regained Magic Point after
-        falling to zero MP, or as the injury dictates. (SRD: Spot Rules, Fatigue; Personal Magic, Magic Points; Combat,
-        Zero Hit Points)
+        Out cold. Waking depends on the cause: 3D6 minutes after a fatigue fumble; one regained Magic Point after
+        falling to zero MP; after a mortal wound, a successful Resilience test once healed, or 1D6 hours after spending
+        a Fortune point. (SRD: Spot Rules, Fatigue; Personal Magic, Magic Points; Combat, Healing Wounds and Zero Hit
+        Points)
   Dialog:
     AllPoints: All
     Base: Base

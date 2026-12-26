@@ -19,6 +19,8 @@ export class OQSkill extends OQBaseItem {
   }
 
   evalRollSafe(formula, rollData) {
+    // A new skill has no formula yet, and Foundry cannot evaluate an empty roll.
+    if (!formula?.trim()) return 0;
     try {
       return new Roll(formula, rollData).evaluateSync().total;
     } catch (e) {

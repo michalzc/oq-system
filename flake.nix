@@ -43,6 +43,8 @@
           worldId = "oq-dev";
           worldTitle = "OpenQuest Development";
           autoJoin = "Gamemaster";
+          # Headless Chromium gets no WebGL without it, and Foundry pages do not load without WebGL.
+          browserArgs = [ "--enable-gpu" ];
           buildCommand = [
             "${yarn}/bin/yarn"
             "build"

@@ -26,10 +26,12 @@
 </ul>
 
 <h2>Dead and defeated</h2>
-<p>Dead is the one condition Foundry acts on: a combatant marked Dead counts as defeated, the combat tracker shows a
-    skull and the turn is skipped when <em>Skip Defeated</em> is on. Marking a combatant defeated in the tracker also
-    marks it Dead. Only a person sets or clears Dead: a creature at zero Hit Points is not marked, because a non-lethal
-    blow, a Fortune point or quick healing may still save it.</p>
+<p>Dead is the one condition Foundry acts on: a combatant marked Dead counts as defeated, the skull button the GM has in
+    the combat tracker lights up, and the turn is skipped when <em>Skip Defeated</em> is on. That button also marks the
+    creature Dead, and clears the mark again. To bring a combatant back, use the button rather than the token HUD, which
+    leaves the combatant defeated if the tracker marked it; any other effect that carries Dead, such as one from an
+    earlier version, must also be deleted from the actor's effects. Only a person sets or clears Dead: a creature at
+    zero Hit Points is not marked, because a non-lethal blow, a Fortune point or quick healing may still save it.</p>
 
 <h2>Conditions</h2>
 <p>References are to sections of the OpenQuest SRD.</p>
@@ -49,8 +51,8 @@
 </tr>
 <tr>
 <td><strong>Unconscious</strong></td>
-<td>Out cold. Waking depends on the cause: 3D6 minutes after a fatigue fumble, one regained Magic Point after falling to zero MP, or as the injury dictates.</td>
-<td>Spot Rules, Fatigue; Personal Magic, Magic Points; Combat, Zero Hit Points</td>
+<td>Out cold. Waking depends on the cause: 3D6 minutes after a fatigue fumble; one regained Magic Point after falling to zero MP; after a mortal wound, a successful Resilience test once healed, or 1D6 hours after spending a Fortune point.</td>
+<td>Spot Rules, Fatigue; Personal Magic, Magic Points; Combat, Healing Wounds and Zero Hit Points</td>
 </tr>
 <tr>
 <td><strong>Asleep</strong></td>
@@ -69,27 +71,27 @@
 </tr>
 <tr>
 <td><strong>Fatigued</strong></td>
-<td>All skill tests −20, movement rate down by a quarter, DEX and INT −3 each. Complete rest for 20 − CON hours or a Vigour spell removes it. This marker alone changes nothing.</td>
-<td>Spot Rules, Fatigue</td>
+<td>All skill tests −20, movement rate down by a quarter, DEX and INT −3 each. Complete rest for 20 − CON hours or a Vigour spell removes it; Restore Energy removes one fatigue level per point of magnitude. This marker alone changes nothing.</td>
+<td>Spot Rules, Fatigue; Personal Magic, Restore Energy</td>
 </tr>
 <tr>
 <td><strong>Heavily fatigued</strong></td>
-<td>The penalties of fatigue rise to −50; the Referee rules on the other consequences. Complete rest for 20 − CON hours or a Vigour spell removes it. This marker alone changes nothing.</td>
-<td>Spot Rules, Fatigue</td>
+<td>The penalties of fatigue rise to −50. The SRD does not say how DEX, INT and movement rate change: the Referee rules on them. Complete rest for 20 − CON hours or a Vigour spell removes it; Restore Energy removes one fatigue level per point of magnitude. This marker alone changes nothing.</td>
+<td>Spot Rules, Fatigue; Personal Magic, Restore Energy</td>
 </tr>
 <tr>
 <td><strong>Blinded</strong></td>
-<td>Cannot see. Ranged attacks at −50; the Referee rules on other tests. Token vision does not change.</td>
+<td>Cannot see. Ranged attacks at −50. The SRD gives no other modifiers: the Referee rules on other tests. Token vision does not change.</td>
 <td>Combat, Ranged Attack Situational Modifiers; Personal Magic, Block Sense</td>
 </tr>
 <tr>
 <td><strong>Deafened</strong></td>
-<td>Cannot hear. The Referee rules on the tests and actions affected; nothing is restricted automatically.</td>
+<td>Cannot hear. The SRD gives no modifiers: the Referee rules on the tests and actions affected. Nothing is restricted automatically.</td>
 <td>Personal Magic, Block Sense</td>
 </tr>
 <tr>
 <td><strong>Paralysed</strong></td>
-<td>Cannot move. Onset, duration and ending depend on the source: ghoul venom lasts 1D10 hours or until healing restores at least 1 HP; spider venom paralyses at DEX 0.</td>
+<td>The SRD does not define its limits: the Referee rules on what the creature can still do. Onset, duration and ending depend on the source: ghoul venom lasts 1D10 hours or until healing restores at least 1 HP; spider venom paralyses at DEX 0.</td>
 <td>Creatures, Ghoul and Animal Poisons</td>
 </tr>
 <tr>
@@ -99,12 +101,12 @@
 </tr>
 <tr>
 <td><strong>Entangled</strong></td>
-<td>Caught and unable to move freely; the way out depends on the source. A spider’s web: escape with Athletics against the attack roll that caught the creature, so note that roll, or destroy the web, which has HP equal to the spider’s POW × 2.</td>
+<td>Caught in a web, net or the like. The SRD gives no general penalties: the Referee rules on movement and actions. The way out depends on the source. A spider’s web: escape with Athletics against the attack roll that caught the creature, so note that roll, or destroy the web, which has HP equal to the spider’s POW × 2.</td>
 <td>Creatures, The Animal List</td>
 </tr>
 <tr>
 <td><strong>Stuck</strong></td>
-<td>Stuck in glue or the like, for one round at first. On later rounds, Athletics against the magnitude × 10 breaks free.</td>
+<td>Stuck in place; the way out depends on the source. The Glue spell: stuck for one round, then Athletics against the magnitude × 10 each round to break free.</td>
 <td>Personal Magic, Glue</td>
 </tr>
 <tr>
@@ -119,7 +121,7 @@
 </tr>
 <tr>
 <td><strong>Diseased</strong></td>
-<td>Potency, delay, progression, recovery and treatment depend on the disease. Resist with Resilience against its potency, again after each delay.</td>
+<td>Potency, delay, progression, recovery and treatment depend on the disease. Resist with Resilience against its potency; after a failure, test again after each delay until a test succeeds.</td>
 <td>Spot Rules, Disease</td>
 </tr>
 <tr>

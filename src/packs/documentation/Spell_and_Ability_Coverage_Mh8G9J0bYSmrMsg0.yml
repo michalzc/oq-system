@@ -205,7 +205,7 @@ pages:
         <td>@UUID[Compendium.oq.oq-system-spells.Item.ozNubPa2QeVHcBe4]{Block Sense (Sense)}</td>
         <td>Manual</td>
         <td>Nothing beyond the cast.</td>
-        <td>Choose the sense and resolve resistance. Put a status marker on the token (Blinded or Deafened where it fits) or add a reminder effect; the GM rules on affected actions and removes it when the spell ends.</td>
+        <td>Choose the sense and resolve resistance. For sight or hearing, put the Blinded or Deafened status marker on the token; for another sense, add a reminder effect; the GM rules on affected actions and removes it when the spell ends.</td>
         </tr>
         <tr>
         <td>@UUID[Compendium.oq.oq-system-spells.Item.Guze8QoPo8pHfNAE]{Call Spirit (Type)}</td>
@@ -373,7 +373,7 @@ pages:
         <td>@UUID[Compendium.oq.oq-system-spells.Item.HVxhfYTp8OK3Nfig]{Glue}</td>
         <td>Manual</td>
         <td>Nothing beyond the cast.</td>
-        <td>Whoever enters or tries to escape tests Athletics against magnitude ×10; a stuck creature is held for the round. Put a status marker on the token or add a reminder effect.</td>
+        <td>Whoever enters or tries to escape tests Athletics against magnitude ×10; a stuck creature is held for the round. Put the Stuck status marker on the token.</td>
         </tr>
         <tr>
         <td>@UUID[Compendium.oq.oq-system-spells.Item.2iuxEOg9k5rqfARf]{Harden}</td>
@@ -487,13 +487,13 @@ pages:
         <td>@UUID[Compendium.oq.oq-system-spells.Item.cp8ivAlWQwPKvOmS]{Restore Energy}</td>
         <td>Manual</td>
         <td>Nothing beyond the cast.</td>
-        <td>Remove one fatigue level per point of magnitude in your notes; the system does not track fatigue.</td>
+        <td>Remove one fatigue level per point of magnitude: remove or change the Fatigued or Heavily fatigued status marker on the token.</td>
         </tr>
         <tr>
         <td>@UUID[Compendium.oq.oq-system-spells.Item.gFDVZ3s5sFMurNUK]{Sap Energy}</td>
         <td>Manual</td>
         <td>Nothing beyond the cast.</td>
-        <td>Resolve the Resilience test, then add one fatigue level per point of magnitude in your notes; the system does not track fatigue.</td>
+        <td>Resolve the Resilience test, then add one fatigue level per point of magnitude: put the Fatigued or Heavily fatigued status marker on the token.</td>
         </tr>
         <tr>
         <td>@UUID[Compendium.oq.oq-system-spells.Item.mkwN0uOp91TtfqgZ]{Scare}</td>
@@ -752,7 +752,7 @@ pages:
         <td>@UUID[Compendium.oq.oq-system-spells.Item.i3NHltbvhBHnbKkn]{Invisibility}</td>
         <td>Manual</td>
         <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
-        <td>Put a status marker on the token or add a reminder effect. Observers enter −20 in Other Mods on Perception tests to notice the recipient. It ends when the recipient attacks, casts or loses concentration.</td>
+        <td>Put the Invisible status marker on the token. Observers enter −20 in Other Mods on Perception tests to notice the recipient. It ends when the recipient attacks, casts or loses concentration.</td>
         </tr>
         <tr>
         <td>@UUID[Compendium.oq.oq-system-spells.Item.NeA6bNptFoxI3HOc]{Jigsaw}</td>
@@ -884,7 +884,7 @@ pages:
         <td>@UUID[Compendium.oq.oq-system-spells.Item.4rqfsDSILFs1UCyl]{Sun Disc}</td>
         <td>Manual</td>
         <td>Nothing beyond the cast (the remaining magnitude is used up).</td>
-        <td>The target tests Dodge; on failure it is blinded for 1D4 hours (Blinded status marker). The caster enters +50 in Other Mods on resistance tests against cold. Ice melting and light are described by the GM.</td>
+        <td>The target tests Dodge; on failure it is blinded for 1D4 hours (Blinded status marker). Anyone the disc touches enters +50 in Other Mods on resistance tests against cold. Ice melting and light are described by the GM.</td>
         </tr>
         <tr>
         <td>@UUID[Compendium.oq.oq-system-spells.Item.qMmMlJb18wsdBDrT]{Sunspear}</td>
