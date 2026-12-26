@@ -18,8 +18,8 @@ with data reads and screenshots.
    the old build until direnv reloads. Check `nix run .#start-dev -- status > /dev/null 2>&1`: 0 ready, 1 starting or
    restarting the world, 2 none runs. On 2, also check `curl -sf http://127.0.0.1:32000 > /dev/null`: Foundry may run
    without `start-dev` (`start-foundry`).
-   - **Nothing runs:** start `nix run .#start-dev -- --headless --watch` in the background, its output in a log in the
-     scratchpad, then wait for ready, or for the session to die:
+   - **Nothing runs:** start `nix run .#start-dev -- --headless --watch` with `run_in_background`, its output in a
+     log in the scratchpad, then wait for ready, or for the session to die:
 
      ```sh
      sleep 10; timeout 300 sh -c 'while :; do nix run .#start-dev -- status > /dev/null 2>&1; s=$?
@@ -29,7 +29,8 @@ with data reads and screenshots.
      Exit 0 is ready; on 2 (it died) or 124 (timeout) the reason is in the log. It exits 1 at once if Foundry needs its
      license entered: ask the user to run `start-dev` with a window once. Once ready the tab is on `/game` as
      Gamemaster; `list_pages`. Keep the session through review so fixes are verified without a cold start, then stop it
-     with TaskStop (the Chromium `ERROR:` lines a headless session logs as it stops are harmless).
+     with TaskStop, once the last script's result is read and its fixtures are gone (the Chromium `ERROR:` lines a
+     headless session logs as it stops are harmless).
    - **A session runs that this conversation did not start:** it is the user's. Attach and `reload` (step 2), but ask
      before `restart-world`, and never stop it. Without `--watch`, `reload` exits 1: build and reload by hand (step 2).
    - **Foundry runs without `start-dev`** (usually the user's `start-foundry`, which starts only the server: no build,
@@ -98,7 +99,8 @@ with data reads and screenshots.
      (`viewport: '1400x900x1'`): the full window returns images of about 2500×2000 px.
      Call `emulate` without `viewport` when the QA is done, to give the user their window back. To show a tooltip
      first: `game.tooltip.activate(element)`. Shoot every sheet type a changed template appears on, one at a time
-     and unobstructed: a layout bug hidden behind an overlapping window goes unseen.
+     and unobstructed: a layout bug hidden behind an overlapping window goes unseen. Fill one row with a long name and
+     several values of whatever can repeat; short data hides clipping.
    - Every control of a form the change touches, not only the ones the scenario needs: set each `select`/`input`
      and fire `change` on it while a `window` `error` listener records exceptions. Core listeners that throw on a
      change (see `docs/foundry-v14-notes.md`, Active Effects) leave no console warning and no visible trace.
@@ -118,6 +120,26 @@ Expect five entries in `passed`. The script opens two synthetic cards in one GM 
 keeps Protection at 4 AP, edits a marked effect's duration during review, ends Fanaticism and checks its receipt,
 then replaces Protection after an unrelated removal and checks for 5 AP. It posts nothing to chat and closes its
 dialogs and deletes its temporary actor on success or failure. Check separate clients manually for permission changes.
+
+## Recipe: character and NPC, linked and unlinked
+
+For acceptance rows that ask for every combination, pass the entire file
+[tools/qa-fixtures-create.js](../../../tools/qa-fixtures-create.js) as the `function` argument. It creates a scene with
+a linked and an unlinked character and NPC (two tokens of each unlinked actor) and an active encounter with all six
+tokens, views the scene and returns the IDs. They stay in `localStorage['oq-qa-fixtures']` across reloads; loop over
+`tokens` so that every step runs on every combination. When done, pass
+[tools/qa-fixtures-remove.js](../../../tools/qa-fixtures-remove.js): it returns `Removed`.
+
+## Recipe: is it the branch?
+
+To tell a regression from behaviour that was there before, run one probe on both builds, unchanged:
+
+1. Run it on the branch's build. Have it return a marker of the branch, such as
+   `'newMethod' in game.actors.contents[0]`.
+2. `node tools/build-ref.mjs master`, then `navigate_page` with `type: reload, ignoreCache: true`. Save no source file
+   meanwhile: the watcher would put the branch's code back. Packs stay the branch's.
+3. Run the same probe; the marker shows which build answered.
+4. `yarn build:code` and reload to restore the branch's code.
 
 ## Recipe: build an effect in the editor
 
@@ -147,6 +169,9 @@ migration's dialog with Retry, then reload without the script.
 
 ## Traps
 
+- An unlinked token named like its actor loses effects or items created in one batch as its actor's first write: they
+  show until the reload. Create them one per call, or use the fixtures recipe (`docs/foundry-v14-notes.md`, Unlinked
+  tokens).
 - "Vision unchanged" passes vacuously where tokens have no vision source, as on the default `oq-dev` scene. Test on a
   temporary scene with `tokenVision: true` and global light, with the viewing token controlled and
   `token.object.vision.active` true. Then break the behaviour on purpose (e.g. restore

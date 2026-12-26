@@ -59,11 +59,6 @@
     "stylelint-config-recommended-less": "^3.0.1",
     "vite": "^8.2.1"
   },
-  "lint-staged": {
-    "*.(js|cjs|mjs)": "eslint --fix",
-    "*.(less)": "stylelint",
-    "*.(json|yml|less)": "prettier --write"
-  },
   "dependencies": {
     "lodash-es": "^4.17.21"
   }
