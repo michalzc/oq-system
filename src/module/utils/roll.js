@@ -21,7 +21,8 @@ import { CriticalRules, FumbleRules } from '../consts/rules-config.js';
  * @property {string} rollType
  * @property {string} entityName
  * @property {number} value The skill as tested: its effective value
- * @property {number|undefined} learnedValue The skill without effects, which Master eligibility reads; `value` when absent
+ * @property {number|undefined} learnedValue The skill without effects, which Master eligibility reads; `value` when
+ *   absent
  * @property {object|undefined} skillMultiplier The skill multiplier of effects, from `skillTestMultiplier`: the factor
  *   in `value` applied to `value` (rounded down) before difficulty, with its sources in `contributions`
  * @property {object|undefined} magicModifier The magic modifier of effects, from `skillTestModifier`: the applied

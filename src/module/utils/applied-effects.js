@@ -33,7 +33,8 @@ function resolveDuration(templateDuration, magnitude) {
 
 /**
  * The key identifying a template across copies of its item: the item's compendium source, or the item itself when it
- * did not come from a compendium, plus the template's id. Copies of one SRD spell therefore share their templates' keys.
+ * did not come from a compendium, plus the template's id. Copies of one SRD spell therefore share their templates'
+ * keys.
  * @param {{uuid: string, compendiumSource?: string|null}} item the item bearing the template
  * @param {string} templateId
  * @returns {string} written like the template's UUID in that source
@@ -157,8 +158,8 @@ export function recipientKey({ tokenUuid, actorUuid, linked }) {
  * @param {object} options
  * @param {Array<{tokenUuid: string, actorUuid: string, linked: boolean, name: string, owned: boolean}>} options.targets
  *   the targeted tokens, `owned` when the user owns the token's actor
- * @param {{tokenUuid?: string|null, actorUuid: string, linked?: boolean, name: string, owned: boolean}|null} options.self
- *   the speaker as it is now, or null when it is gone
+ * @param {{tokenUuid?: string|null, actorUuid: string, linked?: boolean, name: string, owned: boolean}|null}
+ *   options.self the speaker as it is now, or null when it is gone
  * @param {boolean} options.isGM
  * @returns {{choices: Array<{key: string, name: string, tokenUuid: string|null, actorUuid: string, self: boolean,
  *   targeted: boolean, permitted: boolean}>, selected: string|undefined}}

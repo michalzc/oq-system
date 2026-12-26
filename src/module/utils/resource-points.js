@@ -61,8 +61,8 @@ function recoverExcess(current, max, label) {
 }
 
 /**
- * Legacy HP, stored by a version before 0.9 without a pool list (see {@link hasPoolList}, checked by callers), converted
- * to ordinary current points and pools. The normal maximum is computed from the stored characteristics and HP
+ * Legacy HP, stored by a version before 0.9 without a pool list (see {@link hasPoolList}, checked by callers),
+ * converted to ordinary current points and pools. The normal maximum is computed from the stored characteristics and HP
  * modifier, never read from the stored maximum.
  * @param {object} [characteristics] stored characteristics, `{siz: {base, mod}, con: {base, mod}, ...}`
  * @param {{value?: number, mod?: number}} hp stored HP

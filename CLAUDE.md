@@ -29,35 +29,25 @@ Run `yarn test`, `yarn lint` and `yarn build` before submitting changes, and `ya
 while the dev world runs, `yarn build:code` and `yarn check:packs` stand in for it. A pre-commit hook runs
 lint-staged (eslint --fix, stylelint, prettier). Prettier: single quotes, trailing commas, 120 columns.
 
-For in-world QA, follow [dev-world-qa](.claude/skills/dev-world-qa/SKILL.md) before launching Foundry.
-It covers the pinned launcher, browser checks and the Apply effect regression script.
-
 The optional Nix shell (`direnv allow` / `nix develop`) comes from the shared
 [`michalzc/foundry-dev`](https://github.com/michalzc/foundry-dev) flake (read its README before changing `flake.nix`).
-It provides `start-dev [--watch] [--headless]`, which runs `yarn build`, links `build/` into
-`foundryvtt-data/Data/systems/oq`, starts Foundry on port 32000 with the `oq-dev` world, opens Chromium with remote
-debugging on `127.0.0.1:9222` (the Chrome DevTools MCP in `.mcp.json` attaches to it) and joins as Gamemaster
-(`autoJoin` in `flake.nix`). `--watch` runs `yarn dev`; `--headless` opens no window. The session prints the Foundry
-tab's errors as `[browser]` lines. While it runs, from another terminal:
+It provides `start-dev [--watch] [--headless]`, which builds the system and runs Foundry with the `oq-dev` world; the
+[dev-world-qa](.claude/skills/dev-world-qa/SKILL.md) skill has its commands (`status`, `reload`, `restart-world`) and
+which one publishes which edit. Follow it before launching Foundry and for any in-world QA.
 
-- `start-dev status`: exit 0 when ready, 1 while starting or restarting the world, 2 when no session runs.
-- `start-dev reload` (needs `--watch`): waits for the watcher's rebuild, then reloads the tab until `game.ready`; if the
-  build failed it prints the error and exits 1 without reloading. Use it after code, style, template or lang edits.
-- `start-dev restart-world`: returns the world to Setup, runs `yarn build`, relaunches the world and joins again,
-  keeping Foundry and Chromium running. Use it after `src/packs/`, `src/system.yaml` or `vite.config.js` changes.
-
-A `flake.nix`/`flake.lock` change needs a full restart. The shell also creates the `foundryvtt-api` symlink to the
-Foundry sources, the place to look up Foundry v14 APIs; read `docs/foundry-v14-notes.md` first for its known traps
-(startup order, settings, forms, forcing dice). Without a `start-dev` session, refresh the browser after a rebuild;
-after changing `src/packs/`, return to Setup, run `yarn build:packs`, relaunch the world.
+The shell also creates the `foundryvtt-api` symlink to the Foundry sources, the place to look up Foundry v14 APIs; read
+`docs/foundry-v14-notes.md` first for its known traps (startup order, settings, forms, status effects, forcing dice).
+Without a `start-dev` session, refresh the browser after a rebuild; after changing `src/packs/`, return to Setup, run
+`yarn build:packs`, relaunch the world.
 
 ## Architecture
 
 **Entry point** `src/module/oq.js` registers everything on Foundry hooks: `init` (data models, document classes, sheets,
-Handlebars helpers, hooks, chat commands, settings, template preload, money service), `setup` (core setting defaults,
-in-memory migrations), `ready` (GM persists migrations). World documents are prepared after `init` and before `setup`,
-so anything data preparation reads (e.g. `CONFIG.OQ.Rules`) must be set during `init`. `CONFIG.OQ` is the `OQ` object
-from `consts/consts.js`, which aggregates `ActorConfig`, `ItemConfig`, `RollConfig`, `ChatConfig`, `SettingsConfig`.
+condition palette, Handlebars helpers, hooks, chat commands, settings, template preload, money service), `setup` (core
+setting defaults, in-memory migrations), `ready` (GM persists migrations). World documents are prepared after `init` and
+before `setup`, so anything data preparation reads (e.g. `CONFIG.OQ.Rules`) must be set during `init`. `CONFIG.OQ` is
+the `OQ` object from `consts/consts.js`, which aggregates `ActorConfig`, `ItemConfig`, `RollConfig`, `ChatConfig`,
+`SettingsConfig`.
 
 **Type dispatch through config.** Actor types (`character`, `npc`) and item types (`skill`, `weapon`, `armour`,
 `equipment`, `spell`, `specialAbility`) are mapped to their document class and sheet class in
@@ -134,6 +124,11 @@ Mocha with Node `assert` / `expect.js`, run in plain Node without Foundry. Tests
 be tested should stay free of direct Foundry API calls at import time.
 
 ## Agent skills
+
+### Code review
+
+`CODING_STANDARDS.md` holds this repo's judgement rules for reviewing a change. Name it in the standards reviewer's
+prompt, which must report a result for each of its sections.
 
 ### Issue tracker
 

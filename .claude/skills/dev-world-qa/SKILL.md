@@ -7,9 +7,10 @@ description: >-
 
 # In-world QA in the oq-dev world
 
-`start-dev` (see CLAUDE.md) runs Foundry on port 32000 with the `oq-dev` world and Chromium on `127.0.0.1:9222`, which
-the `chrome-devtools` MCP attaches to, and joins as Gamemaster. Drive the world with `evaluate_script`, check with data
-reads and screenshots.
+`start-dev` runs `yarn build`, links `build/` into `foundryvtt-data/Data/systems/oq`, starts Foundry on port 32000 with
+the `oq-dev` world and Chromium on `127.0.0.1:9222`, which the `chrome-devtools` MCP attaches to, and joins as
+Gamemaster. `--watch` also runs `yarn dev`; `--headless` opens no window. Drive the world with `evaluate_script`, check
+with data reads and screenshots.
 
 ## Steps
 
@@ -18,12 +19,17 @@ reads and screenshots.
    restarting the world, 2 none runs. On 2, also check `curl -sf http://127.0.0.1:32000 > /dev/null`: Foundry may run
    without `start-dev` (`start-foundry`).
    - **Nothing runs:** start `nix run .#start-dev -- --headless --watch` in the background, its output in a log in the
-     scratchpad, and wait with
-     `timeout 300 sh -c 'until nix run .#start-dev -- status > /dev/null 2>&1; do sleep 2; done'`; on a timeout the
-     reason is in the log. It exits 1 at once if Foundry needs its license entered: ask the user to run `start-dev`
-     with a window once. Once ready the tab is on `/game` as Gamemaster; `list_pages`. Keep the session through review
-     so fixes are verified without a cold start, then stop it with TaskStop (the Chromium `ERROR:` lines a headless
-     session logs as it stops are harmless).
+     scratchpad, then wait for ready, or for the session to die:
+
+     ```sh
+     sleep 10; timeout 300 sh -c 'while :; do nix run .#start-dev -- status > /dev/null 2>&1; s=$?
+       [ $s = 1 ] || exit $s; sleep 2; done'
+     ```
+
+     Exit 0 is ready; on 2 (it died) or 124 (timeout) the reason is in the log. It exits 1 at once if Foundry needs its
+     license entered: ask the user to run `start-dev` with a window once. Once ready the tab is on `/game` as
+     Gamemaster; `list_pages`. Keep the session through review so fixes are verified without a cold start, then stop it
+     with TaskStop (the Chromium `ERROR:` lines a headless session logs as it stops are harmless).
    - **A session runs that this conversation did not start:** it is the user's. Attach and `reload` (step 2), but ask
      before `restart-world`, and never stop it. Without `--watch`, `reload` exits 1: build and reload by hand (step 2).
    - **Foundry runs without `start-dev`** (usually the user's `start-foundry`, which starts only the server: no build,
@@ -141,6 +147,12 @@ migration's dialog with Retry, then reload without the script.
 
 ## Traps
 
+- "Vision unchanged" passes vacuously where tokens have no vision source, as on the default `oq-dev` scene. Test on a
+  temporary scene with `tokenVision: true` and global light, with the viewing token controlled and
+  `token.object.vision.active` true. Then break the behaviour on purpose (e.g. restore
+  `CONFIG.specialStatusEffects.INVISIBLE`) and see the check fail.
+- A player's view: create a temporary user, then `new_page` on `/join` with an `isolatedContext`, so its login does not
+  replace the GM's.
 - `take_snapshot` on `/game` includes the whole chat log: about 1,400 lines in `oq-dev`. Read state through
   `evaluate_script` instead.
 - A reload clears `window`: a helper one script defines there is gone in the next. Define helpers inside each script
