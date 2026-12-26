@@ -7,12 +7,12 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-25T01:33:52Z'
-updated_date: '2026-12-26T22:58:22Z'
+updated_date: '2026-12-26T23:07:33Z'
 field_updated_at:
   status: '2026-12-26T22:58:22.633Z'
   assignee: '2026-12-26T22:48:10.999Z'
-  content: '2026-12-26T22:58:22.633Z'
   labels: '2026-12-26T22:58:22.633Z'
+  content: '2026-12-26T23:07:33.926Z'
 labels:
   - chunk:Cnd1
 milestone: m-5
@@ -107,6 +107,15 @@ created: 2026-12-26T22:58:22Z
 Review 2026-12-26 (standards and spec): no blocking findings. Fixed: two sentences of the documentation, expired before disabled as the inactive reason (as on receipts), wording of the record types. Left: a disabled effect bound to a missing skill still reads "Missing target" in its row, the documented precedence of effectListEntry.
 Checked in the v14 sources: an effect's `active` already excludes expired effects.
 Found, not caused by this ticket (reproduced on a master build): Foundry 14.371 does not store two or more effects created in one call as the first write to a new unlinked token. The Apply effect dialog creates effects that way. See docs/foundry-v14-notes.md, Unlinked tokens.
+
+---
+
+author: @claude
+created: 2026-12-26T23:07:33Z
+
+---
+
+Correction to the Foundry finding above: the batch is lost only while the server stores no delta for the token, that is, when the token is named like its actor and its actor was never written to. Tokens with a name of their own are not affected.
 
 ---
 <!-- COMMENTS:END -->

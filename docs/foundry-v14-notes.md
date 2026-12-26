@@ -76,9 +76,10 @@ World settings cannot be written before `ready`.
 
 ## Unlinked tokens
 
-- When the first write to a new unlinked token's actor creates two or more embedded documents in one call (effects or
-  items), the server logs them as created but does not store them (14.371): clients show them until the next reload.
-  After any single create on that token, batches are stored.
+- The server stores no `delta` for an unlinked token until its actor is first written to, or while the token's name
+  differs from the actor's (then the name is stored). While `delta` is `null`, creating two or more effects or items on
+  its actor in one call is logged as created but not stored (14.371): clients show them until the next reload. One
+  single create stores the delta, and batches work from then on.
 
 ## Status effects
 
