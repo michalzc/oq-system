@@ -77,6 +77,30 @@ export class OQActiveEffect extends foundry.documents.ActiveEffect {
   }
 
   /**
+   * This effect as plain data for `utils/condition-sources.js`.
+   * @returns {import('../utils/condition-sources.js').EffectRecord}
+   */
+  get conditionRecord() {
+    const { id, name, img, showIcon, isTemporary, active, parent } = this;
+    // Core's `active` leaves out expired effects too: `isSuppressed` includes expiry.
+    // Expired before disabled, as on application receipts.
+    const reason = this.duration.expired ? 'expired' : this.disabled ? 'disabled' : 'suppressed';
+    return {
+      id,
+      name,
+      img,
+      sourceName: this.system.sourceName,
+      statuses: [...this.statuses],
+      hasChanges: this.listEntry.changes.length > 0,
+      showIcon,
+      isTemporary,
+      active,
+      inactiveReason: active ? undefined : reason,
+      owner: parent?.documentName === 'Item' ? { kind: 'item', id: parent.id, name: parent.name } : { kind: 'actor' },
+    };
+  }
+
+  /**
    * The skills of the actor owning this effect, by name, which a named skill selector may bind to. Undefined on an item
    * effect.
    * @returns {Array<{id: string, name: string}>|undefined}

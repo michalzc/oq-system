@@ -1,5 +1,35 @@
 // The effects list, a tab on characters and a section on NPCs.
 .oq.sheet .actor-sheet .sheet-content .items .item-group.effects {
+  // One chip per active condition, above the rows.
+  .condition-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35em;
+    padding: 0.2em 0;
+  }
+
+  .condition-chip,
+  .condition-marker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    white-space: nowrap;
+
+    img {
+      flex: 0 0 auto;
+      width: 18px;
+      height: 18px;
+      border: 0;
+    }
+  }
+
+  .condition-chip {
+    padding: 0.1em 0.5em 0.1em 0.2em;
+    border: 1px solid @unimportant-color;
+    border-radius: 4px;
+    cursor: help;
+  }
+
   .item.effect {
     .effect-icon {
       flex: 0 0 @item-row-height;
@@ -52,6 +82,19 @@
   // Bound to a skill the actor no longer has, or to none yet: it contributes nothing until bound in the editor.
   .item.effect.effect-unbound .effect-state {
     color: @failure-color;
+  }
+
+  // The conditions an effect carries, on their own line so that several wrap instead of being cut off.
+  .effect-conditions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2em 0.75em;
+    padding-left: calc(@item-row-height + 1em);
+    font-size: var(--font-size-12);
+  }
+
+  .effect-conditions.effect-disabled {
+    opacity: 0.5;
   }
 
   .effect-rules-text {
@@ -110,6 +153,23 @@
 .oq.sheet .actor-sheet .damage-roll.effect-changed .effect-marker {
   margin-left: 0.2em;
   font-size: var(--font-size-11);
+}
+
+// The tooltip of a condition chip, rendered in core's tooltip element outside the sheet.
+.oq-condition-tooltip {
+  max-width: 24em;
+  text-align: left;
+
+  h4,
+  h5,
+  p,
+  ul {
+    margin: 0 0 0.25em;
+  }
+
+  .source {
+    opacity: 0.8;
+  }
 }
 
 // The contributions tooltip, rendered in core's tooltip element outside the sheet.

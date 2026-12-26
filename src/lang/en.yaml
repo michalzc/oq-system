@@ -39,6 +39,10 @@ OQ:
       {0} soaked all damage.
 
   Conditions:
+    ActiveConditions: Active conditions
+    Sources: Sources
+    StandaloneMarker: Standalone marker
+    StillSupplied: '{actor}: {condition} is still supplied by {sources}.'
     blind:
       Label: Blinded
       Summary: >-

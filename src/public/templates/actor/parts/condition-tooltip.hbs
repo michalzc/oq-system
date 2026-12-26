@@ -1,0 +1,10 @@
+<div class="oq-condition-tooltip">
+  <h4>{{ localize label }}</h4>
+  {{#if rulesSummary}}<p>{{ localize rulesSummary }}</p>{{/if}}
+  <h5>{{ localize 'OQ.Conditions.Sources' }}</h5>
+  <ul>
+    {{#each sources as |source|}}
+      <li>{{#if (eq source.kind 'standalone')}}{{ localize 'OQ.Conditions.StandaloneMarker' }}{{else}}{{source.name}}{{#if source.origin}} <span class="source">({{source.origin}})</span>{{/if}}{{/if}}</li>
+    {{/each}}
+  </ul>
+</div>
