@@ -67,6 +67,18 @@ describe('Condition palette', function () {
     }
   });
 
+  it('Should be documented on the Conditions page with the same rules summaries', function () {
+    const page = readFileSync(
+      new URL('../docs/packs/documentation/system-documentation/Conditions.html', import.meta.url),
+      'utf8',
+    );
+    for (const { name, description } of ConditionPalette) {
+      const [, summary, references] = localized(description).match(/^(.*) \(SRD: (.*)\)$/);
+      const row = `<td><strong>${localized(name)}</strong></td>\n<td>${summary}</td>\n<td>${references}</td>`;
+      assert.ok(page.includes(row), localized(name));
+    }
+  });
+
   it('Should carry no numbers', function () {
     for (const { id, changes, system } of ConditionPalette)
       assert.deepEqual([changes, system], [undefined, undefined], id);

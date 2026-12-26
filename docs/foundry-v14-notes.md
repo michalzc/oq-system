@@ -1,7 +1,8 @@
 # Foundry v14 notes
 
 Behaviour of Foundry 14 that the sources do not make obvious, found while building this system on 14.368 to 14.370.
-Line references were last checked against the 14.370 sources. Paths are relative to the `foundryvtt-api` symlink.
+Line references were last checked against the 14.370 sources (Status effects: 14.371). Paths
+are relative to the `foundryvtt-api` symlink.
 
 ## Startup order
 

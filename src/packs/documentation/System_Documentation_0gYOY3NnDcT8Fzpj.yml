@@ -942,7 +942,7 @@ pages:
       content: |-
         <p>A <strong>condition</strong> is a named state of a creature, such as Prone or Poisoned. The token HUD offers the
             seventeen OpenQuest conditions below in place of Foundry's own list. They are reminders: the system shows them and
-            the Referee applies the rules.</p>
+            the GM applies the rules.</p>
 
         <h2>Marking a condition</h2>
         <ol>
@@ -992,7 +992,7 @@ pages:
         <tr>
         <td><strong>Unconscious</strong></td>
         <td>Out cold. Waking depends on the cause: 3D6 minutes after a fatigue fumble, one regained Magic Point after falling to zero MP, or as the injury dictates.</td>
-        <td>Spot Rules, Fatigue; Personal Magic; Combat, Zero Hit Points</td>
+        <td>Spot Rules, Fatigue; Personal Magic, Magic Points; Combat, Zero Hit Points</td>
         </tr>
         <tr>
         <td><strong>Asleep</strong></td>
@@ -1011,12 +1011,12 @@ pages:
         </tr>
         <tr>
         <td><strong>Fatigued</strong></td>
-        <td>All skill tests −20, movement rate down by a quarter, DEX and INT −3 each. Complete rest for 20 − CON hours removes it. This marker alone changes nothing.</td>
+        <td>All skill tests −20, movement rate down by a quarter, DEX and INT −3 each. Complete rest for 20 − CON hours or a Vigour spell removes it. This marker alone changes nothing.</td>
         <td>Spot Rules, Fatigue</td>
         </tr>
         <tr>
         <td><strong>Heavily fatigued</strong></td>
-        <td>The penalties of fatigue rise to −50; the Referee rules on the other consequences. Complete rest for 20 − CON hours removes it. This marker alone changes nothing.</td>
+        <td>The penalties of fatigue rise to −50; the Referee rules on the other consequences. Complete rest for 20 − CON hours or a Vigour spell removes it. This marker alone changes nothing.</td>
         <td>Spot Rules, Fatigue</td>
         </tr>
         <tr>
@@ -1041,8 +1041,8 @@ pages:
         </tr>
         <tr>
         <td><strong>Entangled</strong></td>
-        <td>Caught in a web or net. Escape with Athletics against the attack roll that caught the creature; note that roll. A spider’s web can also be destroyed: it has HP equal to the spider’s POW × 2.</td>
-        <td>Creatures, spider Webbing</td>
+        <td>Caught and unable to move freely; the way out depends on the source. A spider’s web: escape with Athletics against the attack roll that caught the creature, so note that roll, or destroy the web, which has HP equal to the spider’s POW × 2.</td>
+        <td>Creatures, The Animal List</td>
         </tr>
         <tr>
         <td><strong>Stuck</strong></td>

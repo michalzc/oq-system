@@ -68,18 +68,19 @@ OQ:
     entangled:
       Label: Entangled
       Summary: >-
-        Caught in a web or net. Escape with Athletics against the attack roll that caught the creature; note that roll.
-        A spider’s web can also be destroyed: it has HP equal to the spider’s POW × 2. (SRD: Creatures, spider Webbing)
+        Caught and unable to move freely; the way out depends on the source. A spider’s web: escape with Athletics
+        against the attack roll that caught the creature, so note that roll, or destroy the web, which has HP equal to
+        the spider’s POW × 2. (SRD: Creatures, The Animal List)
     fatigued:
       Label: Fatigued
       Summary: >-
-        All skill tests −20, movement rate down by a quarter, DEX and INT −3 each. Complete rest for 20 − CON hours
-        removes it. This marker alone changes nothing. (SRD: Spot Rules, Fatigue)
+        All skill tests −20, movement rate down by a quarter, DEX and INT −3 each. Complete rest for 20 − CON hours or a
+        Vigour spell removes it. This marker alone changes nothing. (SRD: Spot Rules, Fatigue)
     heavilyFatigued:
       Label: Heavily fatigued
       Summary: >-
         The penalties of fatigue rise to −50; the Referee rules on the other consequences. Complete rest for 20 − CON
-        hours removes it. This marker alone changes nothing. (SRD: Spot Rules, Fatigue)
+        hours or a Vigour spell removes it. This marker alone changes nothing. (SRD: Spot Rules, Fatigue)
     held:
       Label: Held
       Summary: >-
@@ -127,8 +128,8 @@ OQ:
       Label: Unconscious
       Summary: >-
         Out cold. Waking depends on the cause: 3D6 minutes after a fatigue fumble, one regained Magic Point after
-        falling to zero MP, or as the injury dictates. (SRD: Spot Rules, Fatigue; Personal Magic; Combat, Zero Hit
-        Points)
+        falling to zero MP, or as the injury dictates. (SRD: Spot Rules, Fatigue; Personal Magic, Magic Points; Combat,
+        Zero Hit Points)
   Dialog:
     AllPoints: All
     Base: Base

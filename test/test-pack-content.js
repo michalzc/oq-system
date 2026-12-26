@@ -215,7 +215,8 @@ const TREATMENTS = ['Automated', 'Assisted', 'Manual'];
 // Token status markers the coverage rows may name: the condition palette, by its English labels.
 const en = yaml.load(readFileSync(new URL('../src/lang/en.yaml', import.meta.url), 'utf8'));
 const STATUS_MARKERS = ConditionPalette.map(({ id }) => en.OQ.Conditions[id].Label);
-// A named marker in coverage text: "the Prone status marker", "(Unconscious marker)", "Blinded or Deafened status marker".
+// A named marker in coverage text: "the Prone status marker",
+// "(Unconscious marker)", "Blinded or Deafened status marker".
 const NAMED_MARKER = /\b([A-Z][a-z]+(?: [A-Z][a-z]+)?)(?: or ([A-Z][a-z]+))? (?:status )?markers?\b/g;
 const SPELL_LINK = /@UUID\[Compendium\.oq\.oq-system-spells\.Item\.([a-zA-Z0-9]{16})\]/;
 

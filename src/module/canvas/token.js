@@ -69,7 +69,8 @@ export function showTemporaryPointsOnHud(hud, html) {
 }
 
 /**
- * Shows each condition's label and rules summary as the tooltip of its token HUD icon. Core's tooltip has only the label.
+ * Shows each condition's label and rules summary as the tooltip of its token HUD icon. Core's tooltip has only the
+ * label.
  * @param {foundry.applications.hud.TokenHUD} hud
  * @param {HTMLElement} html
  */

@@ -5,12 +5,12 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-25T01:33:51Z'
-updated_date: '2026-12-26T00:34:01Z'
+updated_date: '2026-12-26T00:36:10Z'
 field_updated_at:
   status: '2026-12-26T00:34:01.063Z'
   assignee: '2026-12-26T00:24:56.550Z'
-  content: '2026-12-26T00:34:01.063Z'
   labels: '2026-12-26T00:34:01.063Z'
+  content: '2026-12-26T00:36:10.408Z'
 labels:
   - chunk:Cnd1
 milestone: m-5
@@ -106,6 +106,15 @@ Manual QA 2026-12-26, Foundry 14.371, world oq-dev, GM client plus a temporary p
 - Two unlinked tokens: marker only on one, base actor unchanged, kept after reload. A marker inherited from the base actor can be removed and re-added on one token.
 - Player owner: added and removed Prone on own token, no other actor changed.
 The v0.8 rows used effects created with core status ids and random ids, not a world saved by v0.8.
+
+---
+
+author: @claude
+created: 2026-12-26T00:36:10Z
+
+---
+
+Review 2026-12-26 (standards and spec): no blocking findings. Fixed: citations for Unconscious and Entangled, Vigour in the fatigue summaries, Entangled worded so the way out depends on the source (the slime's differs from the web's), long comment lines. A test now keeps the Conditions page and the rules summaries equal.
 
 ---
 <!-- COMMENTS:END -->
