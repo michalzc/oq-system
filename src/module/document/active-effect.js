@@ -83,7 +83,8 @@ export class OQActiveEffect extends foundry.documents.ActiveEffect {
   get conditionRecord() {
     const { id, name, img, showIcon, isTemporary, active, parent } = this;
     // Core's `active` leaves out expired effects too: `isSuppressed` includes expiry.
-    const suppression = this.duration.expired ? 'expired' : 'suppressed';
+    // Expired before disabled, as on application receipts.
+    const reason = this.duration.expired ? 'expired' : this.disabled ? 'disabled' : 'suppressed';
     return {
       id,
       name,
@@ -94,7 +95,7 @@ export class OQActiveEffect extends foundry.documents.ActiveEffect {
       showIcon,
       isTemporary,
       active,
-      inactiveReason: active ? undefined : this.disabled ? 'disabled' : suppression,
+      inactiveReason: active ? undefined : reason,
       owner: parent?.documentName === 'Item' ? { kind: 'item', id: parent.id, name: parent.name } : { kind: 'actor' },
     };
   }

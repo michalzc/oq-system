@@ -74,6 +74,12 @@ World settings cannot be written before `ready`.
 - The HUD's bar containers (`#token-hud .attribute.bar1`) are `position: static`: an absolutely positioned element
   inside one lands relative to the middle column, and outside the input the side columns cover it.
 
+## Unlinked tokens
+
+- When the first write to a new unlinked token's actor creates two or more embedded documents in one call (effects or
+  items), the server logs them as created but does not store them (14.371): clients show them until the next reload.
+  After any single create on that token, batches are stored.
+
 ## Status effects
 
 - `CONFIG.statusEffects` is a proxy over an array that also answers by status ID. Assigning `CONFIG.statusEffects` is

@@ -8,14 +8,15 @@
  * @property {string} img
  * @property {string} sourceName where the effect came from, '' when not recorded
  * @property {string[]} statuses
- * @property {boolean} hasChanges whether it has OpenQuest changes; without any it is a reminder
+ * @property {boolean} hasChanges whether it has OpenQuest changes
  * @property {number} showIcon core's show-icon setting
  * @property {boolean} isTemporary
  * @property {boolean} active
  * @property {'disabled'|'suppressed'|'expired'|undefined} inactiveReason
  * @property {{kind: 'actor'}|{kind: 'item', id: string, name: string}} owner
  *
- * @typedef {EffectRecord & {kind: 'standalone'|'actorEffect'|'itemPassive'}} ConditionSource
+ * @typedef {EffectRecord & {kind: 'standalone'|'actorEffect'|'itemPassive'}} ConditionCarrier an effect carrying the
+ *   condition; while active, it is a condition source
  *
  * @typedef {object} ConditionInfo
  * @property {string} id the status ID
@@ -49,7 +50,7 @@ function sourceKind(palette, statusId, record) {
  * Every palette condition in palette order, then every other status the records carry, with what supplies it.
  * @param {readonly object[]} palette
  * @param {EffectRecord[]} records
- * @returns {Array<ConditionInfo & {sources: ConditionSource[], inactive: ConditionSource[]}>} `sources` are active;
+ * @returns {Array<ConditionInfo & {sources: ConditionCarrier[], inactive: ConditionCarrier[]}>} `sources` are active;
  *   `inactive` records carry the status without supplying it, for their `inactiveReason`
  */
 export function conditionSources(palette, records) {
@@ -104,7 +105,7 @@ export function effectMarkers(palette, record) {
  * @param {EffectRecord[]} records
  * @param {string} statusId
  * @param {boolean} [active] forces the marker on or off, as the tracker's defeated toggle does; flips it by default
- * @returns {{action: 'create'|'remove'|'none', remaining: ConditionSource[]}|undefined} undefined for a status outside
+ * @returns {{action: 'create'|'remove'|'none', remaining: ConditionCarrier[]}|undefined} undefined for a status outside
  *   the palette, which has no standalone marker
  */
 export function standaloneTogglePlan(palette, records, statusId, active) {
