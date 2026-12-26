@@ -324,6 +324,9 @@ pages:
             repeats the adjustment, and temporary Hit Points and Magic Points are never touched. Changing a characteristic or a
             modifier in the Characteristics or Attributes dialogue (or a characteristic on the NPC sheet) is not an effect: it
             changes the maximum, and only lowers the current points shown if they would be above it.</p>
+        <p>The points that move are those of the actor holding the effect. An effect on an actor in the sidebar also changes
+            the maximum of its unlinked tokens, but a token whose own Hit Points or Magic Points were already changed keeps its
+            current points: adjust them by hand, or put the effect on the token instead.</p>
         <p>POW is different: effects on POW change neither the maximum nor the current Magic Points. Use <em>Magic Points
             maximum</em> when a rule changes the capacity itself.</p>
 
@@ -602,10 +605,11 @@ pages:
             dormant: whether it is enabled or not, it changes neither the spell nor the actor who knows the spell. A character
             with Protection in their spell list gains no armour points from it. Only an applied copy of the template, on the
             recipient of a cast, takes effect.</p>
-        <p>A template offers the same changes as an actor effect: armour points, movement rate and the characteristics. Each
-            change has a <strong>Per magnitude</strong> box. Ticked, the value counts once per point of the magnitude the
-            spell is cast at: +1 armour point per magnitude gives +3 armour points at magnitude 3. Unticked, the value is the
-            same at every magnitude.</p>
+        <p>A template offers the same changes as an actor effect: armour points, movement rate, the characteristics, the Hit
+            Points and Magic Points maximums and combat order, but not skill test modifiers. Each change has a <strong>Per
+            magnitude</strong> box. Ticked, the value counts once per point of the magnitude the spell is cast at: +1 armour
+            point per magnitude gives +3 armour points at magnitude 3. Unticked, the value is the same at every
+            magnitude.</p>
         <p>The template's <strong>Duration</strong> says how long an applied copy lasts. The template itself never runs
             out.</p>
         <ul>

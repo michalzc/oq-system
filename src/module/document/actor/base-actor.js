@@ -191,7 +191,7 @@ export class OQBaseActor extends Actor {
       { hp: attributes.hp.mod, mp: attributes.mp.mod },
       this.effectChanges,
     );
-    // Without `effects` the sheet shows a maximum as unchanged; effects may also cancel out or be lost to rounding.
+    // Without `effects` the sheet shows a maximum as unchanged, as when CON and SIZ effects cancel out or round away.
     const maximumEffects = (maximum) =>
       maximum.contributions.length || maximum.value !== maximum.unmodified ? maximum : undefined;
 
@@ -201,13 +201,13 @@ export class OQBaseActor extends Actor {
       },
       hp: {
         max: hp.value,
-        value: Math.min(attributes.hp.value, hp.value),
+        value: Math.max(0, Math.min(attributes.hp.value, hp.value)),
         effects: maximumEffects(hp),
         temporary: availableTemporaryPoints(attributes.hp.pools),
       },
       mp: {
         max: mp.value,
-        value: Math.min(attributes.mp.value, mp.value),
+        value: Math.max(0, Math.min(attributes.mp.value, mp.value)),
         effects: maximumEffects(mp),
         temporary: availableTemporaryPoints(attributes.mp.pools),
       },
@@ -501,32 +501,54 @@ export class OQBaseActor extends Actor {
   }
 
   /**
-   * Core calls the `_pre…DescendantDocuments` methods on every client right before it applies an operation, and nothing
-   * else runs until the operation's callback on the effect class, which calls `followMaximums`.
+   * Core calls the `_pre…DescendantDocuments` methods on every client right before it applies an operation, and applies
+   * no other operation until the callback on the effect class, which calls `followMaximums`.
    */
   #recordStatesBeforeEffects(parent, collection, userId) {
     if (parent !== this || collection !== 'effects' || userId !== game.user.id) return;
     this.#statesBeforeEffects = _.fromPairs(
-      TEMPORARY_POINT_RESOURCES.map((resource) => [resource, this.resourceState(resource)]),
+      TEMPORARY_POINT_RESOURCES.map((resource) => {
+        const state = this.resourceState(resource);
+        return [resource, { ...state, value: this.#pendingPoints.get(resource)?.value ?? state.value }];
+      }),
     );
   }
 
   /**
+   * Ordinary points `followMaximums` has sent but the server has not confirmed, by resource. An operation applied
+   * meanwhile starts from them, so overlapping operations of this client add up.
+   */
+  #pendingPoints = new Map();
+
+  /**
    * Moves ordinary HP and MP with their normal maximums after this client created, updated or deleted effects of this
-   * actor, in at most one update. Called once per operation by `OQActiveEffect`; preparation, reloads and other clients
-   * never move points.
-   * @returns {Promise<OQBaseActor|undefined>} undefined when no maximum changed
+   * actor, in at most one update. Called once per operation by `OQActiveEffect`, and does nothing outside one;
+   * preparation, reloads and other clients never move points.
+   * @returns {Promise<OQBaseActor|undefined>} undefined when no points moved
    */
   async followMaximums() {
     const states = this.#statesBeforeEffects;
     this.#statesBeforeEffects = undefined;
     const changes = {};
+    const sent = new Map();
     for (const [resource, before] of Object.entries(states ?? {})) {
       const { max } = this.system.attributes[resource];
       if (max === before.max) continue;
-      Object.assign(changes, OQBaseActor.#resourceChanges(resource, before, adjustForMaximumChange(before, max).state));
+      const { state } = adjustForMaximumChange(before, max);
+      Object.assign(changes, OQBaseActor.#resourceChanges(resource, before, state));
+      sent.set(resource, { value: state.value });
     }
-    return _.isEmpty(changes) ? undefined : this.update(changes);
+    if (_.isEmpty(changes)) return undefined;
+    sent.forEach((points, resource) => this.#pendingPoints.set(resource, points));
+    try {
+      // Not diffed: core would drop a value equal to the local one, which an unconfirmed update is about to replace.
+      return await this.update(changes, { diff: false });
+    } finally {
+      // Points sent by a later operation stay pending until its own update returns.
+      sent.forEach((points, resource) => {
+        if (this.#pendingPoints.get(resource) === points) this.#pendingPoints.delete(resource);
+      });
+    }
   }
 
   /**
