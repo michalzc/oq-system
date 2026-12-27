@@ -201,20 +201,25 @@ function makeWorld({ storage = new Map(), actors = new Map() } = {}) {
   const nextId = (prefix) => `${prefix}${(state.counters[prefix] = (state.counters[prefix] ?? 0) + 1)}`;
   const localStorage = {
     getItem: (key) => (storage.has(key) ? storage.get(key) : null),
-    setItem: (key, value) => storage.set(key, String(value)),
+    setItem: (key, value) => {
+      if (state.failures.storageWrite) throw new Error('localStorage write failed');
+      storage.set(key, String(value));
+    },
     removeItem: (key) => storage.delete(key),
   };
   state.localStorage = localStorage;
 
-  function dialogApp(id, form, message) {
-    return {
-      id,
-      message,
-      async close() {
-        form.remove();
-        instances.delete(id);
-      },
-    };
+  class ApplyEffectDialog {
+    constructor(id, form, message) {
+      this.id = id;
+      this.form = form;
+      this.message = message;
+    }
+
+    async close() {
+      this.form.remove();
+      instances.delete(this.id);
+    }
   }
 
   function openDialog(message, snapshot) {
@@ -267,7 +272,7 @@ function makeWorld({ storage = new Map(), actors = new Map() } = {}) {
       form.remove();
     });
     form.append(input, submit);
-    instances.set(id, dialogApp(id, form, message));
+    instances.set(id, new ApplyEffectDialog(id, form, message));
     document.body.append(form);
     state.dialogs.push({ id, form, snapshot });
   }
@@ -282,8 +287,8 @@ function makeWorld({ storage = new Map(), actors = new Map() } = {}) {
     html.append(button);
   }
 
-  async function createActor(data) {
-    const id = nextId('actor');
+  async function createActor(data, options = {}) {
+    const id = options.keepId && data._id ? data._id : nextId('actor');
     const actor = {
       id,
       uuid: `Actor.${id}`,
@@ -313,13 +318,16 @@ function makeWorld({ storage = new Map(), actors = new Map() } = {}) {
       },
       async delete() {
         if (state.failures.deleteActor) throw new Error('actor delete failed');
-        if (state.failures.keepActor) return;
+        if (state.failures.refuseDelete) return undefined;
+        if (state.failures.keepActor) return actor;
         actors.delete(id);
+        return actor;
       },
     };
     actors.set(id, actor);
     state.currentActor = actor;
     state.createdActors.push(actor);
+    state.onActorCreate?.();
     return actor;
   }
 
@@ -356,7 +364,7 @@ function makeWorld({ storage = new Map(), actors = new Map() } = {}) {
   };
   state.foundry = {
     applications: { instances },
-    utils: { randomID: () => nextId('message') },
+    utils: { randomID: () => nextId('random') },
   };
   state.hooks = { events: { renderChatMessageHTML: [{ fn: addApplyEffectButton }] } };
   state.Actor = { create: createActor };
@@ -456,11 +464,16 @@ describe('tools/foundry/apply-effect.mjs', function () {
     assert.equal(world.document.body.children.length, 0);
     assert.equal(world.actors.size, 0);
     assert.equal(world.storage.has(FIXTURES_KEY), false);
-    const actorId = world.createdActors[0].id;
+    const { actorId, messageId, appliedEffectId } = context.notes.fixture;
+    assert.equal(actorId, world.createdActors[0].id);
+    assert.match(actorId, /^random\d+$/);
+    assert.match(messageId, /^random\d+$/);
+    assert.notEqual(messageId, actorId);
+    assert.equal(appliedEffectId, `effect-${messageId}`);
     assert.deepEqual(context.notes.fixture, {
       actorId,
-      messageId: 'message1',
-      appliedEffectId: 'effect-message1',
+      messageId,
+      appliedEffectId,
       apBefore: 2,
       apAfter: 4,
     });
@@ -540,6 +553,7 @@ describe('tools/foundry/apply-effect.mjs', function () {
   it('Should retain a clear recoverable actor id when cleanup fails', async function () {
     const cases = [
       ['actor delete throws', { deleteActor: true }, /actor delete failed/],
+      ['actor delete is refused', { refuseDelete: true }, /Foundry refused to delete it/],
       ['actor delete leaves the actor', { keepActor: true }, /still present after delete/],
     ];
     for (const [label, failures, reason] of cases) {
@@ -603,6 +617,96 @@ describe('tools/foundry/apply-effect.mjs', function () {
     assert.match(unavailableRun.cleanupErrors[0].message, /actor collection is unavailable/);
     assert.equal(unavailable.actors.has(unavailableId), true);
     assert.deepEqual(JSON.parse(unavailable.storage.get(FIXTURES_KEY)).actors, [unavailableId]);
+
+    const refused = makeWorld();
+    refused.onCard = () => {
+      refused.game.actors = new Map();
+      refused.failures.refuseDelete = true;
+    };
+    const refusedRun = await runSuite(refused);
+    const refusedId = refused.createdActors[0].id;
+    assert.equal(refusedRun.error, null);
+    assert.equal(refusedRun.cleanupErrors.length, 1);
+    assert.match(refusedRun.cleanupErrors[0].message, new RegExp(`actor ${refusedId}`));
+    assert.match(refusedRun.cleanupErrors[0].message, /Foundry refused to delete it/);
+    assert.equal(refused.actors.has(refusedId), true);
+    assert.deepEqual(JSON.parse(refused.storage.get(FIXTURES_KEY)).actors, [refusedId]);
+  });
+
+  it('Should persist the fixture record before actor creation and not claim missing records', async function () {
+    const sessionChanged = makeWorld();
+    sessionChanged.onActorCreate = () => {
+      sessionChanged.game.user.isGM = false;
+    };
+    const sessionRun = await runSuite(sessionChanged);
+    const sessionId = sessionChanged.createdActors[0].id;
+    assert.match(sessionRun.error?.message ?? '', /Requires a ready Foundry 14 GM/);
+    assert.equal(sessionRun.cleanupErrors.length, 1);
+    assert.match(
+      sessionRun.cleanupErrors[0].message,
+      new RegExp(`fixture record is kept in localStorage\\['${FIXTURES_KEY}'\\]`),
+    );
+    assert.match(sessionRun.cleanupErrors[0].message, /tools\/qa-fixtures-remove\.js/);
+    assert.deepEqual(JSON.parse(sessionChanged.storage.get(FIXTURES_KEY)).actors, [sessionId]);
+    assert.equal(sessionChanged.actors.has(sessionId), true);
+
+    const unwritable = makeWorld();
+    unwritable.failures.storageWrite = true;
+    const storageRun = await runSuite(unwritable);
+    assert.match(storageRun.error?.message ?? '', /localStorage write failed/);
+    assert.deepEqual(storageRun.cleanupErrors, []);
+    assert.equal(unwritable.storage.size, 0);
+    assert.equal(unwritable.actors.size, 0);
+    assert.equal(unwritable.createdActors.length, 0);
+
+    const removedRecord = makeWorld();
+    removedRecord.onCard = () => {
+      removedRecord.storage.delete(FIXTURES_KEY);
+      removedRecord.failures.refuseDelete = true;
+    };
+    const removedRun = await runSuite(removedRecord);
+    const removedId = removedRecord.createdActors[0].id;
+    assert.equal(removedRun.cleanupErrors.length, 1);
+    assert.match(
+      removedRun.cleanupErrors[0].message,
+      new RegExp(`No fixture record was saved; delete actor ${removedId} in oq-dev manually`),
+    );
+    assert.doesNotMatch(removedRun.cleanupErrors[0].message, /fixture record is kept/);
+    assert.equal(removedRecord.storage.size, 0);
+    assert.equal(removedRecord.actors.has(removedId), true);
+  });
+
+  it('Should clear only its own entry from the fixture record', async function () {
+    const world = makeWorld();
+    const other = JSON.stringify({
+      version: 1,
+      world: 'oq-dev',
+      system: 'oq',
+      previousScene: null,
+      previousCombat: null,
+      actors: ['otherActor'],
+      tokens: {},
+    });
+    world.onCard = () => world.storage.set(FIXTURES_KEY, other);
+    const { cleanupErrors } = await runSuite(world);
+    const actorId = world.createdActors[0].id;
+
+    assert.equal(cleanupErrors.length, 1);
+    assert.match(cleanupErrors[0].message, new RegExp(`Removed QA fixture actor ${actorId}`));
+    assert.match(cleanupErrors[0].message, /no longer lists actor/);
+    assert.equal(world.storage.get(FIXTURES_KEY), other);
+    assert.equal(world.actors.has(actorId), false);
+
+    const shared = makeWorld();
+    shared.onCard = () => {
+      const record = JSON.parse(shared.storage.get(FIXTURES_KEY));
+      record.actors.push('otherActor');
+      shared.storage.set(FIXTURES_KEY, JSON.stringify(record));
+    };
+    const sharedRun = await runSuite(shared);
+    assert.deepEqual(sharedRun.cleanupErrors, []);
+    assert.deepEqual(JSON.parse(shared.storage.get(FIXTURES_KEY)).actors, ['otherActor']);
+    assert.equal(shared.actors.size, 0);
   });
 
   it('Should retry failed cleanup after reload with the fixture removal script', async function () {
