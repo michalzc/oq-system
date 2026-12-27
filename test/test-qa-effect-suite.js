@@ -1,8 +1,41 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import applyEffect from '../tools/foundry/apply-effect.mjs';
 
-const GLOBALS = ['Actor', 'Hooks', 'document', 'foundry', 'game'];
+const GLOBALS = ['Actor', 'Hooks', 'document', 'foundry', 'game', 'localStorage'];
+const FIXTURES_KEY = 'oq-qa-fixtures:oq-dev:oq';
+const PROTECTION_TEMPLATE = {
+  _id: 'JQMDBtdJBZBhSZFV',
+  name: 'Protection',
+  img: 'systems/oq/assets/icons/themed/magic-swirl.svg',
+  description:
+    '<p>For every point of the magnitude of this spell, the armour of the target gains one additional armour point.</p>',
+  system: {
+    role: 'applyToRecipient',
+    sourceName: '',
+    changes: [{ key: '', target: 'ap', type: 'add', value: 1, perMagnitude: true, phase: 'initial' }],
+    templateDuration: { clock: 'worldTime', unit: 'minutes', base: 10, perMagnitude: 0 },
+  },
+};
+const PROTECTION_SPELL = 'Compendium.oq.oq-system-spells.Item.g6dVEuxsN0egrt3O';
 let savedGlobals;
+let removeScriptFactory;
+
+async function loadRemoveScript() {
+  if (removeScriptFactory) return removeScriptFactory;
+  const source = await readFile(new URL('../tools/qa-fixtures-remove.js', import.meta.url), 'utf8');
+  const expression = source.trim().replace(/;$/, '');
+  removeScriptFactory = new Function(
+    'game',
+    'canvas',
+    'foundry',
+    'Actor',
+    'Combat',
+    'localStorage',
+    `return (\n${expression}\n);`,
+  );
+  return removeScriptFactory;
+}
 
 function parseSelector(selector) {
   const match = selector.match(/^([a-z][\w-]*)?((?:\.[\w-]+)*)((?:\[[^\]]+\])*)$/i);
@@ -21,7 +54,7 @@ function matchesSelector(element, { tag, classes, attributes }) {
   if (classes.some((name) => !elementClasses.includes(name))) return false;
   return attributes.every(({ name, value }) => {
     const actual = element.getAttribute(name);
-    return value === undefined ? actual === null : actual === value;
+    return value === undefined ? actual !== null : actual === value;
   });
 }
 
@@ -150,14 +183,14 @@ class FakeDocument {
   }
 }
 
-function makeWorld() {
+function makeWorld({ storage = new Map(), actors = new Map() } = {}) {
   const document = new FakeDocument();
   const instances = new Map();
-  const actors = new Map();
   const state = {
     document,
     instances,
     actors,
+    storage,
     createdActors: [],
     cards: [],
     dialogs: [],
@@ -166,10 +199,17 @@ function makeWorld() {
     currentActor: null,
   };
   const nextId = (prefix) => `${prefix}${(state.counters[prefix] = (state.counters[prefix] ?? 0) + 1)}`;
+  const localStorage = {
+    getItem: (key) => (storage.has(key) ? storage.get(key) : null),
+    setItem: (key, value) => storage.set(key, String(value)),
+    removeItem: (key) => storage.delete(key),
+  };
+  state.localStorage = localStorage;
 
-  function dialogApp(id, form) {
+  function dialogApp(id, form, message) {
     return {
       id,
+      message,
       async close() {
         form.remove();
         instances.delete(id);
@@ -206,6 +246,7 @@ function makeWorld() {
       const effectId = `effect-${message.id}`;
       state.currentActor.effects.push({
         id: effectId,
+        _id: effectId,
         name: snapshot.templates[0].name,
         system: {
           applied: {
@@ -226,7 +267,7 @@ function makeWorld() {
       form.remove();
     });
     form.append(input, submit);
-    instances.set(id, dialogApp(id, form));
+    instances.set(id, dialogApp(id, form, message));
     document.body.append(form);
     state.dialogs.push({ id, form, snapshot });
   }
@@ -235,16 +276,13 @@ function makeWorld() {
     const snapshot = message.getFlag('oq', 'castSnapshot');
     state.cards.push({ message, snapshot });
     state.onCard?.();
-    if (state.failures.hook) throw new Error('forced hook failure');
     const button = document.createElement('button');
     button.className = 'apply-effect';
-    button.disabled = state.failures.disabledButton === true;
     button.addEventListener('click', () => openDialog(message, snapshot));
     html.append(button);
   }
 
   async function createActor(data) {
-    if (state.failures.createActor) throw new Error('actor create failed');
     const id = nextId('actor');
     const actor = {
       id,
@@ -254,8 +292,16 @@ function makeWorld() {
       system: { attributes: { ap: { value: 0 } }, applicationReceipts: {} },
       effects: [],
       items: [],
+      toObjectCalls: 0,
+      toObject() {
+        actor.toObjectCalls++;
+        return {
+          _id: id,
+          system: structuredClone(actor.system),
+          effects: actor.effects.map((effect) => ({ ...structuredClone(effect), _id: effect.id })),
+        };
+      },
       async createEmbeddedDocuments(type, documents) {
-        if (state.failures.createItem) throw new Error('item creation failed');
         const created = documents.map((item) => ({ id: nextId('item'), ...item }));
         actor.items.push(...created);
         const worn = created.filter((item) => item.type === 'armour' && item.system?.state === 'worn');
@@ -277,6 +323,25 @@ function makeWorld() {
     return actor;
   }
 
+  const pack = {
+    index: new Map([['g6dVEuxsN0egrt3O', { _id: 'g6dVEuxsN0egrt3O', name: 'Protection', type: 'spell' }]]),
+    async getDocument(id) {
+      if (id !== 'g6dVEuxsN0egrt3O') return null;
+      return {
+        name: 'Protection',
+        uuid: PROTECTION_SPELL,
+        type: 'spell',
+        system: { type: 'personal' },
+        effects: [
+          {
+            system: { role: 'applyToRecipient' },
+            toObject: () => structuredClone(PROTECTION_TEMPLATE),
+          },
+        ],
+      };
+    },
+  };
+
   state.game = {
     ready: true,
     release: { generation: 14 },
@@ -284,6 +349,10 @@ function makeWorld() {
     system: { id: 'oq' },
     user: { isGM: true },
     actors,
+    scenes: new Map(),
+    combats: new Map(),
+    combat: null,
+    packs: new Map([['oq.oq-system-spells', pack]]),
   };
   state.foundry = {
     applications: { instances },
@@ -291,6 +360,7 @@ function makeWorld() {
   };
   state.hooks = { events: { renderChatMessageHTML: [{ fn: addApplyEffectButton }] } };
   state.Actor = { create: createActor };
+  state.canvas = { scene: null };
   return state;
 }
 
@@ -300,6 +370,7 @@ function installWorld(world) {
   globalThis.Hooks = world.hooks;
   globalThis.document = world.document;
   globalThis.Actor = world.Actor;
+  globalThis.localStorage = world.localStorage;
 }
 
 function makeContext() {
@@ -308,7 +379,6 @@ function makeContext() {
     defers: [],
     notes: {},
     sections: [],
-    skipped: {},
     check(name, ok, detail) {
       context.checks.push({ name, ok: Boolean(ok), ...(detail !== undefined && !ok ? { detail } : {}) });
       return Boolean(ok);
@@ -331,9 +401,6 @@ function makeContext() {
     },
     note(key, value) {
       context.notes[key] = value;
-    },
-    skip(name, reason) {
-      context.skipped[name] = String(reason);
     },
   };
   return context;
@@ -388,6 +455,7 @@ describe('tools/foundry/apply-effect.mjs', function () {
     assert.equal(world.instances.size, 0);
     assert.equal(world.document.body.children.length, 0);
     assert.equal(world.actors.size, 0);
+    assert.equal(world.storage.has(FIXTURES_KEY), false);
     const actorId = world.createdActors[0].id;
     assert.deepEqual(context.notes.fixture, {
       actorId,
@@ -397,12 +465,15 @@ describe('tools/foundry/apply-effect.mjs', function () {
       apAfter: 4,
     });
 
+    assert.ok(world.createdActors[0].toObjectCalls >= 1);
     assert.equal(world.cards.length, 1);
     const snapshot = world.cards[0].snapshot;
     assert.equal(snapshot.sourceName, 'Protection');
+    assert.equal(snapshot.sourceUuid, PROTECTION_SPELL);
     assert.equal(snapshot.magnitude, 2);
     assert.deepEqual(snapshot.templates[0].changes, [{ target: 'ap', type: 'add', value: 2 }]);
     assert.deepEqual(snapshot.templates[0].duration, { clock: 'worldTime', unit: 'minutes', amount: 10 });
+    assert.equal(snapshot.templates[0].key, `${PROTECTION_SPELL}.ActiveEffect.${PROTECTION_TEMPLATE._id}`);
     assert.equal(world.dialogs.length, 1);
     assert.equal(world.dialogs[0].snapshot.speaker.actorUuid, `Actor.${actorId}`);
   });
@@ -423,7 +494,28 @@ describe('tools/foundry/apply-effect.mjs', function () {
       assert.deepEqual(cleanupErrors, [], label);
       assert.equal(world.createdActors.length, 0, label);
       assert.equal(context.checks.length, 0, label);
+      assert.equal(world.storage.size, 0, label);
     }
+  });
+
+  it('Should refuse to overwrite an existing QA fixture record', async function () {
+    const world = makeWorld();
+    const existing = JSON.stringify({
+      version: 1,
+      world: 'oq-dev',
+      system: 'oq',
+      previousScene: null,
+      previousCombat: null,
+      actors: ['existingActor'],
+      tokens: {},
+    });
+    world.storage.set(FIXTURES_KEY, existing);
+    const { error, cleanupErrors } = await runSuite(world);
+
+    assert.match(error?.message ?? '', /Fixtures exist already.*tools\/qa-fixtures-remove\.js/);
+    assert.deepEqual(cleanupErrors, []);
+    assert.equal(world.createdActors.length, 0);
+    assert.equal(world.storage.get(FIXTURES_KEY), existing);
   });
 
   it('Should close the dialog and remove the actor when applying fails', async function () {
@@ -436,6 +528,8 @@ describe('tools/foundry/apply-effect.mjs', function () {
     assert.equal(world.instances.size, 0);
     assert.equal(world.document.body.children.length, 0);
     assert.equal(world.actors.size, 0);
+    assert.equal(world.storage.has(FIXTURES_KEY), false);
+    assert.equal(context.notes.fixture.actorId, world.createdActors[0].id);
     assert.ok(
       context.checks.every((entry) => entry.ok),
       JSON.stringify(context.checks),
@@ -458,8 +552,10 @@ describe('tools/foundry/apply-effect.mjs', function () {
       assert.equal(cleanupErrors.length, 1, label);
       assert.match(cleanupErrors[0].message, new RegExp(`Could not remove QA fixture actor ${actorId}`), label);
       assert.match(cleanupErrors[0].message, reason, label);
-      assert.match(cleanupErrors[0].message, new RegExp(`Delete actor ${actorId} in oq-dev`), label);
+      assert.match(cleanupErrors[0].message, new RegExp(`localStorage\\['${FIXTURES_KEY}'\\]`), label);
+      assert.match(cleanupErrors[0].message, /tools\/qa-fixtures-remove\.js/, label);
       assert.equal(world.actors.has(actorId), true, label);
+      assert.deepEqual(JSON.parse(world.storage.get(FIXTURES_KEY)).actors, [actorId], label);
       assert.equal(world.instances.size, 0, label);
       assert.equal(world.document.body.children.length, 0, label);
     }
@@ -478,8 +574,61 @@ describe('tools/foundry/apply-effect.mjs', function () {
     assert.match(cleanupErrors[0].message, new RegExp(`Could not remove QA fixture actor ${actorId}`));
     assert.match(cleanupErrors[0].message, /Requires a ready Foundry 14 GM/);
     assert.equal(world.actors.has(actorId), true);
+    assert.deepEqual(JSON.parse(world.storage.get(FIXTURES_KEY)).actors, [actorId]);
     assert.equal(world.instances.size, 0);
     assert.equal(world.document.body.children.length, 0);
+  });
+
+  it('Should keep a clear error when the actor collection is replaced or unavailable', async function () {
+    const replaced = makeWorld();
+    replaced.onCard = () => {
+      replaced.game.actors = new Map();
+    };
+    const replacedRun = await runSuite(replaced);
+    const replacedId = replaced.createdActors[0].id;
+    assert.equal(replacedRun.error, null);
+    assert.deepEqual(replacedRun.cleanupErrors, []);
+    assert.equal(replaced.actors.has(replacedId), false);
+    assert.equal(replaced.storage.has(FIXTURES_KEY), false);
+
+    const unavailable = makeWorld();
+    unavailable.onCard = () => {
+      unavailable.game.actors = {};
+    };
+    const unavailableRun = await runSuite(unavailable);
+    const unavailableId = unavailable.createdActors[0].id;
+    assert.equal(unavailableRun.error, null);
+    assert.equal(unavailableRun.cleanupErrors.length, 1);
+    assert.match(unavailableRun.cleanupErrors[0].message, new RegExp(`actor ${unavailableId}`));
+    assert.match(unavailableRun.cleanupErrors[0].message, /actor collection is unavailable/);
+    assert.equal(unavailable.actors.has(unavailableId), true);
+    assert.deepEqual(JSON.parse(unavailable.storage.get(FIXTURES_KEY)).actors, [unavailableId]);
+  });
+
+  it('Should retry failed cleanup after reload with the fixture removal script', async function () {
+    const world = makeWorld();
+    world.failures.deleteActor = true;
+    const first = await runSuite(world);
+    const actorId = world.createdActors[0].id;
+    assert.equal(first.cleanupErrors.length, 1);
+    assert.equal(world.actors.has(actorId), true);
+    assert.deepEqual(JSON.parse(world.storage.get(FIXTURES_KEY)).actors, [actorId]);
+
+    // A reload drops the injected in-memory failure while the world document and localStorage persist.
+    world.failures.deleteActor = false;
+    const reloaded = makeWorld({ storage: world.storage, actors: world.actors });
+    const factory = await loadRemoveScript();
+    const remove = factory(
+      reloaded.game,
+      reloaded.canvas,
+      reloaded.foundry,
+      reloaded.Actor,
+      undefined,
+      reloaded.localStorage,
+    );
+    assert.equal(await remove(), 'Removed');
+    assert.equal(reloaded.actors.has(actorId), false);
+    assert.equal(reloaded.storage.has(FIXTURES_KEY), false);
   });
 
   it('Should report a missing Apply effect hook clearly and still remove the fixture', async function () {
@@ -490,6 +639,7 @@ describe('tools/foundry/apply-effect.mjs', function () {
     assert.match(error?.message ?? '', /Add Apply effect chat hook is missing/);
     assert.deepEqual(cleanupErrors, []);
     assert.equal(world.actors.size, 0);
+    assert.equal(world.storage.has(FIXTURES_KEY), false);
     assert.equal(world.instances.size, 0);
   });
 });

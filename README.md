@@ -239,11 +239,13 @@ and joins the world, keeping Foundry and Chromium running. `start-dev status` ex
 
 Run the configured browser suite against the ready session with `start-dev test` (or
 `nix run .#start-dev -- test`). It is restricted to `oq-dev`, creates a disposable actor with leather armour, applies
-Protection through a cast card's Apply effect button and dialog, checks the AP change, and removes the fixture even
-when the suite fails. The shared runner compares document ids, tokens and open windows before and after and reports
-any difference; if removing the fixture fails, the error names the leftover actor id. `start-dev test --json` prints
-one report object, and `--fail-fast` stops before a later suite writes. See
-[the dev-world QA skill](.claude/skills/dev-world-qa/SKILL.md) for the workflow and manual recipes.
+Protection from the spell compendium through a cast card's Apply effect button and dialog, checks the AP change and
+stored effect source, and removes the fixture even when the suite fails. The shared runner compares document ids,
+tokens and open windows before and after and reports any difference. The suite records its actor in the QA fixture
+record under `localStorage['oq-qa-fixtures:oq-dev:oq']` until deletion succeeds; if removing the fixture fails, the
+error names the leftover actor id and keeps that record, so reload and run `tools/qa-fixtures-remove.js` from the
+dev-world QA recipe to retry. `start-dev test --json` prints one report object, and `--fail-fast` stops before a later
+suite writes. See [the dev-world QA skill](.claude/skills/dev-world-qa/SKILL.md) for the workflow and manual recipes.
 
 `start-dev` defaults to the `oq-dev` world and `foundryvtt-data` at the Git checkout root,
 including from subdirectories. Use `FOUNDRY_WORLD`, `FOUNDRY_PORT`, and `FOUNDRY_DATA_PATH` to override these

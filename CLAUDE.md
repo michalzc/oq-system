@@ -135,7 +135,8 @@ Mocha with Node `assert` / `expect.js`, run in plain Node without Foundry. Tests
 be tested should stay free of direct Foundry API calls at import time. Recovery code follows
 `CODING_STANDARDS.md` (Recovery keeps state until success); its tests exercise each failure path named there.
 `test/test-qa-effect-suite.js` tests the `start-dev test` browser suite in `tools/foundry/apply-effect.mjs` against a
-Foundry-shaped mock, including forced failures, cleanup failure ids and a session change mid-suite.
+Foundry-shaped mock, including forced failures, cleanup failure ids, recovery after reload with
+`tools/qa-fixtures-remove.js` and a session change mid-suite.
 
 ## Agent skills
 
