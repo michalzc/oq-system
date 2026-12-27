@@ -140,13 +140,17 @@ when sources change, and refresh the browser after each rebuild.
   [docs/packs/README.md](docs/packs/README.md). Not part of `yarn build`: run it after editing the docs and commit the
   result.
 - `yarn dev` (alias `yarn build:watch`): rebuild code, Less styles, YAML metadata, and public assets on change.
-- `yarn clean`: remove generated `build/` and legacy `dist/` output.
+- `yarn clean`: remove generated `build/` and legacy `dist/` output. Refuses, removing nothing, while Foundry holds
+  a generated compendium open, and also refuses when it cannot inspect running processes (for example without Linux
+  `/proc`): return the world to Setup or stop `start-dev`, then retry. Do not use `start-dev restart-world` first,
+  because it reopens the packs.
 
 Code builds and watch mode preserve existing compendium databases. After changing `src/packs/`, leave
 the world for Setup (Return to Setup), run `yarn build:packs`, then launch the world again; Foundry itself can keep
 running. A browser refresh does not reopen Foundry's databases.
-Also stop Foundry and the watcher before running `yarn clean`. Code builds do not remove obsolete output files;
-use `yarn clean && yarn build` for a fresh distribution after removing or renaming sources.
+`yarn clean` refuses while Foundry holds a generated compendium open; stop Foundry and the watcher before cleaning.
+Code builds do not remove obsolete output files; use `yarn clean && yarn build` for a fresh distribution after
+removing or renaming sources.
 Restart the watcher after adding new public assets or language files.
 
 Run `yarn test`, `yarn lint`, and `yarn build` before submitting changes. Lint checks JavaScript, Less,

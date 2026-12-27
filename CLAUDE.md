@@ -10,6 +10,7 @@ Plain ES modules bundled by Vite; no TypeScript. Node.js 24 and Yarn 1.
 ```sh
 yarn install --frozen-lockfile
 yarn build            # build:packs then build:code, output in build/
+yarn build:quiet      # same, printing the summary on success or diagnostics on failure (agent runs)
 yarn build:code       # Vite: bundle JS, compile Less, system.yaml/lang YAML -> JSON, copy src/public
 yarn build:packs      # compile src/packs/ YAML into LevelDB under build/packs/; refuses while a world has them open
 yarn check:packs      # compile the packs into a temporary directory: checks src/packs/ while a world runs
@@ -20,14 +21,16 @@ yarn clean            # remove build/ (stop Foundry and the watcher first)
 yarn lint             # eslint JS + stylelint Less + eslint on Handlebars templates, --max-warnings 0
 yarn lint:fix
 yarn test             # mocha, runs test/*.js
+yarn test:dot         # same with dot reporter: concise output for agent runs
 npx mocha test/test-roll.js           # one test file
 npx mocha test/test-roll.js -g 'mastered'   # filter by test name
 ```
 
-Run `yarn test`, `yarn lint` and `yarn build` before submitting changes, and `yarn check:docs` after editing
-`docs/packs/`. Foundry need not be stopped: once the world is left for Setup (Return to Setup), `yarn build` runs;
-while the dev world runs, `yarn build:code` and `yarn check:packs` stand in for it. A pre-commit hook runs
-lint-staged (eslint --fix, stylelint, prettier, check:docs). Prettier: single quotes, trailing commas, 120 columns.
+Before submitting changes, run `yarn test:dot`, `yarn lint` and `yarn build:quiet` (use `yarn test` and `yarn build`
+for full output), and `yarn check:docs` after editing `docs/packs/`. Foundry need not be stopped: once the world is
+left for Setup (Return to Setup), `yarn build` runs; while the dev world runs, `yarn build:code` and
+`yarn check:packs` stand in for it. A pre-commit hook runs lint-staged (eslint --fix, stylelint, prettier, check:docs).
+Prettier: single quotes, trailing commas, 120 columns.
 
 The optional Nix shell (`direnv allow` / `nix develop`) comes from the shared
 [`michalzc/foundry-dev`](https://github.com/michalzc/foundry-dev) flake (read its README before changing `flake.nix`).
