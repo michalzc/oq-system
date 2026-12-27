@@ -17,6 +17,9 @@ original files.
   `ls backlog/tasks | grep -- '- application-06-'` (`--search` is fuzzy and lists its neighbours too).
 - **Blocking**: native dependencies (`--dep`, `--add-dep`). A ticket is unblocked when every dependency is Done.
   "Dependency notes" in a description only explain the reasons.
+- **Blocked by another project**: a ticket whose `## Blocked by` section names another project's task gets
+  `ready-for-agent` only once that task is Done and merged. Until then it has no triage label: skip it in triage, because
+  it is blocked, not untriaged.
 - **Chunk**: the tickets that ship in one PR share a `chunk:<name>` label
   (`backlog task list --labels chunk:Fx6a`). A ticket with two shipped with whichever chunk lands second.
 - **Status**: To Do, In Progress, Done. Done means implemented; its PR may still be open. Triage state is a label (see
