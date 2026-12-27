@@ -1,40 +1,113 @@
-import { readdir, readlink, realpath } from 'node:fs/promises';
+import { lstat, readFile, readdir, readlink, realpath, stat } from 'node:fs/promises';
 import { join } from 'node:path';
+import { ClassicLevel } from 'classic-level';
+
+const missing = (error) => ['ENOENT', 'ENOTDIR'].includes(error.code);
+const gone = (error) => ['ENOENT', 'ESRCH'].includes(error.code);
+const unreadable = (error) => ['EACCES', 'EPERM'].includes(error.code);
+
+async function listPackLocks(dir) {
+  const entries = await readdir(dir, { withFileTypes: true }).catch((error) => {
+    if (missing(error)) return [];
+    throw error;
+  });
+  const locks = new Map();
+  await Promise.all(
+    entries
+      .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())
+      .map(async (entry) => {
+        const target = await realpath(join(dir, entry.name, 'LOCK')).catch((error) => {
+          if (missing(error)) return null;
+          throw error;
+        });
+        if (!target) return;
+        const info = await stat(target, { bigint: true }).catch((error) => {
+          if (missing(error)) return null;
+          throw error;
+        });
+        if (!info) return;
+        const lock = locks.get(target) ?? { target, inode: String(info.ino), packs: [] };
+        lock.packs.push(entry.name);
+        locks.set(target, lock);
+      }),
+  );
+  return [...locks.values()];
+}
+
+async function lockedInodes(proc) {
+  const table = await readFile(join(proc, 'locks'), 'utf8').catch((error) => {
+    if (missing(error)) throw new Error('Cannot check for open packs without /proc.');
+    throw error;
+  });
+  return new Set([...table.matchAll(/ [0-9a-f]+:[0-9a-f]+:(\d+) /g)].map((match) => match[1]));
+}
+
+async function openFileTargets(proc) {
+  const pids = await readdir(proc).catch((error) => {
+    if (missing(error)) throw new Error('Cannot check for open packs without /proc.');
+    throw error;
+  });
+  const targets = new Set();
+  for (const pid of pids) {
+    if (!/^\d+$/.test(pid)) continue;
+    const fds = await readdir(join(proc, pid, 'fd')).catch((error) => {
+      // Exited processes vanish; another user's POSIX locks are still seen in /proc/locks.
+      if (gone(error) || unreadable(error)) return [];
+      throw error;
+    });
+    for (const fd of fds) {
+      const target = await readlink(join(proc, pid, 'fd', fd)).catch((error) => {
+        if (gone(error) || unreadable(error)) return null;
+        throw error;
+      });
+      if (target) targets.add(target);
+    }
+  }
+  return targets;
+}
 
 /**
  * Names of the pack entries under `dir` whose LevelDB LOCK file a process (a running Foundry) holds open. Reads /proc
- * only: opening a locked database would rotate its LOG file even though the open fails. Without /proc (not Linux) it
- * finds nothing.
+ * only so idle databases are not opened and their LOG files not rotated. Throws when inspection is unavailable.
  * @param {string} dir
+ * @param {string} [proc]
  * @returns {Promise<string[]>}
  */
-export async function packsInUse(dir) {
-  const entries = await readdir(dir, { withFileTypes: true }).catch((error) => {
-    if (['ENOENT', 'ENOTDIR'].includes(error.code)) return [];
-    throw error;
-  });
-  const packs = entries.filter((entry) => entry.isDirectory() || entry.isSymbolicLink()).map((entry) => entry.name);
-  const lockTargets = new Map();
-  await Promise.all(
-    packs.map(async (pack) => {
-      const target = await realpath(join(dir, pack, 'LOCK')).catch((error) => {
-        if (['ENOENT', 'ENOTDIR'].includes(error.code)) return null;
-        throw error;
-      });
-      if (!target) return;
-      if (!lockTargets.has(target)) lockTargets.set(target, []);
-      lockTargets.get(target).push(pack);
-    }),
-  );
-  if (!lockTargets.size) return [];
-
+export async function packsInUse(dir, proc = '/proc') {
+  const locks = await listPackLocks(dir);
+  if (!locks.length) return [];
+  const locked = await lockedInodes(proc);
+  const targets = await openFileTargets(proc);
   const inUse = new Set();
-  for (const pid of await readdir('/proc').catch(() => [])) {
-    if (!/^\d+$/.test(pid)) continue;
-    for (const fd of await readdir(`/proc/${pid}/fd`).catch(() => [])) {
-      const target = await readlink(`/proc/${pid}/fd/${fd}`).catch(() => null);
-      for (const pack of lockTargets.get(target) ?? []) inUse.add(pack);
-    }
+  for (const lock of locks) {
+    if (!locked.has(lock.inode) && !targets.has(lock.target)) continue;
+    for (const pack of lock.packs) inUse.add(pack);
   }
   return [...inUse].sort();
+}
+
+/**
+ * Deletes each generated pack directory after reacquiring its LevelDB lock, so a pack opened after the preflight is
+ * not removed. Symlinked entries are left for the caller's directory cleanup.
+ * @param {string} dir
+ */
+export async function destroyGeneratedPacks(dir) {
+  const info = await lstat(dir).catch((error) => {
+    if (missing(error)) return null;
+    throw error;
+  });
+  if (!info?.isDirectory()) return;
+  const entries = await readdir(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const pack = join(dir, entry.name);
+    const hasLock = await lstat(join(pack, 'LOCK')).then(
+      () => true,
+      (error) => {
+        if (missing(error)) return false;
+        throw error;
+      },
+    );
+    if (hasLock) await ClassicLevel.destroy(pack);
+  }
 }

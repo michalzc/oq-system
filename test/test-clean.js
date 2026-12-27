@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compilePack } from '@foundryvtt/foundryvtt-cli';
 import { ClassicLevel } from 'classic-level';
+import { destroyGeneratedPacks, packsInUse } from '../tools/pack-locks.mjs';
 
 const CLEAN = fileURLToPath(new URL('../tools/clean.mjs', import.meta.url));
 
@@ -37,13 +38,23 @@ describe('tools/clean.mjs', function () {
     return { code, stdout, stderr };
   }
 
-  async function closedPack(root, name) {
-    const destination = join(root, 'build', 'packs', name);
+  async function closedPack(root, name, base = join(root, 'build', 'packs')) {
+    const destination = join(base, name);
     const database = new ClassicLevel(destination);
     await database.open();
     await database.put('sentinel', 'Original');
     await database.close();
     return destination;
+  }
+
+  async function assertCleaned(root) {
+    const result = await runClean(root);
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(result.stdout, '');
+    assert.equal(result.stderr, '');
+    for (const directory of ['build', 'dist']) {
+      await assert.rejects(stat(join(root, directory)), { code: 'ENOENT' });
+    }
   }
 
   async function readSentinel(destination) {
@@ -100,11 +111,7 @@ describe('tools/clean.mjs', function () {
     const buildFile = join(root, 'build', 'system.json');
     await mkdir(join(root, 'build'), { recursive: true });
     await writeFile(buildFile, 'generated');
-    const locked = join(root, 'dist', 'packs', 'legacy');
-    const database = new ClassicLevel(locked);
-    await database.open();
-    await database.put('sentinel', 'Original');
-    await database.close();
+    const locked = await closedPack(root, 'legacy', join(root, 'dist', 'packs'));
 
     const held = new ClassicLevel(locked);
     try {
@@ -152,36 +159,44 @@ describe('tools/clean.mjs', function () {
 
     await mkdir(join(root, 'dist'), { recursive: true });
     await writeFile(join(root, 'dist', 'old.js'), 'old');
-    const first = await runClean(root);
-
-    assert.equal(first.code, 0, first.stderr);
-    assert.equal(first.stdout, '');
-    assert.equal(first.stderr, '');
-    for (const directory of ['build', 'dist']) {
-      await assert.rejects(stat(join(root, directory)), { code: 'ENOENT' });
-    }
-
-    const second = await runClean(root);
-    assert.equal(second.code, 0, second.stderr);
-    assert.equal(second.stderr, '');
+    await assertCleaned(root);
+    await assertCleaned(root);
   });
 
   it('Should cleanup repeatedly when output directories are missing', async function () {
     const root = await temporaryProject();
-    const absent = await runClean(root);
-    assert.equal(absent.code, 0, absent.stderr);
+    await assertCleaned(root);
 
     await mkdir(join(root, 'build'), { recursive: true });
     await mkdir(join(root, 'dist'), { recursive: true });
     await writeFile(join(root, 'build', 'system.json'), 'generated');
     await writeFile(join(root, 'dist', 'bundle.js'), 'generated');
-    const first = await runClean(root);
-    assert.equal(first.code, 0, first.stderr);
-    for (const directory of ['build', 'dist']) {
-      await assert.rejects(stat(join(root, directory)), { code: 'ENOENT' });
-    }
+    await assertCleaned(root);
+    await assertCleaned(root);
+  });
 
-    const second = await runClean(root);
-    assert.equal(second.code, 0, second.stderr);
+  it('Should recheck pack locks when deleting after the preflight', async function () {
+    const root = await temporaryProject();
+    const pack = await closedPack(root, 'gear');
+    const packsDir = join(root, 'build', 'packs');
+    assert.deepEqual(await packsInUse(packsDir), []);
+
+    const held = new ClassicLevel(pack);
+    try {
+      await held.open();
+      await assert.rejects(destroyGeneratedPacks(packsDir), (error) => error.code === 'LEVEL_LOCKED');
+      assert.equal(await held.get('sentinel'), 'Original');
+    } finally {
+      await held.close();
+    }
+  });
+
+  it('Should refuse inspection when /proc is unavailable instead of treating packs as idle', async function () {
+    const root = await temporaryProject();
+    await closedPack(root, 'gear');
+    await assert.rejects(
+      packsInUse(join(root, 'build', 'packs'), join(root, 'no-proc')),
+      /Cannot check for open packs without \/proc/,
+    );
   });
 });
