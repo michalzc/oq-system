@@ -3,18 +3,21 @@ async () => {
   const WORLD = 'oq-dev';
   const SYSTEM = 'oq';
   const KEY = `oq-qa-fixtures:${WORLD}:${SYSTEM}`;
-  if (
-    !game?.ready ||
-    game.release?.generation !== 14 ||
-    game.world?.id !== WORLD ||
-    game.system?.id !== SYSTEM ||
-    game.user?.isGM !== true
-  ) {
-    throw new Error('Requires a ready Foundry 14 GM in oq-dev using the oq system');
-  }
+  const assertSession = () => {
+    if (
+      !game?.ready ||
+      game.release?.generation !== 14 ||
+      game.world?.id !== WORLD ||
+      game.system?.id !== SYSTEM ||
+      game.user?.isGM !== true
+    ) {
+      throw new Error('Requires a ready Foundry 14 GM in oq-dev using the oq system');
+    }
+  };
+  assertSession();
 
   const stored = localStorage.getItem(KEY);
-  if (!stored) return 'No fixtures recorded';
+  if (stored === null) return 'No fixtures recorded';
   let ids;
   try {
     ids = JSON.parse(stored);
@@ -23,6 +26,7 @@ async () => {
   }
   const isId = (value) => typeof value === 'string' && value.length > 0;
   const isOptionalId = (value) => value === null || value === undefined || isId(value);
+  const isOptionalBoolean = (value) => value === undefined || typeof value === 'boolean';
   const valid =
     ids &&
     typeof ids === 'object' &&
@@ -34,6 +38,8 @@ async () => {
     isOptionalId(ids.combat) &&
     isOptionalId(ids.previousScene) &&
     isOptionalId(ids.previousCombat) &&
+    isOptionalBoolean(ids.pendingSceneRestore) &&
+    isOptionalBoolean(ids.pendingCombatRestore) &&
     Array.isArray(ids.actors) &&
     ids.actors.every(isId) &&
     ids.tokens &&
@@ -44,69 +50,99 @@ async () => {
     throw new Error('Recorded fixtures are invalid or not for oq-dev using the oq system; they were left unchanged');
   }
 
-  const save = () => localStorage.setItem(KEY, JSON.stringify(ids));
   const errors = [];
   const describe = (error) => (error?.message ? error.message : String(error));
-
-  // Restore the previous scene before deleting the fixture scene if it is the one in view.
-  if (canvas.scene?.id === ids.scene) {
-    try {
-      await game.scenes.get(ids.previousScene)?.view();
-    } catch (error) {
-      errors.push('restore previous scene: ' + describe(error));
+  const save = () => {
+    assertSession();
+    localStorage.setItem(KEY, JSON.stringify(ids));
+  };
+  async function removeDocument(label, id, collection, clear) {
+    const document = collection.get(id);
+    if (document) {
+      assertSession();
+      try {
+        await document.delete();
+      } catch (error) {
+        errors.push('delete ' + label + ' ' + id + ': ' + describe(error));
+      }
     }
+    if (!collection.has(id)) {
+      clear();
+      save();
+    }
+  }
+
+  // Restore the previous scene before deleting the fixture scene if it is in view, or finish a failed restore.
+  const sceneRestoreNeeded =
+    ids.pendingSceneRestore ||
+    (canvas.scene?.id === ids.scene && ids.previousScene !== undefined && ids.previousScene !== null);
+  if (sceneRestoreNeeded) {
+    let restored = true;
+    if (ids.previousScene && canvas.scene?.id !== ids.previousScene) {
+      const previous = game.scenes.get(ids.previousScene);
+      if (previous) {
+        assertSession();
+        try {
+          await previous.view();
+        } catch (error) {
+          restored = false;
+          errors.push('restore previous scene: ' + describe(error));
+        }
+      }
+    }
+    if (restored) {
+      if (ids.pendingSceneRestore) {
+        delete ids.pendingSceneRestore;
+        save();
+      }
+    } else {
+      ids.pendingSceneRestore = true;
+      save();
+    }
+  }
+
+  // Only restore the previous combat when the fixture combat displaced it.
+  if (game.combat?.id === ids.combat && ids.previousCombat && ids.previousCombat !== ids.combat) {
+    ids.pendingCombatRestore = true;
   }
 
   if (ids.combat !== undefined) {
-    const combat = game.combats.get(ids.combat);
-    if (combat) {
-      try {
-        await combat.delete();
-      } catch (error) {
-        errors.push('delete combat ' + ids.combat + ': ' + describe(error));
-      }
-    }
-    if (!game.combats.has(ids.combat)) {
+    await removeDocument('combat', ids.combat, game.combats, () => {
       delete ids.combat;
-      save();
-    }
+    });
   }
-
   if (ids.scene !== undefined) {
-    const scene = game.scenes.get(ids.scene);
-    if (scene) {
-      try {
-        await scene.delete();
-      } catch (error) {
-        errors.push('delete scene ' + ids.scene + ': ' + describe(error));
-      }
-    }
-    if (!game.scenes.has(ids.scene)) {
+    await removeDocument('scene', ids.scene, game.scenes, () => {
       delete ids.scene;
       ids.tokens = {};
-      save();
-    }
+    });
+  }
+  for (const id of [...ids.actors]) {
+    await removeDocument('actor', id, game.actors, () => {
+      ids.actors = ids.actors.filter((actorId) => actorId !== id);
+    });
   }
 
-  for (const id of [...ids.actors]) {
-    const actor = game.actors.get(id);
-    if (actor) {
-      try {
-        await actor.delete();
-      } catch (error) {
-        errors.push('delete actor ' + id + ': ' + describe(error));
+  if (ids.pendingCombatRestore) {
+    let restored = true;
+    if (ids.previousCombat && game.combat?.id !== ids.previousCombat) {
+      const previous = game.combats.get(ids.previousCombat);
+      if (previous) {
+        assertSession();
+        try {
+          await previous.activate();
+        } catch (error) {
+          restored = false;
+          errors.push('restore previous combat: ' + describe(error));
+        }
       }
     }
-    if (!game.actors.has(id)) {
-      ids.actors = ids.actors.filter((actorId) => actorId !== id);
+    if (restored) {
+      delete ids.pendingCombatRestore;
+      save();
+    } else {
       save();
     }
-  }
-
-  try {
-    await game.combats.get(ids.previousCombat)?.activate();
-  } catch (error) {
-    errors.push('restore previous combat: ' + describe(error));
   }
 
   const left = [
@@ -119,8 +155,9 @@ async () => {
   }
   if (errors.length > 0) {
     save();
-    throw new Error('Fixture cleanup failed: ' + errors.join('; ') + '. Remaining IDs stay recorded for retry');
+    throw new Error('Fixture cleanup failed: ' + errors.join('; ') + '. The record is kept for retry');
   }
+  assertSession();
   localStorage.removeItem(KEY);
   return 'Removed';
 };

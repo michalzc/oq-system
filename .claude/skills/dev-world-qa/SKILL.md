@@ -130,7 +130,8 @@ and NPC (two tokens of each unlinked actor) and an active encounter with all six
 the IDs. They stay in `localStorage['oq-qa-fixtures:oq-dev:oq']`, bound to that world and system, across reloads; loop
 over `tokens` so that every step runs on every combination. When done, pass
 [tools/qa-fixtures-remove.js](../../../tools/qa-fixtures-remove.js): it removes only the recorded fixtures and returns
-`Removed`. If cleanup fails it throws with the remaining IDs recorded; reload and run it again to retry.
+`Removed`. If cleanup or restoring the previous scene or combat fails, it throws with the unfinished state
+recorded; reload and run it again to retry.
 
 ## Recipe: is it the branch?
 

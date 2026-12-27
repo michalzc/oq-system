@@ -3,16 +3,21 @@ async () => {
   const WORLD = 'oq-dev';
   const SYSTEM = 'oq';
   const KEY = `oq-qa-fixtures:${WORLD}:${SYSTEM}`;
-  if (
-    !game?.ready ||
-    game.release?.generation !== 14 ||
-    game.world?.id !== WORLD ||
-    game.system?.id !== SYSTEM ||
-    game.user?.isGM !== true
-  ) {
-    throw new Error('Requires a ready Foundry 14 GM in oq-dev using the oq system');
+  const assertSession = () => {
+    if (
+      !game?.ready ||
+      game.release?.generation !== 14 ||
+      game.world?.id !== WORLD ||
+      game.system?.id !== SYSTEM ||
+      game.user?.isGM !== true
+    ) {
+      throw new Error('Requires a ready Foundry 14 GM in oq-dev using the oq system');
+    }
+  };
+  assertSession();
+  if (localStorage.getItem(KEY) !== null) {
+    throw new Error('Fixtures exist already: run qa-fixtures-remove.js first');
   }
-  if (localStorage.getItem(KEY)) throw new Error('Fixtures exist already: run qa-fixtures-remove.js first');
 
   // Saved after every document, so that a failure halfway can still be cleaned up.
   const ids = {
@@ -24,8 +29,12 @@ async () => {
     actors: [],
     tokens: {},
   };
-  const save = () => localStorage.setItem(KEY, JSON.stringify(ids));
+  const save = () => {
+    assertSession();
+    localStorage.setItem(KEY, JSON.stringify(ids));
+  };
 
+  assertSession();
   const scene = await foundry.documents.Scene.implementation.create({
     name: 'QA fixtures',
     width: 2000,
@@ -45,24 +54,30 @@ async () => {
   ];
   for (const [column, { type, actorLink, tokens }] of kinds.entries()) {
     const name = `QA ${type} ${actorLink ? 'linked' : 'unlinked'}`;
+    assertSession();
     const actor = await Actor.create({ name, type, prototypeToken: { actorLink } }, { renderSheet: false });
     ids.actors.push(actor.id);
     save();
     for (const [row, key] of tokens.entries()) {
       const position = { x: 400 + column * 300, y: 400 + row * 300, name: `QA ${key}` };
       const token = await actor.getTokenDocument(position);
+      assertSession();
       const [created] = await scene.createEmbeddedDocuments('Token', [token.toObject()]);
       ids.tokens[key] = created.id;
       save();
     }
   }
 
+  assertSession();
   const combat = await Combat.create({ scene: scene.id });
   ids.combat = combat.id;
   save();
   const combatants = scene.tokens.map((token) => ({ tokenId: token.id, sceneId: scene.id, actorId: token.actorId }));
+  assertSession();
   await combat.createEmbeddedDocuments('Combatant', combatants);
+  assertSession();
   await combat.activate();
+  assertSession();
   await scene.view();
   return ids;
 };

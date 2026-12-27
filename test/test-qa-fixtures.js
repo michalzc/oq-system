@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const KEY = 'oq-qa-fixtures:oq-dev:oq';
+const SESSION_ERROR = /Requires a ready Foundry 14 GM in oq-dev using the oq system/;
 
 const factories = new Map();
 async function loadScript(name) {
@@ -27,8 +28,15 @@ function makeWorld() {
   const scenes = new Map();
   const actors = new Map();
   const combats = new Map();
-  const failures = { scenes: new Set(), actors: new Set(), combats: new Set() };
-  const calls = { tokens: 0, actors: 0, storageWrites: 0 };
+  const failures = {
+    scenes: new Set(),
+    actors: new Set(),
+    combats: new Set(),
+    viewScenes: new Set(),
+    activateCombats: new Set(),
+  };
+  const hooks = { storageWrite: null };
+  const calls = { tokens: 0, storageWrites: 0 };
   let sequence = 0;
   const nextId = (type) => `${type}-${++sequence}`;
 
@@ -37,10 +45,12 @@ function makeWorld() {
     setItem: (key, value) => {
       calls.storageWrites++;
       storage.set(key, String(value));
+      hooks.storageWrite?.();
     },
     removeItem: (key) => {
       calls.storageWrites++;
       storage.delete(key);
+      hooks.storageWrite?.();
     },
   };
 
@@ -57,6 +67,7 @@ function makeWorld() {
       name: data.name,
       tokens: [],
       views: 0,
+      viewCalls: 0,
       async createEmbeddedDocuments(type, documents) {
         assert.equal(type, 'Token');
         calls.tokens++;
@@ -68,6 +79,8 @@ function makeWorld() {
         });
       },
       async view() {
+        scene.viewCalls++;
+        if (failures.viewScenes.has(scene.id)) throw new Error('scene view failed');
         scene.views++;
         canvas.scene = scene;
       },
@@ -104,6 +117,7 @@ function makeWorld() {
       id: nextId('combat'),
       scene: data.scene,
       combatants: [],
+      activateCalls: 0,
       async createEmbeddedDocuments(type, documents) {
         assert.equal(type, 'Combatant');
         if (failures.failCombatants) throw new Error('combatant creation failed');
@@ -112,7 +126,8 @@ function makeWorld() {
         return created;
       },
       async activate() {
-        if (failures.failActivation) throw new Error('combat activation failed');
+        combat.activateCalls++;
+        if (failures.activateCombats.has(combat.id)) throw new Error('combat activation failed');
         game.combat = combat;
       },
       async delete() {
@@ -129,7 +144,6 @@ function makeWorld() {
       Scene: {
         implementation: {
           async create(data) {
-            if (failures.failSceneCreation) throw new Error('scene creation failed');
             const scene = makeScene(data);
             scenes.set(scene.id, scene);
             return scene;
@@ -141,27 +155,14 @@ function makeWorld() {
 
   const Actor = {
     async create(data) {
-      calls.actors++;
-      if (failures.actorCall === calls.actors) throw new Error('actor creation failed');
       const actor = makeActor(data);
       actors.set(actor.id, actor);
       return actor;
-    },
-    async deleteDocuments(ids) {
-      const deleted = [];
-      for (const id of ids) {
-        const actor = actors.get(id);
-        if (!actor) continue;
-        await actor.delete();
-        deleted.push(actor);
-      }
-      return deleted;
     },
   };
 
   const Combat = {
     async create(data) {
-      if (failures.failCombatCreation) throw new Error('combat creation failed');
       const combat = makeCombat(data);
       combats.set(combat.id, combat);
       return combat;
@@ -192,6 +193,7 @@ function makeWorld() {
     actors,
     combats,
     failures,
+    hooks,
     calls,
     async seedScene(name = 'Existing scene') {
       return await foundry.documents.Scene.implementation.create({ name });
@@ -223,6 +225,28 @@ async function createFixtures(world) {
   return await runScript('qa-fixtures-create.js', world);
 }
 
+async function removeFixtures(world) {
+  return await runScript('qa-fixtures-remove.js', world);
+}
+
+async function seedPrevious(world) {
+  const previousScene = await world.seedScene('Previous scene');
+  const previousCombat = await world.seedCombat(previousScene);
+  world.canvas.scene = previousScene;
+  world.game.combat = previousCombat;
+  return { previousScene, previousCombat };
+}
+
+async function assertLeavesUnchanged(world, action, pattern) {
+  const documentsBefore = documentSnapshot(world);
+  const storageBefore = storageSnapshot(world);
+  world.calls.storageWrites = 0;
+  await assert.rejects(action, pattern);
+  assert.deepEqual(documentSnapshot(world), documentsBefore);
+  assert.deepEqual(storageSnapshot(world), storageBefore);
+  assert.equal(world.calls.storageWrites, 0);
+}
+
 describe('tools/qa-fixtures-*.js', function () {
   const unsafeSessions = [
     ['not ready', (world) => (world.game.ready = false)],
@@ -235,43 +259,20 @@ describe('tools/qa-fixtures-*.js', function () {
   for (const [label, breakSession] of unsafeSessions) {
     it(`Should leave records and documents unchanged on creation when ${label}`, async function () {
       const world = makeWorld();
-      const scene = await world.seedScene();
+      await seedPrevious(world);
       await world.seedActor();
-      const combat = await world.seedCombat(scene);
-      world.canvas.scene = scene;
-      world.game.combat = combat;
       breakSession(world);
-      const documentsBefore = documentSnapshot(world);
-      const storageBefore = storageSnapshot(world);
-      world.calls.storageWrites = 0;
 
-      await assert.rejects(createFixtures(world), /Requires a ready Foundry 14 GM in oq-dev using the oq system/);
-
-      assert.deepEqual(documentSnapshot(world), documentsBefore);
-      assert.deepEqual(storageSnapshot(world), storageBefore);
-      assert.equal(world.calls.storageWrites, 0);
+      await assertLeavesUnchanged(world, () => createFixtures(world), SESSION_ERROR);
     });
 
     it(`Should leave records and documents unchanged on removal when ${label}`, async function () {
       const world = makeWorld();
-      const previousScene = await world.seedScene('Previous scene');
-      const previousCombat = await world.seedCombat(previousScene);
-      world.canvas.scene = previousScene;
-      world.game.combat = previousCombat;
+      await seedPrevious(world);
       await createFixtures(world);
       breakSession(world);
-      const documentsBefore = documentSnapshot(world);
-      const storageBefore = storageSnapshot(world);
-      world.calls.storageWrites = 0;
 
-      await assert.rejects(
-        runScript('qa-fixtures-remove.js', world),
-        /Requires a ready Foundry 14 GM in oq-dev using the oq system/,
-      );
-
-      assert.deepEqual(documentSnapshot(world), documentsBefore);
-      assert.deepEqual(storageSnapshot(world), storageBefore);
-      assert.equal(world.calls.storageWrites, 0);
+      await assertLeavesUnchanged(world, () => removeFixtures(world), SESSION_ERROR);
     });
   }
 
@@ -285,11 +286,8 @@ describe('tools/qa-fixtures-*.js', function () {
 
   it('Should remove only recorded fixtures and restore the previous scene and combat', async function () {
     const world = makeWorld();
-    const previousScene = await world.seedScene('Previous scene');
-    const previousCombat = await world.seedCombat(previousScene);
+    const { previousScene, previousCombat } = await seedPrevious(world);
     const unrelatedActor = await world.seedActor('Unrelated actor');
-    world.canvas.scene = previousScene;
-    world.game.combat = previousCombat;
 
     const ids = await createFixtures(world);
     assert.equal(world.canvas.scene.id, ids.scene);
@@ -297,7 +295,7 @@ describe('tools/qa-fixtures-*.js', function () {
     assert.ok(ids.actors.every((id) => world.actors.has(id)));
     assert.equal(Object.keys(ids.tokens).length, 6);
 
-    const result = await runScript('qa-fixtures-remove.js', world);
+    const result = await removeFixtures(world);
 
     assert.equal(result, 'Removed');
     assert.equal(world.scenes.has(ids.scene), false);
@@ -308,6 +306,8 @@ describe('tools/qa-fixtures-*.js', function () {
     assert.equal(world.combats.has(previousCombat.id), true);
     assert.equal(world.canvas.scene.id, previousScene.id);
     assert.equal(world.game.combat.id, previousCombat.id);
+    assert.equal(previousScene.views, 1);
+    assert.equal(previousCombat.activateCalls, 1);
     assert.equal(world.storage.has(KEY), false);
   });
 
@@ -331,32 +331,41 @@ describe('tools/qa-fixtures-*.js', function () {
         tokens: {},
       };
       world.storage.set(KEY, JSON.stringify(record));
-      const documentsBefore = documentSnapshot(world);
-      const storageBefore = storageSnapshot(world);
 
-      await assert.rejects(runScript('qa-fixtures-remove.js', world), /not for oq-dev using the oq system/);
-
-      assert.deepEqual(documentSnapshot(world), documentsBefore);
-      assert.deepEqual(storageSnapshot(world), storageBefore);
+      await assertLeavesUnchanged(world, () => removeFixtures(world), /not for oq-dev using the oq system/);
     }
   });
 
   it('Should leave a corrupt fixture record untouched', async function () {
     const world = makeWorld();
     await world.seedScene();
-    const documentsBefore = documentSnapshot(world);
     world.storage.set(KEY, '{not JSON');
-    world.calls.storageWrites = 0;
 
-    await assert.rejects(runScript('qa-fixtures-remove.js', world), /not valid JSON/);
-
-    assert.deepEqual(documentSnapshot(world), documentsBefore);
+    await assertLeavesUnchanged(world, () => removeFixtures(world), /not valid JSON/);
     assert.equal(world.storage.get(KEY), '{not JSON');
-    assert.equal(world.calls.storageWrites, 0);
+  });
+
+  it('Should treat an empty fixture record as present and invalid', async function () {
+    const createWorld = makeWorld();
+    await createWorld.seedScene();
+    createWorld.storage.set(KEY, '');
+    await assertLeavesUnchanged(createWorld, () => createFixtures(createWorld), /Fixtures exist already/);
+
+    const removeWorld = makeWorld();
+    await removeWorld.seedScene();
+    removeWorld.storage.set(KEY, '');
+    await assertLeavesUnchanged(removeWorld, () => removeFixtures(removeWorld), /not valid JSON/);
   });
 
   it('Should leave a malformed fixture record untouched', async function () {
-    for (const change of [{ version: 2 }, { actors: 'not-an-array' }, { tokens: null }, { scene: 42 }]) {
+    for (const change of [
+      { version: 2 },
+      { actors: 'not-an-array' },
+      { tokens: null },
+      { scene: 42 },
+      { pendingSceneRestore: 'yes' },
+      { pendingCombatRestore: 1 },
+    ]) {
       const world = makeWorld();
       const scene = await world.seedScene();
       const actor = await world.seedActor();
@@ -372,15 +381,8 @@ describe('tools/qa-fixtures-*.js', function () {
         ...change,
       };
       world.storage.set(KEY, JSON.stringify(record));
-      const documentsBefore = documentSnapshot(world);
-      const storageBefore = storageSnapshot(world);
-      world.calls.storageWrites = 0;
 
-      await assert.rejects(runScript('qa-fixtures-remove.js', world), /invalid or not for oq-dev using the oq system/);
-
-      assert.deepEqual(documentSnapshot(world), documentsBefore);
-      assert.deepEqual(storageSnapshot(world), storageBefore);
-      assert.equal(world.calls.storageWrites, 0);
+      await assertLeavesUnchanged(world, () => removeFixtures(world), /invalid or not for oq-dev using the oq system/);
     }
   });
 
@@ -392,20 +394,19 @@ describe('tools/qa-fixtures-*.js', function () {
     world.storage.set('oq-qa-fixtures', JSON.stringify(record));
     const documentsBefore = documentSnapshot(world);
     const storageBefore = storageSnapshot(world);
+    world.calls.storageWrites = 0;
 
-    assert.equal(await runScript('qa-fixtures-remove.js', world), 'No fixtures recorded');
+    assert.equal(await removeFixtures(world), 'No fixtures recorded');
 
     assert.deepEqual(documentSnapshot(world), documentsBefore);
     assert.deepEqual(storageSnapshot(world), storageBefore);
+    assert.equal(world.calls.storageWrites, 0);
   });
 
   it('Should remove only fixtures recorded before a partial creation failure', async function () {
     const world = makeWorld();
-    const previousScene = await world.seedScene('Previous scene');
-    const previousCombat = await world.seedCombat(previousScene);
+    const { previousScene, previousCombat } = await seedPrevious(world);
     const unrelatedActor = await world.seedActor('Unrelated actor');
-    world.canvas.scene = previousScene;
-    world.game.combat = previousCombat;
     world.failures.tokenCall = 4;
 
     await assert.rejects(createFixtures(world), /token creation failed/);
@@ -419,7 +420,7 @@ describe('tools/qa-fixtures-*.js', function () {
     // A reload resets failures and any in-memory state; recovery reads only the stored record.
     delete world.failures.tokenCall;
     const lateActor = await world.seedActor('Created after failure');
-    assert.equal(await runScript('qa-fixtures-remove.js', world), 'Removed');
+    assert.equal(await removeFixtures(world), 'Removed');
 
     assert.equal(world.scenes.has(record.scene), false);
     assert.ok(recordedActors.every((id) => !world.actors.has(id)));
@@ -427,19 +428,39 @@ describe('tools/qa-fixtures-*.js', function () {
     assert.equal(world.actors.has(lateActor.id), true);
     assert.equal(world.scenes.has(previousScene.id), true);
     assert.equal(world.combats.has(previousCombat.id), true);
+    assert.equal(previousScene.views, 0);
+    assert.equal(previousCombat.activateCalls, 0);
+    assert.equal(world.storage.has(KEY), false);
+  });
+
+  it('Should not reactivate the previous combat when partial creation never activated the fixture', async function () {
+    const world = makeWorld();
+    const { previousScene, previousCombat } = await seedPrevious(world);
+    world.failures.failCombatants = true;
+
+    await assert.rejects(createFixtures(world), /combatant creation failed/);
+    const record = JSON.parse(world.storage.get(KEY));
+    assert.ok(record.combat);
+    assert.equal(world.game.combat.id, previousCombat.id);
+
+    delete world.failures.failCombatants;
+    assert.equal(await removeFixtures(world), 'Removed');
+
+    assert.equal(world.combats.has(record.combat), false);
+    assert.equal(world.combats.has(previousCombat.id), true);
+    assert.equal(world.game.combat.id, previousCombat.id);
+    assert.equal(previousScene.views, 0);
+    assert.equal(previousCombat.activateCalls, 0);
     assert.equal(world.storage.has(KEY), false);
   });
 
   it('Should keep retry information when scene cleanup fails and continue other removals', async function () {
     const world = makeWorld();
-    const previousScene = await world.seedScene('Previous scene');
-    const previousCombat = await world.seedCombat(previousScene);
-    world.canvas.scene = previousScene;
-    world.game.combat = previousCombat;
+    const { previousScene, previousCombat } = await seedPrevious(world);
     const ids = await createFixtures(world);
     world.failures.scenes.add(ids.scene);
 
-    await assert.rejects(runScript('qa-fixtures-remove.js', world), new RegExp(`Fixture cleanup failed.*${ids.scene}`));
+    await assert.rejects(removeFixtures(world), new RegExp(`Fixture cleanup failed.*${ids.scene}`));
 
     assert.equal(world.combats.has(ids.combat), false);
     assert.equal(world.scenes.has(ids.scene), true);
@@ -450,33 +471,150 @@ describe('tools/qa-fixtures-*.js', function () {
     assert.deepEqual(record.actors, []);
     assert.equal(record.previousScene, previousScene.id);
     assert.equal(record.previousCombat, previousCombat.id);
-    await assert.rejects(createFixtures(world), /Fixtures exist already/);
+    await assertLeavesUnchanged(world, () => createFixtures(world), /Fixtures exist already/);
 
     world.failures.scenes.delete(ids.scene);
-    assert.equal(await runScript('qa-fixtures-remove.js', world), 'Removed');
+    assert.equal(await removeFixtures(world), 'Removed');
     assert.equal(world.scenes.has(ids.scene), false);
     assert.equal(world.storage.has(KEY), false);
     assert.equal(world.canvas.scene.id, previousScene.id);
     assert.equal(world.game.combat.id, previousCombat.id);
+    assert.equal(previousScene.views, 1);
+    assert.equal(previousCombat.activateCalls, 1);
   });
 
   it('Should keep retry information for an actor whose cleanup failed', async function () {
     const world = makeWorld();
+    const { previousScene, previousCombat } = await seedPrevious(world);
     await createFixtures(world);
     const record = JSON.parse(world.storage.get(KEY));
     const blocked = record.actors[1];
     world.failures.actors.add(blocked);
 
-    await assert.rejects(runScript('qa-fixtures-remove.js', world), new RegExp(`Fixture cleanup failed.*${blocked}`));
+    await assert.rejects(removeFixtures(world), new RegExp(`Fixture cleanup failed.*${blocked}`));
 
     assert.equal(world.scenes.has(record.scene), false);
     assert.equal(world.combats.has(record.combat), false);
     assert.deepEqual([...world.actors.keys()], [blocked]);
     assert.deepEqual(JSON.parse(world.storage.get(KEY)).actors, [blocked]);
+    assert.equal(previousScene.views, 1);
+    assert.equal(previousCombat.activateCalls, 1);
 
     world.failures.actors.delete(blocked);
-    assert.equal(await runScript('qa-fixtures-remove.js', world), 'Removed');
+    assert.equal(await removeFixtures(world), 'Removed');
     assert.equal(world.actors.size, 0);
+    assert.equal(world.storage.has(KEY), false);
+    assert.equal(previousScene.views, 1);
+    assert.equal(previousCombat.activateCalls, 1);
+  });
+
+  it('Should retry a failed previous-scene restoration after reload', async function () {
+    const world = makeWorld();
+    const { previousScene, previousCombat } = await seedPrevious(world);
+    await createFixtures(world);
+    const record = JSON.parse(world.storage.get(KEY));
+    world.failures.viewScenes.add(previousScene.id);
+
+    await assert.rejects(removeFixtures(world), /Fixture cleanup failed.*restore previous scene/);
+
+    assert.equal(world.scenes.has(record.scene), false);
+    assert.equal(world.combats.has(record.combat), false);
+    assert.ok(record.actors.every((id) => !world.actors.has(id)));
+    assert.equal(previousScene.views, 0);
+    assert.equal(previousScene.viewCalls, 1);
+    assert.equal(previousCombat.activateCalls, 1);
+    const failed = JSON.parse(world.storage.get(KEY));
+    assert.equal(failed.pendingSceneRestore, true);
+    assert.equal(failed.previousScene, previousScene.id);
+    assert.equal(failed.previousCombat, previousCombat.id);
+
+    const otherScene = await world.seedScene('Other scene');
+    world.canvas.scene = otherScene;
+    world.failures.viewScenes.delete(previousScene.id);
+    assert.equal(await removeFixtures(world), 'Removed');
+
+    assert.equal(previousScene.views, 1);
+    assert.equal(world.canvas.scene.id, previousScene.id);
+    assert.equal(world.game.combat.id, previousCombat.id);
+    assert.equal(previousCombat.activateCalls, 1);
+    assert.equal(world.storage.has(KEY), false);
+  });
+
+  it('Should retry a failed previous-combat restoration after reload', async function () {
+    const world = makeWorld();
+    const { previousScene, previousCombat } = await seedPrevious(world);
+    await createFixtures(world);
+    const record = JSON.parse(world.storage.get(KEY));
+    world.failures.activateCombats.add(previousCombat.id);
+
+    await assert.rejects(removeFixtures(world), /Fixture cleanup failed.*restore previous combat/);
+
+    assert.equal(world.scenes.has(record.scene), false);
+    assert.equal(world.combats.has(record.combat), false);
+    assert.ok(record.actors.every((id) => !world.actors.has(id)));
+    assert.equal(world.game.combat, null);
+    const failed = JSON.parse(world.storage.get(KEY));
+    assert.equal(failed.pendingCombatRestore, true);
+    assert.equal(failed.previousCombat, previousCombat.id);
+    assert.equal(failed.previousScene, previousScene.id);
+
+    world.failures.activateCombats.delete(previousCombat.id);
+    assert.equal(await removeFixtures(world), 'Removed');
+
+    assert.equal(world.game.combat.id, previousCombat.id);
+    assert.equal(world.canvas.scene.id, previousScene.id);
+    assert.equal(previousCombat.activateCalls, 2);
+    assert.equal(world.storage.has(KEY), false);
+  });
+
+  it('Should stop creation after a later write when the session becomes unsafe', async function () {
+    const world = makeWorld();
+    const { previousScene, previousCombat } = await seedPrevious(world);
+    world.hooks.storageWrite = () => {
+      world.hooks.storageWrite = null;
+      world.game.user.isGM = false;
+    };
+
+    await assert.rejects(createFixtures(world), SESSION_ERROR);
+
+    const record = JSON.parse(world.storage.get(KEY));
+    assert.ok(record.scene);
+    assert.deepEqual(record.actors, []);
+    assert.equal(record.combat, undefined);
+    assert.equal(world.scenes.size, 2);
+    assert.equal(world.actors.size, 0);
+    assert.equal(world.combats.size, 1);
+    assert.equal(world.canvas.scene.id, previousScene.id);
+    assert.equal(world.game.combat.id, previousCombat.id);
+    assert.equal(world.calls.storageWrites, 1);
+  });
+
+  it('Should stop removal after a later write when the session becomes unsafe', async function () {
+    const world = makeWorld();
+    const { previousScene, previousCombat } = await seedPrevious(world);
+    const ids = await createFixtures(world);
+    world.hooks.storageWrite = () => {
+      world.hooks.storageWrite = null;
+      world.game.user.isGM = false;
+    };
+
+    await assert.rejects(removeFixtures(world), SESSION_ERROR);
+
+    assert.equal(world.combats.has(ids.combat), false);
+    assert.equal(world.scenes.has(ids.scene), true);
+    assert.ok(ids.actors.every((id) => world.actors.has(id)));
+    const record = JSON.parse(world.storage.get(KEY));
+    assert.equal(record.combat, undefined);
+    assert.equal(record.pendingCombatRestore, true);
+    assert.equal(record.scene, ids.scene);
+    assert.deepEqual(record.actors, ids.actors);
+
+    world.game.user.isGM = true;
+    assert.equal(await removeFixtures(world), 'Removed');
+    assert.equal(world.scenes.has(ids.scene), false);
+    assert.ok(ids.actors.every((id) => !world.actors.has(id)));
+    assert.equal(world.canvas.scene.id, previousScene.id);
+    assert.equal(world.game.combat.id, previousCombat.id);
     assert.equal(world.storage.has(KEY), false);
   });
 });

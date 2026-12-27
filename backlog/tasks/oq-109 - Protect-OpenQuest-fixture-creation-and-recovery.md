@@ -5,12 +5,12 @@ status: Done
 assignee:
   - '@opencode'
 created_date: '2026-12-27T00:13:39Z'
-updated_date: '2026-12-27T18:38:16Z'
+updated_date: '2026-12-27T18:42:21Z'
 field_updated_at:
   status: '2026-12-27T18:38:16.420Z'
   assignee: '2026-12-27T18:35:07.252Z'
-  content: '2026-12-27T18:38:16.420Z'
   labels: '2026-12-27T18:38:16.420Z'
+  content: '2026-12-27T18:42:21.175Z'
 labels: []
 milestone: m-8
 dependencies: []
@@ -52,6 +52,8 @@ Workspace .::doc-1 (December 2026 tooling review)
 
 <!-- SECTION:NOTES:BEGIN -->
 Bound fixture records to world, system and record version under localStorage key oq-qa-fixtures:oq-dev:oq. Both scripts require a ready Foundry 14 GM in oq-dev using the oq system before any write; removal validates the stored record before touching documents or storage. Removal deletes only recorded fixtures, updates the record after each successful deletion, continues past individual failures, and keeps remaining IDs for retry while reporting failures.
+
+Review fixes: recheck the session before every write; persist pending scene and combat restoration flags until restoration succeeds; restore the previous combat only when the fixture combat displaced it; treat an empty storage record as present and invalid; extract the document cleanup helper and trim unused test mocks; add tests for mid-session role changes, restoration retry and empty records.
 <!-- SECTION:NOTES:END -->
 
 ## Comments
@@ -62,6 +64,14 @@ created: 2026-12-27T18:38:16Z
 ---
 
 Verified with mocha tool tests (19 new cases), full yarn test:dot (586 passing), yarn lint and yarn build:quiet. Browser scripts were exercised in Node with a Foundry-shaped mock; no live oq-dev session was started.
+
+---
+
+created: 2026-12-27T18:42:21Z
+
+---
+
+Addressed both code review axes. Verification: 25 tool tests (all passing), full yarn test:dot (592 passing), yarn lint and yarn build:quiet.
 
 ---
 <!-- COMMENTS:END -->
