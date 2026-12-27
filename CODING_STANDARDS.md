@@ -63,3 +63,10 @@ lint rule; this rule covers the JavaScript that builds updates (action handlers,
 
 A test or invariant that filters its input before checking (by role, type or pack) fails on the cases it excludes, or a
 comment says why they cannot occur. A check that returns early for an unexpected shape lets exactly that shape through.
+
+## Fallbacks mirror their contract
+
+A local fallback replacing an external tool or service mirrors its whole documented contract: every status, exit code,
+payload invariant and unavailable case, not just the common path. Validate external output before a destructive action;
+malformed, contradictory or unknown results are not success. Tests cover each contract branch, including malformed and
+contradictory output and unavailable inspection.

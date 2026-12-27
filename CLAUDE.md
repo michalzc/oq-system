@@ -44,8 +44,9 @@ which one publishes which edit. Follow it before launching Foundry and for any i
 
 The shell also creates the `foundryvtt-api` symlink to the Foundry sources, the place to look up Foundry v14 APIs; read
 `docs/foundry-v14-notes.md` first for its known traps (startup order, settings, forms, status effects, forcing dice).
-Without a `start-dev` session, refresh the browser after a rebuild; after changing `src/packs/`, return to Setup, run
-`yarn build:packs`, relaunch the world.
+It also links `foundry-dev-docs` to the shared foundry-dev docs; `foundry-dev-docs/README.md` documents shared tool
+contracts such as `foundry-packs-in-use --json`. Without a `start-dev` session, refresh the browser after a rebuild;
+after changing `src/packs/`, return to Setup, run `yarn build:packs`, relaunch the world.
 
 ## Architecture
 
