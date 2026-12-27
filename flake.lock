@@ -7,11 +7,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1798153406,
-        "narHash": "sha256-ijq6DboQXIzaPCFG3vKAfN0MmQQa3VanG4sCJxtLg4I=",
+        "lastModified": 1798321552,
+        "narHash": "sha256-3rYdRst8zgdkzyx2eXm/OlKEvfyPRqwrOHvLi7k2saQ=",
         "owner": "MrLesk",
         "repo": "Backlog.md",
-        "rev": "31f74334356fa3547dedd1b67bc7b3b7305a9a2c",
+        "rev": "53dc14d712834966304c4d62aa3df4c388870432",
         "type": "github"
       },
       "original": {
