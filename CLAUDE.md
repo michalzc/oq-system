@@ -26,10 +26,11 @@ npx mocha test/test-roll.js           # one test file
 npx mocha test/test-roll.js -g 'mastered'   # filter by test name
 ```
 
-Run `yarn test`, `yarn lint` and `yarn build` before submitting changes, and `yarn check:docs` after editing
-`docs/packs/`. Foundry need not be stopped: once the world is left for Setup (Return to Setup), `yarn build` runs;
-while the dev world runs, `yarn build:code` and `yarn check:packs` stand in for it. A pre-commit hook runs
-lint-staged (eslint --fix, stylelint, prettier, check:docs). Prettier: single quotes, trailing commas, 120 columns.
+Before submitting changes, run `yarn test:dot`, `yarn lint` and `yarn build:quiet` (use `yarn test` and `yarn build`
+for full output), and `yarn check:docs` after editing `docs/packs/`. Foundry need not be stopped: once the world is
+left for Setup (Return to Setup), `yarn build` runs; while the dev world runs, `yarn build:code` and
+`yarn check:packs` stand in for it. A pre-commit hook runs lint-staged (eslint --fix, stylelint, prettier, check:docs).
+Prettier: single quotes, trailing commas, 120 columns.
 
 The optional Nix shell (`direnv allow` / `nix develop`) comes from the shared
 [`michalzc/foundry-dev`](https://github.com/michalzc/foundry-dev) flake (read its README before changing `flake.nix`).
