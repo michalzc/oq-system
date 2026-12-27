@@ -1,6 +1,6 @@
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { destroyGeneratedPacks, isRealDirectory, packsInUse } from './pack-locks.mjs';
+import { destroyGeneratedPacks, inspectPacks, isRealDirectory } from './pack-locks.mjs';
 
 const pathsToRemove = ['dist', 'build'];
 const remedy =
@@ -10,16 +10,20 @@ const remedy =
 const isLockError = (error) => error?.code === 'LEVEL_LOCKED' || /LOCK: .*already held/.test(error?.message ?? '');
 
 try {
-  const open = [];
+  const problems = [];
   for (const path of pathsToRemove) {
     if (!(await isRealDirectory(path))) continue;
     const dir = join(path, 'packs');
     if (!(await isRealDirectory(dir))) continue;
-    const inUse = await packsInUse(dir);
-    if (inUse.length) open.push(`Foundry has ${inUse.join(', ')} open in ${dir}`);
+    const inspection = await inspectPacks(dir);
+    if (inspection.status === 'in-use') {
+      problems.push(`Foundry has ${inspection.packs.join(', ')} open in ${dir}`);
+    } else if (inspection.status !== 'idle' && inspection.status !== 'missing') {
+      problems.push(`Cannot check for open packs in ${dir}: ${inspection.reason}`);
+    }
   }
-  if (open.length) {
-    console.error(`Cleanup refused: ${open.join('; ')}. Nothing was removed. ${remedy}`);
+  if (problems.length) {
+    console.error(`Cleanup refused: ${problems.join('; ')}. Nothing was removed. ${remedy}`);
     process.exitCode = 1;
   } else {
     for (const path of pathsToRemove) {

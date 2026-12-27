@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process';
 import { lstat, readFile, readdir, readlink, realpath, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ClassicLevel } from 'classic-level';
@@ -23,7 +24,7 @@ async function listPackLocks(dir) {
   const locks = new Map();
   await Promise.all(
     entries
-      .filter((entry) => entry.isDirectory())
+      .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())
       .map(async (entry) => {
         const target = await realpath(join(dir, entry.name, 'LOCK')).catch((error) => {
           if (missing(error)) return null;
@@ -93,6 +94,63 @@ export async function packsInUse(dir, proc = '/proc') {
     for (const pack of lock.packs) inUse.add(pack);
   }
   return [...inUse].sort();
+}
+
+const SHARED_STATUSES = new Set(['idle', 'missing', 'in-use', 'unavailable']);
+
+function parseSharedInspection(stdout) {
+  let parsed;
+  try {
+    parsed = JSON.parse(stdout);
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== 'object' || !SHARED_STATUSES.has(parsed.status)) return null;
+  if (parsed.status === 'unavailable') {
+    return {
+      status: 'unavailable',
+      reason: typeof parsed.reason === 'string' ? parsed.reason : 'pack inspection is unavailable',
+    };
+  }
+  if (!Array.isArray(parsed.packs) || parsed.packs.some((pack) => typeof pack !== 'string')) return null;
+  return { status: parsed.status, packs: parsed.packs };
+}
+
+function inspectShared(directory, command) {
+  return new Promise((resolve) => {
+    try {
+      execFile(command, ['--json', directory], { encoding: 'utf8' }, (_error, stdout) => {
+        resolve(parseSharedInspection(stdout));
+      });
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function inspectLocally(directory, proc) {
+  try {
+    const info = await stat(directory);
+    if (!info.isDirectory()) return { status: 'unavailable', reason: `Not a directory: ${directory}` };
+    const packs = await packsInUse(directory, proc);
+    return packs.length ? { status: 'in-use', packs } : { status: 'idle', packs: [] };
+  } catch (error) {
+    if (error.code === 'ENOENT') return { status: 'missing', packs: [] };
+    return { status: 'unavailable', reason: error.message };
+  }
+}
+
+/**
+ * Reports whether processes hold packs under `directory` open, using the shared `foundry-packs-in-use --json` check
+ * when it is available and the local /proc scan as a fallback for standalone Yarn builds. An unavailable result is
+ * never reported as idle.
+ * @param {string} directory
+ * @param {{ command?: string, proc?: string }} [options]
+ * @returns {Promise<{status: 'idle'|'missing'|'in-use'|'unavailable', packs?: string[], reason?: string}>}
+ */
+export async function inspectPacks(directory, { command = 'foundry-packs-in-use', proc = '/proc' } = {}) {
+  const shared = await inspectShared(directory, command);
+  return shared ?? inspectLocally(directory, proc);
 }
 
 /**

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compilePack } from '@foundryvtt/foundryvtt-cli';
 import { ClassicLevel } from 'classic-level';
-import { destroyGeneratedPacks, packsInUse } from '../tools/pack-locks.mjs';
+import { destroyGeneratedPacks, inspectPacks, packsInUse } from '../tools/pack-locks.mjs';
 
 const CLEAN = fileURLToPath(new URL('../tools/clean.mjs', import.meta.url));
 
@@ -24,8 +24,12 @@ describe('tools/clean.mjs', function () {
     await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
   });
 
-  async function runClean(root) {
-    const child = spawn(process.execPath, [CLEAN], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+  async function runClean(root, env = {}) {
+    const child = spawn(process.execPath, [CLEAN], {
+      cwd: root,
+      env: { ...process.env, PATH: join(root, 'empty-bin'), ...env },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk) => {
@@ -65,6 +69,21 @@ describe('tools/clean.mjs', function () {
     } finally {
       await database.close();
     }
+  }
+
+  async function fakeCli(root, result) {
+    const bin = join(root, 'bin');
+    await mkdir(bin, { recursive: true });
+    const log = join(root, 'cli-calls.log');
+    const code = { idle: 0, missing: 0, 'in-use': 1, unavailable: 3 }[result.status];
+    const script = `#!${process.execPath}
+const fs = require('node:fs');
+fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify(process.argv.slice(2)) + '\\n');
+console.log(${JSON.stringify(JSON.stringify(result))});
+process.exit(${code});
+`;
+    await writeFile(join(bin, 'foundry-packs-in-use'), script, { mode: 0o755 });
+    return { path: bin, log };
   }
 
   it('Should refuse every removal when a later pack is locked through a symlink', async function () {
@@ -198,6 +217,87 @@ describe('tools/clean.mjs', function () {
       packsInUse(join(root, 'build', 'packs'), join(root, 'no-proc')),
       /Cannot check for open packs without \/proc/,
     );
+  });
+
+  it('Should refuse every removal using shared diagnostics that name open packs', async function () {
+    const root = await temporaryProject();
+    await mkdir(join(root, 'build', 'packs', 'gear'), { recursive: true });
+    await mkdir(join(root, 'dist', 'packs', 'spells'), { recursive: true });
+    const buildFile = join(root, 'build', 'system.json');
+    const distFile = join(root, 'dist', 'bundle.js');
+    await writeFile(buildFile, 'generated');
+    await writeFile(distFile, 'generated');
+    const { path, log } = await fakeCli(root, { status: 'in-use', packs: ['gear'] });
+
+    const result = await runClean(root, { PATH: path });
+
+    assert.equal(result.code, 1, result.stderr);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /Foundry has gear open in build[/\\]packs/);
+    assert.match(result.stderr, /Nothing was removed/);
+    assert.equal(await readFile(buildFile, 'utf8'), 'generated');
+    assert.equal(await readFile(distFile, 'utf8'), 'generated');
+    const calls = (await readFile(log, 'utf8'))
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line));
+    assert.deepEqual(calls, [
+      ['--json', join('dist', 'packs')],
+      ['--json', join('build', 'packs')],
+    ]);
+  });
+
+  it('Should refuse every removal when shared inspection is unavailable', async function () {
+    const root = await temporaryProject();
+    await mkdir(join(root, 'build', 'packs', 'gear'), { recursive: true });
+    const buildFile = join(root, 'build', 'system.json');
+    await writeFile(buildFile, 'generated');
+    const { path } = await fakeCli(root, {
+      status: 'unavailable',
+      reason: 'Cannot see the host processes from inside a container or sandbox.',
+    });
+
+    const result = await runClean(root, { PATH: path });
+
+    assert.equal(result.code, 1, result.stderr);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /Cannot check for open packs in build[/\\]packs/);
+    assert.match(result.stderr, /Cannot see the host processes from inside a container or sandbox/);
+    assert.match(result.stderr, /Nothing was removed/);
+    assert.match(result.stderr, /Return the world to Setup/);
+    assert.equal(await readFile(buildFile, 'utf8'), 'generated');
+  });
+
+  it('Should refuse a held pack behind a symlinked entry through the local fallback', async function () {
+    const root = await temporaryProject();
+    const target = await closedPack(root, 'gear', join(root, 'external'));
+    await mkdir(join(root, 'build', 'packs'), { recursive: true });
+    await symlink(target, join(root, 'build', 'packs', 'linked'), 'dir');
+
+    const held = new ClassicLevel(target);
+    try {
+      await held.open();
+      const result = await runClean(root);
+
+      assert.equal(result.code, 1, result.stderr);
+      assert.match(result.stderr, /Foundry has linked open in build[/\\]packs/);
+      assert.equal(await held.get('sentinel'), 'Original');
+    } finally {
+      await held.close();
+    }
+  });
+
+  it('Should report unavailable when the shared CLI is missing and local /proc is unavailable', async function () {
+    const root = await temporaryProject();
+    await closedPack(root, 'gear');
+
+    const result = await inspectPacks(join(root, 'build', 'packs'), {
+      command: join(root, 'missing-bin', 'foundry-packs-in-use'),
+      proc: join(root, 'no-proc'),
+    });
+
+    assert.equal(result.status, 'unavailable');
+    assert.match(result.reason, /Cannot check for open packs without \/proc/);
   });
 
   it('Should unlink a symlinked build directory without deleting its target', async function () {
