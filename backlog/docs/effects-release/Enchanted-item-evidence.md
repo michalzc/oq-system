@@ -5,7 +5,7 @@ created_date: '2026-12-25T01:31:45Z'
 labels:
   - research
 ---
-Supporting facts for Bound magic point stores and stored-spell casting for v0.9 (TASK-7).
+Supporting facts for Bound magic point stores and stored-spell casting for v0.9 (OQ-7).
 This file is evidence, not an approved product specification. Sources are the repository's SRD and current code.
 
 ## Local rules

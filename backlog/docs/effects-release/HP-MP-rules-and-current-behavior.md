@@ -5,7 +5,7 @@ created_date: '2026-12-25T01:31:52Z'
 labels:
   - research
 ---
-Evidence supporting Define excess HP/MP and temporary magical resource behavior (TASK-2).
+Evidence supporting Define excess HP/MP and temporary magical resource behavior (OQ-2).
 This records source/code facts and examples, not answers to the open resource choices.
 
 ## Current code

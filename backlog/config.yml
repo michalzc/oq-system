@@ -15,4 +15,4 @@ bypass_git_hooks: false
 auto_assign_document_ids: true
 check_active_branches: true
 active_branch_days: 0
-task_prefix: 'task'
+task_prefix: 'oq'

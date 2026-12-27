@@ -5,7 +5,7 @@ created_date: '2026-12-25T01:31:36Z'
 labels:
   - research
 ---
-Supporting facts for Specify Apply effect on spell and ability result cards (TASK-4).
+Supporting facts for Specify Apply effect on spell and ability result cards (OQ-4).
 These facts do not approve the application policies currently being discussed.
 
 ## Existing cast and use paths

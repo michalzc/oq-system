@@ -10,9 +10,9 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 | `ready-for-human`          | `ready-for-human`    | Requires human implementation            |
 | `wontfix`                  | `wontfix`            | Will not be actioned                     |
 
-Labels are Backlog.md task labels (`backlog task edit TASK-N --add-label <label>`). An implemented ticket loses its
+Labels are Backlog.md task labels (`backlog task edit OQ-N --add-label <label>`). An implemented ticket loses its
 triage label and gets the status Done; its PR may still be open. A `wontfix` ticket keeps the label and is archived
-(`backlog task archive TASK-N`).
+(`backlog task archive OQ-N`).
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 

@@ -5,7 +5,7 @@ created_date: '2026-12-25T01:31:49Z'
 labels:
   - research
 ---
-Local investigation supporting Choose duration, duplicate, and conflicting-effect handling (TASK-3).
+Local investigation supporting Choose duration, duplicate, and conflicting-effect handling (OQ-3).
 These are facts from the installed core and local SRD, not approved release policies.
 
 ## Foundry v14 clocks and expiration
@@ -67,5 +67,5 @@ comes from the user's resource decision; Vigour explicitly supplies magical-befo
 
 An aggregate total alone cannot identify how many points remain from a particular grant when that grant ends.
 Source-specific remaining amounts would support selective cleanup, but do not themselves authorize spell stacking
-or determine spending order. The subsequent resolved decision (TASK-3) records the
+or determine spending order. The subsequent resolved decision (OQ-3) records the
 user's source-specific pool and FIFO choices, separately from these source facts.

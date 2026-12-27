@@ -2,7 +2,7 @@
 
 Issues and specs live in `backlog/` and are read and changed only through the `backlog` CLI; never edit those files by
 hand. Start with `backlog agent-instructions`; `backlog <command> --help` lists the options. The repo is also a project
-of the shared workspace in `../backlog`. Run commands from this repo, so IDs such as `TASK-30` mean this project's.
+of the shared workspace in `../backlog`. Run commands from this repo, so IDs such as `OQ-30` mean this project's.
 
 The tracker used to be `.scratch/`. Its tickets, specs and evidence were imported on 2026-12-25; git history has the
 original files.
@@ -37,11 +37,11 @@ Single-quote text that contains backticks, or pass it from a file with `"$(cat F
 
 ## When a skill says "fetch the relevant ticket"
 
-`backlog task view TASK-N`, then the linked spec. Specs run to 60 KB or more: list the headings
+`backlog task view OQ-N`, then the linked spec. Specs run to 60 KB or more: list the headings
 (`backlog doc view doc-N | grep -n '^#'`) and read the sections the ticket names.
 
 - What can start now: `backlog task list --ready`; order and blockers: `backlog task flow -m <milestone>`.
-- Claim: `backlog task edit TASK-N -s "In Progress" -a @<name>`, before any work.
+- Claim: `backlog task edit OQ-N -s "In Progress" -a @<name>`, before any work.
 - Finish: check each criterion with `--check-ac`, remove the triage label, set `-s Done`. Commit the `backlog/` changes
   with the ticket's work.
 
@@ -54,5 +54,5 @@ Used by `/wayfinder`. Map tickets record decisions, not work to implement.
   `wayfinder:<type>` label (`research`/`prototype`/`grilling`/`task`).
 - **Frontier**: `backlog task list --ready -m <milestone> --unassigned`; lowest number wins.
 - **Claim**: as above.
-- **Resolve**: `backlog task edit TASK-N -s Done --final-summary "<answer>"`, then add a context pointer (gist and task
+- **Resolve**: `backlog task edit OQ-N -s Done --final-summary "<answer>"`, then add a context pointer (gist and task
   ID) to the map's Decisions-so-far with `backlog doc edit`.
