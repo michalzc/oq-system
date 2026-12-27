@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
 import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { compilePack } from '@foundryvtt/foundryvtt-cli';
 import { ClassicLevel } from 'classic-level';
 import { destroyGeneratedPacks, inspectPacks, packsInUse } from '../tools/pack-locks.mjs';
+import { cliCalls, closedPack, fakeCli, readSentinel, runTool } from './helpers/pack-tooling.js';
 
 const CLEAN = fileURLToPath(new URL('../tools/clean.mjs', import.meta.url));
 
@@ -24,31 +23,8 @@ describe('tools/clean.mjs', function () {
     await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
   });
 
-  async function runClean(root, env = {}) {
-    const child = spawn(process.execPath, [CLEAN], {
-      cwd: root,
-      env: { ...process.env, PATH: join(root, 'empty-bin'), ...env },
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    let stdout = '';
-    let stderr = '';
-    child.stdout.on('data', (chunk) => {
-      stdout += chunk;
-    });
-    child.stderr.on('data', (chunk) => {
-      stderr += chunk;
-    });
-    const [code] = await once(child, 'exit');
-    return { code, stdout, stderr };
-  }
-
-  async function closedPack(root, name, base = join(root, 'build', 'packs')) {
-    const destination = join(base, name);
-    const database = new ClassicLevel(destination);
-    await database.open();
-    await database.put('sentinel', 'Original');
-    await database.close();
-    return destination;
+  function runClean(root, env = {}) {
+    return runTool(CLEAN, root, { env });
   }
 
   async function assertCleaned(root) {
@@ -61,31 +37,6 @@ describe('tools/clean.mjs', function () {
     }
   }
 
-  async function readSentinel(destination) {
-    const database = new ClassicLevel(destination, { createIfMissing: false });
-    try {
-      await database.open();
-      return await database.get('sentinel');
-    } finally {
-      await database.close();
-    }
-  }
-
-  async function fakeCli(root, result) {
-    const bin = join(root, 'bin');
-    await mkdir(bin, { recursive: true });
-    const log = join(root, 'cli-calls.log');
-    const code = { idle: 0, missing: 0, 'in-use': 1, unavailable: 3 }[result.status];
-    const script = `#!${process.execPath}
-const fs = require('node:fs');
-fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify(process.argv.slice(2)) + '\\n');
-console.log(${JSON.stringify(JSON.stringify(result))});
-process.exit(${code});
-`;
-    await writeFile(join(bin, 'foundry-packs-in-use'), script, { mode: 0o755 });
-    return { path: bin, log };
-  }
-
   it('Should refuse every removal when a later pack is locked through a symlink', async function () {
     const root = await temporaryProject();
     await mkdir(join(root, 'build'), { recursive: true });
@@ -95,10 +46,10 @@ process.exit(${code});
     await writeFile(buildFile, 'generated');
     await writeFile(distFile, 'generated');
 
-    const unlocked = await closedPack(root, 'aaa-unlocked');
+    const unlocked = await closedPack(join(root, 'build', 'packs', 'aaa-unlocked'));
     const siblingMarker = join(unlocked, 'sibling-marker');
     await writeFile(siblingMarker, 'Original');
-    const locked = await closedPack(root, 'zzz-locked');
+    const locked = await closedPack(join(root, 'build', 'packs', 'zzz-locked'));
     const alias = join(root, 'foundry-pack');
     await symlink(locked, alias, 'dir');
 
@@ -130,7 +81,7 @@ process.exit(${code});
     const buildFile = join(root, 'build', 'system.json');
     await mkdir(join(root, 'build'), { recursive: true });
     await writeFile(buildFile, 'generated');
-    const locked = await closedPack(root, 'legacy', join(root, 'dist', 'packs'));
+    const locked = await closedPack(join(root, 'dist', 'packs', 'legacy'));
 
     const held = new ClassicLevel(locked);
     try {
@@ -171,9 +122,9 @@ process.exit(${code});
     const stale = join(root, 'build', 'packs', 'stale');
     await mkdir(stale, { recursive: true });
     await writeFile(join(stale, 'LOCK'), '');
-    const damaged = await closedPack(root, 'damaged');
+    const damaged = await closedPack(join(root, 'build', 'packs', 'damaged'));
     await writeFile(join(damaged, 'CURRENT'), 'damaged');
-    const incomplete = await closedPack(root, 'incomplete');
+    const incomplete = await closedPack(join(root, 'build', 'packs', 'incomplete'));
     await rm(join(incomplete, 'CURRENT'));
 
     await mkdir(join(root, 'dist'), { recursive: true });
@@ -196,7 +147,7 @@ process.exit(${code});
 
   it('Should recheck pack locks when deleting after the preflight', async function () {
     const root = await temporaryProject();
-    const pack = await closedPack(root, 'gear');
+    const pack = await closedPack(join(root, 'build', 'packs', 'gear'));
     const packsDir = join(root, 'build', 'packs');
     assert.deepEqual(await packsInUse(packsDir), []);
 
@@ -210,9 +161,23 @@ process.exit(${code});
     }
   });
 
+  it('Should recheck nested pack locks when deleting after the preflight', async function () {
+    const root = await temporaryProject();
+    const pack = await closedPack(join(root, 'build', 'packs', 'sub', 'gear'));
+
+    const held = new ClassicLevel(pack);
+    try {
+      await held.open();
+      await assert.rejects(destroyGeneratedPacks(join(root, 'build')), (error) => error.code === 'LEVEL_LOCKED');
+      assert.equal(await held.get('sentinel'), 'Original');
+    } finally {
+      await held.close();
+    }
+  });
+
   it('Should refuse inspection when /proc is unavailable instead of treating packs as idle', async function () {
     const root = await temporaryProject();
-    await closedPack(root, 'gear');
+    await closedPack(join(root, 'build', 'packs', 'gear'));
     await assert.rejects(
       packsInUse(join(root, 'build', 'packs'), join(root, 'no-proc')),
       /Cannot check for open packs without \/proc/,
@@ -221,8 +186,8 @@ process.exit(${code});
 
   it('Should refuse every removal using shared diagnostics that name open packs', async function () {
     const root = await temporaryProject();
-    await mkdir(join(root, 'build', 'packs', 'gear'), { recursive: true });
-    await mkdir(join(root, 'dist', 'packs', 'spells'), { recursive: true });
+    const buildPack = await closedPack(join(root, 'build', 'packs', 'gear'), 'Build Original');
+    const distPack = await closedPack(join(root, 'dist', 'packs', 'spells'), 'Dist Original');
     const buildFile = join(root, 'build', 'system.json');
     const distFile = join(root, 'dist', 'bundle.js');
     await writeFile(buildFile, 'generated');
@@ -237,11 +202,9 @@ process.exit(${code});
     assert.match(result.stderr, /Nothing was removed/);
     assert.equal(await readFile(buildFile, 'utf8'), 'generated');
     assert.equal(await readFile(distFile, 'utf8'), 'generated');
-    const calls = (await readFile(log, 'utf8'))
-      .trim()
-      .split('\n')
-      .map((line) => JSON.parse(line));
-    assert.deepEqual(calls, [
+    assert.equal(await readSentinel(buildPack), 'Build Original');
+    assert.equal(await readSentinel(distPack), 'Dist Original');
+    assert.deepEqual(await cliCalls(log), [
       ['--json', join('dist', 'packs')],
       ['--json', join('build', 'packs')],
     ]);
@@ -249,7 +212,7 @@ process.exit(${code});
 
   it('Should refuse every removal when shared inspection is unavailable', async function () {
     const root = await temporaryProject();
-    await mkdir(join(root, 'build', 'packs', 'gear'), { recursive: true });
+    const pack = await closedPack(join(root, 'build', 'packs', 'gear'), 'Pack Original');
     const buildFile = join(root, 'build', 'system.json');
     await writeFile(buildFile, 'generated');
     const { path } = await fakeCli(root, {
@@ -266,11 +229,53 @@ process.exit(${code});
     assert.match(result.stderr, /Nothing was removed/);
     assert.match(result.stderr, /Return the world to Setup/);
     assert.equal(await readFile(buildFile, 'utf8'), 'generated');
+    assert.equal(await readSentinel(pack), 'Pack Original');
+  });
+
+  it('Should refuse an active nested pack through the local fallback', async function () {
+    const root = await temporaryProject();
+    const pack = await closedPack(join(root, 'build', 'packs', 'sub', 'gear'), 'Nested');
+    const buildFile = join(root, 'build', 'system.json');
+    await writeFile(buildFile, 'generated');
+
+    const held = new ClassicLevel(pack);
+    try {
+      await held.open();
+      const result = await runClean(root);
+
+      assert.equal(result.code, 1, result.stderr);
+      assert.match(result.stderr, /Foundry has sub[/\\]gear open in build[/\\]packs/);
+      assert.equal(await readFile(buildFile, 'utf8'), 'generated');
+      assert.equal(await held.get('sentinel'), 'Nested');
+    } finally {
+      await held.close();
+    }
+  });
+
+  it('Should refuse an active pack whose LOCK was deleted through the local fallback', async function () {
+    const root = await temporaryProject();
+    const pack = await closedPack(join(root, 'build', 'packs', 'gear'), 'Deleted Lock');
+    const buildFile = join(root, 'build', 'system.json');
+    await writeFile(buildFile, 'generated');
+
+    const held = new ClassicLevel(pack);
+    try {
+      await held.open();
+      await rm(join(pack, 'LOCK'));
+      const result = await runClean(root);
+
+      assert.equal(result.code, 1, result.stderr);
+      assert.match(result.stderr, /Foundry has gear open in build[/\\]packs/);
+      assert.equal(await readFile(buildFile, 'utf8'), 'generated');
+      assert.equal(await held.get('sentinel'), 'Deleted Lock');
+    } finally {
+      await held.close();
+    }
   });
 
   it('Should refuse a held pack behind a symlinked entry through the local fallback', async function () {
     const root = await temporaryProject();
-    const target = await closedPack(root, 'gear', join(root, 'external'));
+    const target = await closedPack(join(root, 'external', 'gear'));
     await mkdir(join(root, 'build', 'packs'), { recursive: true });
     await symlink(target, join(root, 'build', 'packs', 'linked'), 'dir');
 
@@ -289,7 +294,7 @@ process.exit(${code});
 
   it('Should report unavailable when the shared CLI is missing and local /proc is unavailable', async function () {
     const root = await temporaryProject();
-    await closedPack(root, 'gear');
+    await mkdir(join(root, 'build', 'packs', 'gear'), { recursive: true });
 
     const result = await inspectPacks(join(root, 'build', 'packs'), {
       command: join(root, 'missing-bin', 'foundry-packs-in-use'),
@@ -300,9 +305,27 @@ process.exit(${code});
     assert.match(result.reason, /Cannot check for open packs without \/proc/);
   });
 
+  it('Should report unavailable inside a separate PID namespace', async function () {
+    const root = await temporaryProject();
+    await mkdir(join(root, 'build', 'packs', 'gear'), { recursive: true });
+    const proc = join(root, 'fake-proc');
+    await mkdir(join(proc, 'self', 'fd'), { recursive: true });
+    await symlink('/dev/null', join(proc, 'self', 'fd', '0'));
+    await mkdir(join(proc, 'self', 'ns'), { recursive: true });
+    await symlink('pid:[4026532000]', join(proc, 'self', 'ns', 'pid'));
+
+    const result = await inspectPacks(join(root, 'build', 'packs'), {
+      command: join(root, 'missing-bin', 'foundry-packs-in-use'),
+      proc,
+    });
+
+    assert.equal(result.status, 'unavailable');
+    assert.match(result.reason, /separate PID namespace/);
+  });
+
   it('Should unlink a symlinked build directory without deleting its target', async function () {
     const root = await temporaryProject();
-    const target = await closedPack(root, 'gear', join(root, 'external', 'packs'));
+    const target = await closedPack(join(root, 'external', 'packs', 'gear'));
     await symlink(join(root, 'external'), join(root, 'build'), 'dir');
 
     await assertCleaned(root);
@@ -311,7 +334,7 @@ process.exit(${code});
 
   it('Should unlink a symlinked dist directory without deleting its target', async function () {
     const root = await temporaryProject();
-    const target = await closedPack(root, 'gear', join(root, 'external', 'packs'));
+    const target = await closedPack(join(root, 'external', 'packs', 'gear'));
     await symlink(join(root, 'external'), join(root, 'dist'), 'dir');
 
     await assertCleaned(root);
@@ -320,7 +343,7 @@ process.exit(${code});
 
   it('Should unlink a symlinked packs directory without deleting its target', async function () {
     const root = await temporaryProject();
-    const target = await closedPack(root, 'gear', join(root, 'external', 'packs'));
+    const target = await closedPack(join(root, 'external', 'packs', 'gear'));
     await mkdir(join(root, 'build'), { recursive: true });
     await symlink(join(root, 'external', 'packs'), join(root, 'build', 'packs'), 'dir');
 
@@ -330,7 +353,7 @@ process.exit(${code});
 
   it('Should unlink a symlinked pack entry without deleting its target', async function () {
     const root = await temporaryProject();
-    const target = await closedPack(root, 'gear', join(root, 'external'));
+    const target = await closedPack(join(root, 'external', 'gear'));
     await mkdir(join(root, 'build', 'packs'), { recursive: true });
     await writeFile(join(root, 'build', 'system.json'), 'generated');
     await symlink(target, join(root, 'build', 'packs', 'linked'), 'dir');
