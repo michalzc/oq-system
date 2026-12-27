@@ -15,12 +15,12 @@ yarn install --frozen-lockfile
 yarn build            # build:packs then build:code, output in build/
 yarn build:quiet      # same, printing the summary on success or diagnostics on failure (agent runs)
 yarn build:code       # Vite: bundle JS, compile Less, system.yaml/lang YAML -> JSON, copy src/public
-yarn build:packs      # compile src/packs/ YAML into LevelDB under build/packs/; refuses while a world has them open
+yarn build:packs      # compile src/packs/ YAML into LevelDB under build/packs/; refuses while packs are open or unchecked
 yarn check:packs      # compile the packs into a temporary directory: checks src/packs/ while a world runs
 yarn build:docs       # regenerate journal sources in src/packs/ from docs/packs/ HTML; not part of build, commit output
 yarn check:docs       # fail if the committed journal sources differ from what build:docs would write (CI runs it)
 yarn dev              # watch mode for code/styles/meta/public assets; never rebuilds packs
-yarn clean            # remove build/ (stop Foundry and the watcher first)
+yarn clean            # remove build/; refuses while packs are open or unchecked (stop Foundry and the watcher first)
 yarn lint             # eslint JS + stylelint Less + eslint on Handlebars templates, --max-warnings 0
 yarn lint:fix
 yarn test             # mocha, runs test/*.js
@@ -44,8 +44,9 @@ which one publishes which edit. Follow it before launching Foundry and for any i
 
 The shell also creates the `foundryvtt-api` symlink to the Foundry sources, the place to look up Foundry v14 APIs; read
 `docs/foundry-v14-notes.md` first for its known traps (startup order, settings, forms, status effects, forcing dice).
-Without a `start-dev` session, refresh the browser after a rebuild; after changing `src/packs/`, return to Setup, run
-`yarn build:packs`, relaunch the world.
+It also links `foundry-dev-docs` to the shared foundry-dev docs; `foundry-dev-docs/README.md` documents shared tool
+contracts such as `foundry-packs-in-use --json`. Without a `start-dev` session, refresh the browser after a rebuild;
+after changing `src/packs/`, return to Setup, run `yarn build:packs`, relaunch the world.
 
 ## Architecture
 

@@ -2,9 +2,9 @@
 
 Issues and specs live in `backlog/` and are read and changed only through the `backlog` CLI; never edit those files by
 hand. Start with `backlog agent-instructions`; `backlog <command> --help` lists the options. The repo is also a project
-of the shared workspace in `../foundry-projects-workspace`. For `Workspace .::doc-N` references, run
-`backlog doc view doc-N --project .` from that workspace. Run commands from this repo, so IDs such as `OQ-30` mean this
-project's.
+of the shared workspace in `../foundry-projects-workspace`. For `Workspace .::doc-N` references, run from this repo:
+`(cd ../foundry-projects-workspace && backlog doc view doc-N --project .)`. Run all other commands from this repo, so
+IDs such as `OQ-30` mean this project's.
 
 The tracker used to be `.scratch/`. Its tickets, specs and evidence were imported on 2026-12-25; git history has the
 original files.

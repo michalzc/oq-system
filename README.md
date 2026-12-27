@@ -133,22 +133,28 @@ To use the build in Foundry VTT 14, stop Foundry, then copy or symlink `build/` 
 in your Foundry data directory and start Foundry. With a symlink, run `yarn dev` to rebuild code and assets
 when sources change, and refresh the browser after each rebuild.
 
-- `yarn build:packs`: replace generated compendia in `build/packs/` from `src/packs/`.
+- `yarn build:packs`: replace generated compendia in `build/packs/` from `src/packs/`. Refuses, removing nothing,
+  while Foundry holds a generated compendium open or when open packs cannot be checked.
 - `yarn build:code`: bundle JavaScript, compile Less, convert metadata to JSON, and copy public assets to `build/`.
 - `yarn build`: run both steps in order.
+- `yarn check:packs`: compile every pack into a temporary directory and remove it, leaving `build/` untouched: safe
+  while a world runs.
 - `yarn build:docs`: regenerate the journal sources in `src/packs/` from the HTML in `docs/packs/`; see
   [docs/packs/README.md](docs/packs/README.md). Not part of `yarn build`: run it after editing the docs and commit the
   result.
 - `yarn dev` (alias `yarn build:watch`): rebuild code, Less styles, YAML metadata, and public assets on change.
 - `yarn clean`: remove generated `build/` and legacy `dist/` output. Refuses, removing nothing, while Foundry holds
-  a generated compendium open, and also refuses when it cannot inspect running processes (for example without Linux
-  `/proc`): return the world to Setup or stop `start-dev`, then retry. Do not use `start-dev restart-world` first,
-  because it reopens the packs.
+  a generated compendium open or when open packs cannot be checked: return the world to Setup or stop `start-dev`,
+  then retry. Do not use `start-dev restart-world` first, because it reopens the packs.
+
+`yarn build:packs` and `yarn clean` use `foundry-packs-in-use --json` from the Nix dev shell when it is available
+and fall back to a local Linux `/proc` scan for standalone Yarn builds. Both name the open packs and change nothing
+before refusing, and an unavailable check refuses instead of assuming packs are idle.
 
 Code builds and watch mode preserve existing compendium databases. After changing `src/packs/`, leave
 the world for Setup (Return to Setup), run `yarn build:packs`, then launch the world again; Foundry itself can keep
-running. A browser refresh does not reopen Foundry's databases.
-`yarn clean` refuses while Foundry holds a generated compendium open; stop Foundry and the watcher before cleaning.
+running. A browser refresh does not reopen Foundry's databases. Stop the watcher before cleaning so it does not
+recreate output.
 Code builds do not remove obsolete output files; use `yarn clean && yarn build` for a fresh distribution after
 removing or renaming sources.
 Restart the watcher after adding new public assets or language files.

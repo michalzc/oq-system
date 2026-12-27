@@ -1,25 +1,23 @@
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { destroyGeneratedPacks, isRealDirectory, packsInUse } from './pack-locks.mjs';
+import { destroyGeneratedPacks, inspectPacks, inspectionProblem, isLockError, isRealDirectory } from './pack-locks.mjs';
 
 const pathsToRemove = ['dist', 'build'];
 const remedy =
   'Return the world to Setup or stop start-dev, then retry `yarn clean`. ' +
   'Do not use `start-dev restart-world`: it reopens the packs.';
 
-const isLockError = (error) => error?.code === 'LEVEL_LOCKED' || /LOCK: .*already held/.test(error?.message ?? '');
-
 try {
-  const open = [];
+  const problems = [];
   for (const path of pathsToRemove) {
     if (!(await isRealDirectory(path))) continue;
     const dir = join(path, 'packs');
     if (!(await isRealDirectory(dir))) continue;
-    const inUse = await packsInUse(dir);
-    if (inUse.length) open.push(`Foundry has ${inUse.join(', ')} open in ${dir}`);
+    const problem = inspectionProblem(await inspectPacks(dir), dir);
+    if (problem) problems.push(problem);
   }
-  if (open.length) {
-    console.error(`Cleanup refused: ${open.join('; ')}. Nothing was removed. ${remedy}`);
+  if (problems.length) {
+    console.error(`Cleanup refused: ${problems.join('; ')}. Nothing was removed. ${remedy}`);
     process.exitCode = 1;
   } else {
     for (const path of pathsToRemove) {
