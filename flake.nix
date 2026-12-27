@@ -4,11 +4,10 @@
   inputs = {
     foundry-dev.url = "github:michalzc/foundry-dev";
     nixpkgs.follows = "foundry-dev/nixpkgs";
-    backlog-md.url = "github:MrLesk/Backlog.md";
   };
 
   outputs =
-    { foundry-dev, nixpkgs, backlog-md, ... }:
+    { foundry-dev, nixpkgs, ... }:
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
@@ -33,7 +32,7 @@
         nodejsMajor = 24;
         port = 32000;
         extraPackages = [
-          backlog-md.packages.${system}.default
+          foundry-dev.packages.${system}.backlog-md
           yarn
           pkgs.gh
         ];
