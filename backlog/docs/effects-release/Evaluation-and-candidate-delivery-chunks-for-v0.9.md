@@ -8,7 +8,7 @@ labels:
 This is a planning draft supporting Plan v0.9 effects as reviewable, playable increments (doc-9).
 It evaluates the original [release outline](../../../temp/effects.md); it does not replace it with a settled spec.
 
-> **Superseded sequence.** Finalize reviewable chunks and release acceptance criteria (TASK-8)
+> **Superseded sequence.** Finalize reviewable chunks and release acceptance criteria (OQ-8)
 > owns the agreed chunks, dependencies and release cut. The candidate table below is history; the
 > [Definition of a reviewable chunk](#definition-of-a-reviewable-chunk) remains the agreed acceptance bar.
 
@@ -33,17 +33,17 @@ Confirmed planning constraints:
   automation is not a prerequisite. Details remain in the application decision ticket.
 - “Manageable” means a cohesive diff and a player/GM workflow that can be reviewed and exercised in one sitting.
 
-The resolved mechanics decision (TASK-1) now owns the numeric operations, direct-reference
+The resolved mechanics decision (OQ-1) now owns the numeric operations, direct-reference
 skill matching, conditional-selection and maximum/current policies. This document remains a provisional delivery
 sequence. The spell inventory (doc-12) covers 163 SRD spells plus the existing Binding Spirits
 procedure; the bestiary inventory (doc-3) covers 88 explicit rule families. Spell content work
 must account for Earth Scream and Venom, which are missing from the current packs.
 
-The resolved resource decision (TASK-2) selects separate temporary HP/MP buffers, ordinary-only
+The resolved resource decision (OQ-2) selects separate temporary HP/MP buffers, ordinary-only
 recovery, signed maximum/current transitions and Vigour's grant cap. Tap's gains/drain/decay remain manual. The initial
 proposal for a single above-max ordinary value has been superseded; the resource chunks below reflect that choice.
 
-The resolved lifetime and conflict decision (TASK-3) owns core clock support,
+The resolved lifetime and conflict decision (OQ-3) owns core clock support,
 declaration/expiry timing, reload catch-up, human duplicate/conflict choices, and the source-specific pool refinement.
 The candidate resource workflows below now include that refinement; the final sequencing decision remains open.
 

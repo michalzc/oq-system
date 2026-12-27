@@ -11,7 +11,7 @@ labels:
 > replaced this draft when Cov landed: it states each creature rule family's shipped treatment and manual workflow,
 > and `test/test-pack-content.js` keeps it consistent with the Bestiary journal. Edit the journal, not this file.
 
-Supporting asset for Choose effect mechanics and the spell/ability coverage boundary (TASK-1).
+Supporting asset for Choose effect mechanics and the spell/ability coverage boundary (OQ-1).
 The linked resolved decision owns the mechanics boundary. This inventory applies it to content; source ambiguities and
 per-template details remain visible for later authoring/review. No ability behavior is implemented.
 
@@ -54,12 +54,12 @@ conditions apply. They are Assisted rather than permanently automatic or manuall
 not consume an effect. Numeric-only conditional test replacements can use the same workflow without changing learned
 skill or Master eligibility. Every row retains its manual remainder and source cautions.
 
-The resolved mechanics decision (TASK-1) is authoritative. Individual source interpretations,
+The resolved mechanics decision (OQ-1) is authoritative. Individual source interpretations,
 item grouping and the remaining resource/duration/application details still need their own review. A bestiary power can
 reuse a spell payload while retaining different applicability, costs and lifetime. There are no unambiguously numeric-only
 complete rule families below; Automated subsets occur inside Assisted abilities.
 
-The resolved resource decision (TASK-2) provides separate temporary HP/MP buffers spent
+The resolved resource decision (OQ-2) provides separate temporary HP/MP buffers spent
 first, ordinary-only healing/regeneration, and manual Tap bookkeeping. This does not turn creature drain, feeding,
 regeneration or exceptional healing into automatic triggers.
 

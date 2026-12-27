@@ -5,7 +5,7 @@ created_date: '2026-12-25T01:31:43Z'
 labels:
   - research
 ---
-Supporting facts for Choose OpenQuest conditions and useful manual reminder workflows (TASK-6).
+Supporting facts for Choose OpenQuest conditions and useful manual reminder workflows (OQ-6).
 Local source inspection only; no live Foundry verification and no approved design choices in this file.
 
 ## Local SRD condition evidence

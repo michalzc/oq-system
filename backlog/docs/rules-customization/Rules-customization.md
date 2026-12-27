@@ -70,9 +70,9 @@ The requester's combination: uncapped, 1/10 criticals, fumble on 100 only, Maste
 
 ## Issues
 
-1. 01 — Rules config and settings storage (TASK-11)
-2. 02 — Critical, fumble and Mastery rules (TASK-12) — blocked by 01
-3. 03 — Skill cap (TASK-13) — blocked by 01
-4. 04 — Difficulty modifiers (TASK-14) — blocked by 01
-5. 05 — Rules settings menu and preset combo (TASK-15) — blocked by 01
-6. 06 — User documentation (TASK-16) — blocked by 02, 03, 04, 05
+1. 01 — Rules config and settings storage (OQ-11)
+2. 02 — Critical, fumble and Mastery rules (OQ-12) — blocked by 01
+3. 03 — Skill cap (OQ-13) — blocked by 01
+4. 04 — Difficulty modifiers (OQ-14) — blocked by 01
+5. 05 — Rules settings menu and preset combo (OQ-15) — blocked by 01
+6. 06 — User documentation (OQ-16) — blocked by 02, 03, 04, 05

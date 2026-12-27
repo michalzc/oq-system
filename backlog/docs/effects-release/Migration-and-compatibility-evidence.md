@@ -5,7 +5,7 @@ created_date: '2026-12-25T01:31:41Z'
 labels:
   - research
 ---
-Supporting facts for Choose v0.9 migration and compatibility policy (TASK-9).
+Supporting facts for Choose v0.9 migration and compatibility policy (OQ-9).
 Local source investigation only; no user-world/database inspection or changes. This is evidence, not an approved policy.
 
 ## Existing source data
@@ -115,7 +115,7 @@ preservation requirements.
   Divine remaining magnitude on creation/type/magnitude changes; `src/module/document/item/spell.js:22–28` can reset
   variable Sorcery magnitude on new item creation. Naive delete/recreate from pack defaults risks state loss/refill.
 - The optional refresh macro's exact source matching, actor coverage, retained fields and replacement semantics belong
-  to Define the optional SRD spell refresh macro (TASK-10), not to a legacy-effects migration.
+  to Define the optional SRD spell refresh macro (OQ-10), not to a legacy-effects migration.
 
 Further refresh facts: official spell pack ID is `oq.oq-system-spells` (`src/system.yaml:58–62`). Provenance is lineage,
 not proof of unedited content. It can be missing due to the former custom drop path (`docs/migration-issues.md:95–109`)

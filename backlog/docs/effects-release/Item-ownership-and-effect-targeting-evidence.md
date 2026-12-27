@@ -5,7 +5,7 @@ created_date: '2026-12-25T01:31:47Z'
 labels:
   - research
 ---
-Supporting facts for Separate item-local effects, passive transfer, and applied templates (TASK-5).
+Supporting facts for Separate item-local effects, passive transfer, and applied templates (OQ-5).
 These are local source-inspection findings, not approved design choices or live Foundry validation.
 
 ## States and activation

@@ -10,7 +10,7 @@ labels:
 > replaced this draft when Cov landed: it states each spell's shipped treatment and manual workflow, and
 > `test/test-pack-content.js` keeps it consistent with the spells pack. Edit the journal, not this file.
 
-Supporting evidence for Choose effect mechanics and the spell/ability coverage boundary (TASK-1).
+Supporting evidence for Choose effect mechanics and the spell/ability coverage boundary (OQ-1).
 The resolved mechanics ticket owns the authoritative scope and operation decisions. This inventory applies that boundary
 to content; per-template details, UI and implementation order still need their own review. No spell behavior is implemented.
 
@@ -43,12 +43,12 @@ Only conditional effects matching the current test are listed; unselected entrie
 in a skill's own formula determine characteristic eligibility, with no recursive inference or stored fallback basis.
 Next-use consumption remains manual even when the numeric bonus is offered as a conditional choice.
 
-The resolved mechanics decision (TASK-1) owns the core effect contract. The
-resolved resource decision (TASK-2) selects separate temporary HP/MP buffers, temporary-first
+The resolved mechanics decision (OQ-1) owns the core effect contract. The
+resolved resource decision (OQ-2) selects separate temporary HP/MP buffers, temporary-first
 spending, ordinary-only recovery, signed maximum/current transitions and Vigour's cap. Tap's gains/drain/decay remain
 manual. Enchantment rows describe their minimum manual workflow while their own decision remains open.
 
-The resolved lifetime and conflict decision (TASK-3) refines temporary points into
+The resolved lifetime and conflict decision (OQ-3) refines temporary points into
 source-specific FIFO pools and owns clocks, suspension/selective cleanup and human duplicate/conflict decisions.
 Use that answer alongside this inventory; the precise chat-card application workflow is still open.
 
