@@ -1,1 +1,2 @@
+node tools/check-branch.mjs
 npx lint-staged

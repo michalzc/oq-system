@@ -7,6 +7,9 @@ Plain ES modules bundled by Vite; no TypeScript. Node.js 24 and Yarn 1.
 
 ## Commands
 
+Work on a topic branch off `master`, for example `feature/OQ-<N>-<slug>`; `master` is protected and the pre-commit
+hook refuses commits there.
+
 ```sh
 yarn install --frozen-lockfile
 yarn build            # build:packs then build:code, output in build/
@@ -21,16 +24,17 @@ yarn clean            # remove build/ (stop Foundry and the watcher first)
 yarn lint             # eslint JS + stylelint Less + eslint on Handlebars templates, --max-warnings 0
 yarn lint:fix
 yarn test             # mocha, runs test/*.js
-yarn test:dot         # same with dot reporter: concise output for agent runs
+yarn test:dot         # same with dot reporter
+yarn test:quiet       # test:dot through quiet-run: summary on success, diagnostics on failure (agent runs)
 npx mocha test/test-roll.js           # one test file
 npx mocha test/test-roll.js -g 'mastered'   # filter by test name
 ```
 
-Before submitting changes, run `yarn test:dot`, `yarn lint` and `yarn build:quiet` (use `yarn test` and `yarn build`
+Before submitting changes, run `yarn test:quiet`, `yarn lint` and `yarn build:quiet` (use `yarn test` and `yarn build`
 for full output), and `yarn check:docs` after editing `docs/packs/`. Foundry need not be stopped: once the world is
 left for Setup (Return to Setup), `yarn build` runs; while the dev world runs, `yarn build:code` and
-`yarn check:packs` stand in for it. A pre-commit hook runs lint-staged (eslint --fix, stylelint, prettier, check:docs).
-Prettier: single quotes, trailing commas, 120 columns.
+`yarn check:packs` stand in for it. A pre-commit hook refuses commits on `master`, then runs lint-staged (eslint --fix,
+stylelint, prettier, check:docs). Prettier: single quotes, trailing commas, 120 columns.
 
 The optional Nix shell (`direnv allow` / `nix develop`) comes from the shared
 [`michalzc/foundry-dev`](https://github.com/michalzc/foundry-dev) flake (read its README before changing `flake.nix`).
@@ -125,7 +129,8 @@ references; `test/test-legacy-icons.js` checks they match the themed set.
 
 Mocha with Node `assert` / `expect.js`, run in plain Node without Foundry. Tests import pure modules from
 `src/module/` and stub the globals they need (e.g. `globalThis.CONFIG = { OQ: { RollConfig } }`), so logic meant to
-be tested should stay free of direct Foundry API calls at import time.
+be tested should stay free of direct Foundry API calls at import time. Recovery code follows
+`CODING_STANDARDS.md` (Recovery keeps state until success); its tests exercise each failure path named there.
 
 ## Agent skills
 

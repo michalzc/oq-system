@@ -36,6 +36,7 @@
     "clean": "node tools/clean.mjs",
     "test": "mocha",
     "test:dot": "mocha --reporter dot",
+    "test:quiet": "node tools/quiet-run.mjs yarn test:dot",
     "build:watch": "vite build --watch",
     "format": "prettier --write \"./**/*.(js|cjs|mjs|json|yml|less)\"",
     "prepare": "husky"
