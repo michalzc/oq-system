@@ -1,11 +1,29 @@
 // Chrome DevTools evaluate_script, function mode. Run against a ready oq-dev tab; remove with qa-fixtures-remove.js.
 async () => {
-  const KEY = 'oq-qa-fixtures';
-  if (!(game.ready && game.world.id === 'oq-dev' && game.user.isGM)) throw new Error('Requires a GM in oq-dev');
+  const WORLD = 'oq-dev';
+  const SYSTEM = 'oq';
+  const KEY = `oq-qa-fixtures:${WORLD}:${SYSTEM}`;
+  if (
+    !game?.ready ||
+    game.release?.generation !== 14 ||
+    game.world?.id !== WORLD ||
+    game.system?.id !== SYSTEM ||
+    game.user?.isGM !== true
+  ) {
+    throw new Error('Requires a ready Foundry 14 GM in oq-dev using the oq system');
+  }
   if (localStorage.getItem(KEY)) throw new Error('Fixtures exist already: run qa-fixtures-remove.js first');
 
   // Saved after every document, so that a failure halfway can still be cleaned up.
-  const ids = { previousScene: canvas.scene?.id, previousCombat: game.combat?.id, actors: [], tokens: {} };
+  const ids = {
+    version: 1,
+    world: WORLD,
+    system: SYSTEM,
+    previousScene: canvas.scene?.id ?? null,
+    previousCombat: game.combat?.id ?? null,
+    actors: [],
+    tokens: {},
+  };
   const save = () => localStorage.setItem(KEY, JSON.stringify(ids));
 
   const scene = await foundry.documents.Scene.implementation.create({
