@@ -38,6 +38,13 @@ A document update writes the fields the action changed. Resending unchanged data
 overwrite another user's edit made between the read and the write, and triggers needless re-renders. A computation
 that leaves a field as it was leaves it out of the update; one that changes nothing makes no update.
 
+## Recovery keeps state until success
+
+A multi-step write rechecks its readiness, session and role guards before every write, not only at entry. Recovery
+persists pending cleanup or restoration across a failure and clears it only after success. It restores prior state
+only when the operation actually displaced it. Tests cover a failure partway through, a failed restoration after
+reload, and the session changing mid-operation.
+
 ## Shown state stays current
 
 A sheet, dialog or HUD element that shows document state either re-renders when that state changes (document

@@ -124,11 +124,14 @@ dialogs and deletes its temporary actor on success or failure. Check separate cl
 ## Recipe: character and NPC, linked and unlinked
 
 For acceptance rows that ask for every combination, pass the entire file
-[tools/qa-fixtures-create.js](../../../tools/qa-fixtures-create.js) as the `function` argument. It creates a scene with
-a linked and an unlinked character and NPC (two tokens of each unlinked actor) and an active encounter with all six
-tokens, views the scene and returns the IDs. They stay in `localStorage['oq-qa-fixtures']` across reloads; loop over
-`tokens` so that every step runs on every combination. When done, pass
-[tools/qa-fixtures-remove.js](../../../tools/qa-fixtures-remove.js): it returns `Removed`.
+[tools/qa-fixtures-create.js](../../../tools/qa-fixtures-create.js) as the `function` argument. It requires a ready
+Foundry 14 GM session in `oq-dev` using the `oq` system and creates a scene with a linked and an unlinked character
+and NPC (two tokens of each unlinked actor) and an active encounter with all six tokens, views the scene and returns
+the IDs. They stay in `localStorage['oq-qa-fixtures:oq-dev:oq']`, bound to that world and system, across reloads; loop
+over `tokens` so that every step runs on every combination. When done, pass
+[tools/qa-fixtures-remove.js](../../../tools/qa-fixtures-remove.js): it removes only the recorded fixtures and returns
+`Removed`. If cleanup or restoring the previous scene or combat fails, it throws with the unfinished state
+recorded; reload and run it again to retry.
 
 ## Recipe: is it the branch?
 
