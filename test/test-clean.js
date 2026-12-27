@@ -184,7 +184,7 @@ describe('tools/clean.mjs', function () {
     const held = new ClassicLevel(pack);
     try {
       await held.open();
-      await assert.rejects(destroyGeneratedPacks(packsDir), (error) => error.code === 'LEVEL_LOCKED');
+      await assert.rejects(destroyGeneratedPacks(join(root, 'build')), (error) => error.code === 'LEVEL_LOCKED');
       assert.equal(await held.get('sentinel'), 'Original');
     } finally {
       await held.close();
@@ -198,5 +198,44 @@ describe('tools/clean.mjs', function () {
       packsInUse(join(root, 'build', 'packs'), join(root, 'no-proc')),
       /Cannot check for open packs without \/proc/,
     );
+  });
+
+  it('Should unlink a symlinked build directory without deleting its target', async function () {
+    const root = await temporaryProject();
+    const target = await closedPack(root, 'gear', join(root, 'external', 'packs'));
+    await symlink(join(root, 'external'), join(root, 'build'), 'dir');
+
+    await assertCleaned(root);
+    assert.equal(await readSentinel(target), 'Original');
+  });
+
+  it('Should unlink a symlinked dist directory without deleting its target', async function () {
+    const root = await temporaryProject();
+    const target = await closedPack(root, 'gear', join(root, 'external', 'packs'));
+    await symlink(join(root, 'external'), join(root, 'dist'), 'dir');
+
+    await assertCleaned(root);
+    assert.equal(await readSentinel(target), 'Original');
+  });
+
+  it('Should unlink a symlinked packs directory without deleting its target', async function () {
+    const root = await temporaryProject();
+    const target = await closedPack(root, 'gear', join(root, 'external', 'packs'));
+    await mkdir(join(root, 'build'), { recursive: true });
+    await symlink(join(root, 'external', 'packs'), join(root, 'build', 'packs'), 'dir');
+
+    await assertCleaned(root);
+    assert.equal(await readSentinel(target), 'Original');
+  });
+
+  it('Should unlink a symlinked pack entry without deleting its target', async function () {
+    const root = await temporaryProject();
+    const target = await closedPack(root, 'gear', join(root, 'external'));
+    await mkdir(join(root, 'build', 'packs'), { recursive: true });
+    await writeFile(join(root, 'build', 'system.json'), 'generated');
+    await symlink(target, join(root, 'build', 'packs', 'linked'), 'dir');
+
+    await assertCleaned(root);
+    assert.equal(await readSentinel(target), 'Original');
   });
 });

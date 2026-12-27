@@ -6,6 +6,15 @@ const missing = (error) => ['ENOENT', 'ENOTDIR'].includes(error.code);
 const gone = (error) => ['ENOENT', 'ESRCH'].includes(error.code);
 const unreadable = (error) => ['EACCES', 'EPERM'].includes(error.code);
 
+/** True only for a directory path, not a symlink to one. */
+export async function isRealDirectory(path) {
+  const info = await lstat(path).catch((error) => {
+    if (missing(error)) return null;
+    throw error;
+  });
+  return Boolean(info?.isDirectory());
+}
+
 async function listPackLocks(dir) {
   const entries = await readdir(dir, { withFileTypes: true }).catch((error) => {
     if (missing(error)) return [];
@@ -14,7 +23,7 @@ async function listPackLocks(dir) {
   const locks = new Map();
   await Promise.all(
     entries
-      .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())
+      .filter((entry) => entry.isDirectory())
       .map(async (entry) => {
         const target = await realpath(join(dir, entry.name, 'LOCK')).catch((error) => {
           if (missing(error)) return null;
@@ -87,16 +96,15 @@ export async function packsInUse(dir, proc = '/proc') {
 }
 
 /**
- * Deletes each generated pack directory after reacquiring its LevelDB lock, so a pack opened after the preflight is
- * not removed. Symlinked entries are left for the caller's directory cleanup.
- * @param {string} dir
+ * Deletes each generated pack directory under `outputDir/packs` after reacquiring its LevelDB lock, so a pack opened
+ * after the preflight is not removed. Symlinked outputs and entries are left for the caller's directory cleanup,
+ * which unlinks them without touching their targets.
+ * @param {string} outputDir
  */
-export async function destroyGeneratedPacks(dir) {
-  const info = await lstat(dir).catch((error) => {
-    if (missing(error)) return null;
-    throw error;
-  });
-  if (!info?.isDirectory()) return;
+export async function destroyGeneratedPacks(outputDir) {
+  if (!(await isRealDirectory(outputDir))) return;
+  const dir = join(outputDir, 'packs');
+  if (!(await isRealDirectory(dir))) return;
   const entries = await readdir(dir, { withFileTypes: true });
   for (const entry of entries) {
     if (!entry.isDirectory()) continue;
