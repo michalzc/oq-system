@@ -75,7 +75,10 @@ async () => {
   // Restore the previous scene before deleting the fixture scene if it is in view, or finish a failed restore.
   const sceneRestoreNeeded =
     ids.pendingSceneRestore ||
-    (canvas.scene?.id === ids.scene && ids.previousScene !== undefined && ids.previousScene !== null);
+    (ids.scene !== undefined &&
+      canvas.scene?.id === ids.scene &&
+      ids.previousScene !== undefined &&
+      ids.previousScene !== null);
   if (sceneRestoreNeeded) {
     let restored = true;
     if (ids.previousScene && canvas.scene?.id !== ids.previousScene) {
@@ -102,7 +105,12 @@ async () => {
   }
 
   // Only restore the previous combat when the fixture combat displaced it.
-  if (game.combat?.id === ids.combat && ids.previousCombat && ids.previousCombat !== ids.combat) {
+  if (
+    ids.combat !== undefined &&
+    game.combat?.id === ids.combat &&
+    ids.previousCombat &&
+    ids.previousCombat !== ids.combat
+  ) {
     ids.pendingCombatRestore = true;
   }
 

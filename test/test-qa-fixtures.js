@@ -501,11 +501,15 @@ describe('tools/qa-fixtures-*.js', function () {
     assert.equal(previousCombat.activateCalls, 1);
 
     world.failures.actors.delete(blocked);
+    world.canvas.scene = null;
+    world.game.combat = null;
     assert.equal(await removeFixtures(world), 'Removed');
     assert.equal(world.actors.size, 0);
     assert.equal(world.storage.has(KEY), false);
     assert.equal(previousScene.views, 1);
     assert.equal(previousCombat.activateCalls, 1);
+    assert.equal(world.canvas.scene, null);
+    assert.equal(world.game.combat, null);
   });
 
   it('Should retry a failed previous-scene restoration after reload', async function () {
