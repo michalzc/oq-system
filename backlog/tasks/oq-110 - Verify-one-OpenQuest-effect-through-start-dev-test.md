@@ -1,12 +1,15 @@
 ---
 id: OQ-110
 title: Verify one OpenQuest effect through start-dev test
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@opencode'
 created_date: '2026-12-27T00:13:40Z'
-updated_date: '2026-12-27T00:20:34Z'
+updated_date: '2026-12-27T23:18:46Z'
 field_updated_at:
   content: '2026-12-27T00:20:34.423Z'
+  status: '2026-12-27T23:18:46.325Z'
+  assignee: '2026-12-27T23:18:46.325Z'
 labels:
   - ready-for-agent
 milestone: m-8
@@ -16,6 +19,9 @@ ordinal: 110000
 workflow_history:
   - at: '2026-12-27T00:13:42Z'
     status: To Do
+  - at: '2026-12-27T23:18:46Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

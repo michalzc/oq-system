@@ -38,9 +38,11 @@ stylelint, prettier, check:docs). Prettier: single quotes, trailing commas, 120 
 
 The optional Nix shell (`direnv allow` / `nix develop`) comes from the shared
 [`michalzc/foundry-dev`](https://github.com/michalzc/foundry-dev) flake (read its README before changing `flake.nix`).
-It provides `start-dev [--watch] [--headless]`, which builds the system and runs Foundry with the `oq-dev` world; the
-[dev-world-qa](.claude/skills/dev-world-qa/SKILL.md) skill has its commands (`status`, `reload`, `restart-world`) and
-which one publishes which edit. Follow it before launching Foundry and for any in-world QA.
+It provides `start-dev [--watch] [--headless]`, which builds the system and runs Foundry with the `oq-dev` world, and
+`start-dev test`, which runs the configured browser suite (`tools/foundry/apply-effect.mjs`; only `oq-dev` is
+allowed) through the shared foundry-dev runner; the [dev-world-qa](.claude/skills/dev-world-qa/SKILL.md) skill has its
+commands (`status`, `reload`, `restart-world`, `test`) and which one publishes which edit. Follow it before launching
+Foundry and for any in-world QA.
 
 The shell also creates the `foundryvtt-api` symlink to the Foundry sources, the place to look up Foundry v14 APIs; read
 `docs/foundry-v14-notes.md` first for its known traps (startup order, settings, forms, status effects, forcing dice).
@@ -132,6 +134,8 @@ Mocha with Node `assert` / `expect.js`, run in plain Node without Foundry. Tests
 `src/module/` and stub the globals they need (e.g. `globalThis.CONFIG = { OQ: { RollConfig } }`), so logic meant to
 be tested should stay free of direct Foundry API calls at import time. Recovery code follows
 `CODING_STANDARDS.md` (Recovery keeps state until success); its tests exercise each failure path named there.
+`test/test-qa-effect-suite.js` tests the `start-dev test` browser suite in `tools/foundry/apply-effect.mjs` against a
+Foundry-shaped mock, including forced failures, cleanup failure ids and a session change mid-suite.
 
 ## Agent skills
 

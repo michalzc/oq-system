@@ -12,6 +12,26 @@ the `oq-dev` world and Chromium on `127.0.0.1:9222`, which the `chrome-devtools`
 Gamemaster. `--watch` also runs `yarn dev`; `--headless` opens no window. Drive the world with `evaluate_script`, check
 with data reads and screenshots.
 
+## Repeatable effect suite
+
+The `effect` suite configured in `flake.nix` runs through the shared foundry-dev runner against a ready `oq-dev`
+session:
+
+```sh
+start-dev test --json
+# Outside the shell:
+nix run .#start-dev -- test --json
+# More detail, or only the suite:
+start-dev test --suite=effect --verbose
+```
+
+It creates a disposable actor with leather armour, applies Protection magnitude 2 through a cast card's Apply effect
+button and dialog, checks the AP change and the stored effect and receipt, and removes the actor. `allowedWorlds`
+limits it to `oq-dev`. The runner compares document ids, tokens and open windows before and after; if fixture cleanup
+fails, the report names the leftover actor id. A forced failure still closes the dialog and removes the actor, with
+the failure reported in its section and open-window context; `--fail-fast` stops before any later suite writes. The
+manual recipes below remain for exploration and checks that are not automated.
+
 ## Steps
 
 1. **Start or attach.** Use `nix run .#start-dev --` over the `start-dev` on PATH: after a `flake.nix` edit, PATH keeps
