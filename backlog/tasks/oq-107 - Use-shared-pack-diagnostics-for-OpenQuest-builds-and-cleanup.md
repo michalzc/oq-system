@@ -4,11 +4,11 @@ title: Use shared pack diagnostics for OpenQuest builds and cleanup
 status: To Do
 assignee: []
 created_date: '2026-12-27T00:13:35Z'
-updated_date: '2026-12-27T00:20:34Z'
+updated_date: '2026-12-27T16:34:41Z'
 field_updated_at:
   content: '2026-12-27T00:20:34.360Z'
-labels:
-  - ready-for-agent
+  labels: '2026-12-27T16:34:41.644Z'
+labels: []
 milestone: m-8
 dependencies:
   - OQ-106

@@ -4,11 +4,11 @@ title: Consolidate OpenQuest Foundry behavior notes
 status: To Do
 assignee: []
 created_date: '2026-12-27T00:13:46Z'
-updated_date: '2026-12-27T00:20:34Z'
+updated_date: '2026-12-27T16:34:41Z'
 field_updated_at:
   content: '2026-12-27T00:20:34.485Z'
-labels:
-  - ready-for-agent
+  labels: '2026-12-27T16:34:41.664Z'
+labels: []
 milestone: m-8
 dependencies: []
 ordinal: 113000
