@@ -26,8 +26,9 @@ start-dev test --suite=roll-dialog --verbose
 
 `roll-dialog` opens a skill's test dialog on a disposable character and NPC: conditional choices, reminders, the
 modifiers redrawn as choices are ticked, a tie, cancelling and the card. It also quick-rolls a skill, a weapon, a spell
-and a special ability under a characteristic-based change. It posts no message: a hook keeps the card's content. Extend
-it for a change to test dialogs or cards instead of driving them by hand.
+and a special ability under a characteristic-based change, and follows an actor-wide weapon damage term from the effect
+editor to the sheet's formula and the damage card. It posts no message: a hook keeps the card's content. Extend it for a
+change to test dialogs or cards instead of driving them by hand.
 
 `effect` creates a disposable actor with leather armour, loads Protection from the spell compendium and applies
 magnitude 2 through a cast card's Apply effect button and dialog, checks the AP change and the stored effect and receipt

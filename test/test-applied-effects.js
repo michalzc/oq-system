@@ -53,10 +53,29 @@ describe('applied-effects', function () {
       ]);
     });
 
+    it('multiplies the dice and numbers of a per-magnitude damage term, and keeps a fixed one', function () {
+      const damage = (value, extra) => ({ key: '', target: 'weaponDamage', type: 'add', value, ...extra });
+      const perMagnitude = { perMagnitude: true };
+      const resolved = resolveTemplate(
+        template([
+          damage('1', perMagnitude),
+          damage('-2', perMagnitude),
+          damage('d6+1', perMagnitude),
+          damage('', perMagnitude),
+          damage('1D6'),
+        ]),
+        3,
+      );
+      assert.deepStrictEqual(
+        resolved.changes.map(({ value }) => value),
+        ['+3', '-6', '+3D6+3', '', '1D6'],
+      );
+    });
+
     it('leaves out changes the actor vocabulary does not know', function () {
       const macro = { key: 'system.attributes.ap.mod', type: 'add', value: '1', phase: 'initial' };
-      const damage = { key: '', target: 'weaponDamage', type: 'add', value: '1D4', phase: 'initial' };
-      const resolved = resolveTemplate(template([macro, damage, ap(1, { perMagnitude: true })]), 2);
+      const hit = { key: '', target: 'weaponHit', type: 'add', value: 2, phase: 'initial' };
+      const resolved = resolveTemplate(template([macro, hit, ap(1, { perMagnitude: true })]), 2);
       assert.deepStrictEqual(resolved.changes, [{ target: 'ap', type: 'add', value: 2 }]);
     });
 
@@ -203,6 +222,20 @@ describe('applied-effects', function () {
         return validateSnapshot(snapshot);
       };
       for (const field of ['key', 'name', 'changes', 'duration']) assert.strictEqual(broken(field).valid, false, field);
+    });
+
+    it('accepts damage terms, blank ones included, and refuses unreadable values', function () {
+      const withChange = (target, value) => {
+        const snapshot = valid();
+        snapshot.templates[0].changes = [{ target, type: 'add', value }];
+        return validateSnapshot(snapshot).valid;
+      };
+      assert.strictEqual(withChange('weaponDamage', '+2'), true);
+      assert.strictEqual(withChange('weaponDamage', '1D6'), true);
+      assert.strictEqual(withChange('weaponDamage', ''), true);
+      assert.strictEqual(withChange('weaponDamage', '@str'), false);
+      assert.strictEqual(withChange('weaponDamage', null), false);
+      assert.strictEqual(withChange('ap', '2'), false);
     });
 
     it('refuses a duration whose clock lacks its amount or unit', function () {

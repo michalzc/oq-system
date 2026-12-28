@@ -249,9 +249,9 @@ pages:
                 icon removes one. Each row has a target, an operation and a value. The editor offers only the targets the
                 system supports: <strong>Armour points</strong>, <strong>Movement rate</strong>, each characteristic, from
                 <strong>Strength</strong> to <strong>Charisma</strong>, <strong>Hit Points maximum</strong>,
-                <strong>Magic Points maximum</strong>, <strong>Combat order</strong> and
-                <strong>Skill test modifier</strong>. The characteristics, armour points and movement rate have these
-                operations:
+                <strong>Magic Points maximum</strong>, <strong>Combat order</strong>,
+                <strong>Skill test modifier</strong> and <strong>Weapon damage</strong>. The characteristics, armour points and
+                movement rate have these operations:
                 <ul>
                     <li><strong>Add</strong>: adds the value; a negative value subtracts.</li>
                     <li><strong>Multiply by</strong>: multiplies the value without effects. For example 0.5 halves it. Armour
@@ -264,6 +264,9 @@ pages:
                 The <strong>Hit Points</strong> and <strong>Magic Points maximum</strong> only add, and move the current points
                 too: see <em>Effects on maximums</em> below.
                 <strong>Combat order</strong> only adds: see <em>Recipe: Coordination</em> below.
+                <strong>Weapon damage</strong> only adds too: a dice or number term, such as <code>1D6</code>, <code>+2</code>
+                or <code>-1</code>, that every weapon of the actor adds to its damage: see <em>Recipe: Strength</em> below. The
+                editor refuses anything else; a blank value adds nothing.
                 A <strong>Skill test modifier</strong> row changes tests without changing the skill itself. Its <strong>Applies
                 to</strong> list chooses the tests: a <em>Standard skill</em>, one of the SRD basic skills, matched by the
                 skill's name slug on whoever owns the effect; a <em>Named skill</em>, picked in the list next to it and bound to
@@ -302,8 +305,9 @@ pages:
             spells may stack.</p>
         <p>Effect armour points are added on top of the Armour Worn calculation above: the best Worn or Natural armour plus
             the mod.</p>
-        <p>A weapon's damage changed by the weapon's own effects shows the wand icon too; see <em>Item effects</em> on the
-            <em>Items</em> page.</p>
+        <p>A weapon's damage formula shows the wand icon when effects add terms to it, whether the actor's effects or the
+            weapon's own (see <em>Item effects</em> on the <em>Items</em> page). Its tooltip shows the formula without effects
+            and each effect's term.</p>
 
         <h3>Effective and learned values</h3>
         <p>A characteristic changed by effects has two values. The <strong>unmodified</strong> value is base plus mod, as
@@ -376,6 +380,20 @@ pages:
             that includes it follows, such as 1D8 becoming 1D8 +1D4. Disabling or deleting the effect restores all of it.</p>
         <p>Enhance CON or SIZ changes the Hit Points maximum, and the current Hit Points with it: see <em>Effects on
             maximums</em> above. Enhance POW changes neither the maximum nor the current Magic Points.</p>
+
+        <h3>Recipe: Strength</h3>
+        <p>Strength adds 1 to the target's damage and 10% to its Strength-based Athletics tests per point of magnitude. It does
+            not change STR. To record Strength 2, create an effect named <em>Strength 2</em> with source <em>Strength</em> and
+            add two changes: <em>Weapon damage</em>, <em>Add</em>, <em>2</em>; and <em>Skill test modifier</em>, <em>Add</em>,
+            <em>20</em> on the named skill <em>Athletics</em>, with <strong>Conditional</strong> ticked and the condition
+            <em>STR-based Athletics only</em>. Put the rest of the spell in the rules text: the increased damage is not magical
+            damage.</p>
+        <p>On a character with damage modifier +1d4, a sword dealing <code>1d8</code> with <em>Include DM</em> now shows
+            <code>1d8 + 1d4 + 2</code> with the wand icon, and rolling damage uses that formula. STR and the Damage Modifier
+            stay as they were. The term comes last, after the Damage Modifier and the terms of the weapon's own effects, and a
+            weapon that does not include the Damage Modifier gets it too. A weapon that deals no damage of its own gets nothing,
+            and the damage of special abilities is unchanged: edit the formula in the damage dialogue when the bonus should
+            count there.</p>
 
         <h3>Recipe: Enhance Skill</h3>
         <p>Enhance Skill adds 10% per point of magnitude to tests of one skill. To record Enhance Skill 1 on Stealth, create
@@ -532,7 +550,9 @@ pages:
             <em>Rolls</em> page). They compete with the magic modifiers of the weapon's skill: only the strongest of them all
             applies. The skill's value on the sheet and combat order do not change; the roll dialogue and the chat card show
             the applied modifier with its effect and source.</p>
-        <p>The weapon's damage adds the terms of its enabled <em>This item</em> effects after the damage modifier. On the
+        <p>The weapon's damage adds the terms of its enabled <em>This item</em> effects after the damage modifier, followed by
+            the <em>Weapon damage</em> terms of the actor's own effects (see <em>Recipe: Strength</em> on the <em>Actors</em>
+            page). On the
             actor sheet the damage formula then shows the wand icon; hover over it to see the formula without effects and each
             effect's term. Rolling damage uses the full formula, and the damage roll dialogue starts from it. A damage roll
             made without the dialogue lists each effect's term on its card; one made with the dialogue shows the formula as
@@ -631,10 +651,10 @@ pages:
             with Protection in their spell list gains no armour points from it. Only an applied copy of the template, on the
             recipient of a cast, takes effect.</p>
         <p>A template offers the same changes as an actor effect: armour points, movement rate, the characteristics, the Hit
-            Points and Magic Points maximums, combat order and skill test modifiers. Each change has a <strong>Per
-            magnitude</strong> box. Ticked, the value counts once per point of the magnitude the spell is cast at: +1 armour
-            point per magnitude gives +3 armour points at magnitude 3. Unticked, the value is the same at every
-            magnitude.</p>
+            Points and Magic Points maximums, combat order, skill test modifiers and weapon damage. Each change has a
+            <strong>Per magnitude</strong> box. Ticked, the value counts once per point of the magnitude the spell is cast at:
+            +1 armour point per magnitude gives +3 armour points at magnitude 3. A weapon damage term has its dice and numbers
+            multiplied: 1D6 per magnitude gives +3D6. Unticked, the value is the same at every magnitude.</p>
         <p>A template's <strong>Skill test modifier</strong> change applies to a <em>Standard skill</em>, a <em>Skill
             group</em>, <em>Skills based on</em> a characteristic or <em>All skills</em>, never to a named skill item: the
             template belongs to its recipient, not to the caster's skill list. A standard skill names one of the SRD basic

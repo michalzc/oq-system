@@ -7,7 +7,7 @@
  * `toObject()` copies fit.
  */
 
-import { ACTOR_TARGETS, effectListEntry } from './effect-contributions.js';
+import { ACTOR_TARGETS, effectListEntry, isReadableValue, valueAtMagnitude } from './effect-contributions.js';
 
 /** The clocks a template's duration may run on. Rounds are combat rounds; world time is counted in `TIME_UNITS`. */
 export const DURATION_CLOCKS = Object.freeze(['none', 'rounds', 'worldTime']);
@@ -49,7 +49,7 @@ export function templateKey(item, templateId) {
  * @param {number} magnitude the cast magnitude
  * @param {{uuid: string, compendiumSource?: string|null}} [item] the item bearing the template, for its key
  * @returns {{key: string|undefined, name: string, img: string, rulesText: string,
- *   changes: Array<{target: string, type: string, value: number, minimum?: number}>,
+ *   changes: Array<{target: string, type: string, value: number|string, minimum?: number}>,
  *   duration: ReturnType<typeof resolveDuration>}}
  */
 export function resolveTemplate(template, magnitude, item) {
@@ -60,7 +60,7 @@ export function resolveTemplate(template, magnitude, item) {
     img,
     rulesText,
     changes: changes.map(({ perMagnitude, ...change }) =>
-      perMagnitude ? { ...change, value: change.value * magnitude } : change,
+      perMagnitude ? { ...change, value: valueAtMagnitude(change, magnitude) } : change,
     ),
     duration: resolveDuration(template.system?.templateDuration, magnitude),
   };
@@ -108,7 +108,7 @@ function isValidTemplateEntry(entry) {
     isText(entry.key) &&
     isText(entry.name) &&
     Array.isArray(entry.changes) &&
-    entry.changes.every((change) => isObject(change) && isText(change.target) && Number.isFinite(change.value)) &&
+    entry.changes.every((change) => isObject(change) && isText(change.target) && isReadableValue(change)) &&
     isValidDuration(entry.duration)
   );
 }

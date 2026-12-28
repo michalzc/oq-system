@@ -20,6 +20,7 @@ import {
   STANDARD_SKILLS,
   activeEffectChanges,
   attributeContribution,
+  damageTerm,
   effectiveCharacteristics,
   effectListEntry,
   isTemplate,
@@ -471,8 +472,8 @@ function templateRuleBreaks(item, effect) {
     const unknown = Object.keys(change).filter((field) => !CHANGE_FIELDS.includes(field));
     if (unknown.length) breaks.push(`${where} has a change on ${change.target} with unknown fields ${unknown}`);
     if (change.key) breaks.push(`${where} has a change on ${change.target} with the core key "${change.key}"`);
-    if (!vocabulary.formula && !Number.isFinite(change.value)) {
-      breaks.push(`${where} has the non-numeric value "${change.value}" on ${change.target}`);
+    if (vocabulary.formula ? !damageTerm(change.value) : !Number.isFinite(change.value)) {
+      breaks.push(`${where} has the unreadable value "${change.value}" on ${change.target}`);
     }
     if (change.minimum !== undefined && !vocabulary.allowsMinimum) {
       breaks.push(`${where} sets a minimum on ${change.target}, which allows none`);
@@ -1054,6 +1055,17 @@ describe('Pack content', function () {
       );
       assert.ok(breaks({ type: 'standard', value: 20 }).some((message) => /non-string/.test(message)));
       assert.ok(templateRuleBreaks(item, probe({})).some((message) => /no selector/.test(message)));
+    });
+
+    it('Should reject unreadable values, damage terms included', function () {
+      const item = { name: 'Probe', _id: 'probe00000000001', type: 'spell' };
+      const breaks = (target, value) =>
+        templateRuleBreaks(item, { system: { role: 'applyToRecipient', changes: [{ target, type: 'add', value }] } });
+      const unreadable = (messages) => messages.some((message) => /unreadable value/.test(message));
+      assert.ok(!unreadable(breaks('weaponDamage', '1D6')));
+      assert.ok(unreadable(breaks('weaponDamage', '@str')));
+      assert.ok(unreadable(breaks('weaponDamage', '')));
+      assert.ok(unreadable(breaks('ap', '1')));
     });
 
     it('Should reject conditions without a text, without the mark or off skill tests', function () {

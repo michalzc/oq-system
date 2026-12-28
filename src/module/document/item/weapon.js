@@ -4,7 +4,8 @@ import { weaponDamage, weaponTestContributions } from '../../utils/effect-contri
 
 export class OQWeapon extends OQBaseItem {
   /**
-   * The damage formula with the Damage Modifier and, after it, the damage terms of the weapon's "this item" effects.
+   * The damage formula with the Damage Modifier and, after it, the damage terms of the weapon's "this item" effects and
+   * of the actor's effects.
    * `formula` is the whole formula as written, which the damage roll dialog starts from; `effects` holds the breakdown
    * when effects add terms.
    */
@@ -14,7 +15,11 @@ export class OQWeapon extends OQBaseItem {
       const dmValue = this.parent.system.attributes.dm.value;
       const damageFormula = damage.damageFormula;
       const includeDM = !!damage.includeDamageMod;
-      const result = weaponDamage({ formula: damageFormula, dm: includeDM ? dmValue : '' }, this.effects);
+      const result = weaponDamage(
+        { formula: damageFormula, dm: includeDM ? dmValue : '' },
+        this.parent.getDataForItems().effectChanges,
+        this.effects,
+      );
       if (result.formula) {
         return {
           damageFormula,

@@ -2,6 +2,7 @@ import assert from 'assert';
 import {
   activeEffectChanges,
   attributeContribution,
+  ACTOR_TARGETS,
   EFFECT_TARGETS,
   effectChangesToSave,
   effectTargets,
@@ -162,10 +163,10 @@ describe('effect-contributions.js', function () {
   });
 
   describe('item effects in the editor', function () {
-    it('offers "this item" definitions only the weapon hit and damage targets, and actor effects only actor targets', function () {
+    it('offers "this item" definitions only the weapon hit and damage targets, and actor effects no hit modifier', function () {
       assert.deepStrictEqual(effectTargets({ system: { role: 'thisItem' } }, 'Item'), ['weaponHit', 'weaponDamage']);
       assert.ok(effectTargets({ system: {} }, 'Actor').includes('ap'));
-      assert.ok(!effectTargets({ system: {} }, 'Actor').includes('weaponDamage'));
+      assert.ok(effectTargets({ system: {} }, 'Actor').includes('weaponDamage'));
       assert.ok(!effectTargets({ system: {} }, 'Actor').includes('weaponHit'));
     });
 
@@ -728,6 +729,13 @@ describe('effect-contributions.js', function () {
         ['+3', '−2', '×0.5', '= 8'],
       );
     });
+
+    it('shows damage terms signed, as the damage formula does', function () {
+      assert.deepStrictEqual(
+        ['1d6', '+2', '-1D4+1', ''].map((value) => formatContribution({ type: 'add', value })),
+        ['+1D6', '+2', '-1D4+1', ''],
+      );
+    });
   });
 
   describe('#weaponDamage()', function () {
@@ -736,7 +744,7 @@ describe('effect-contributions.js', function () {
     it("adds sword A's local +1D4 after the Damage Modifier and lists it", function () {
       const enchanted = thisItem('ench', 'Enchanted edge', [weaponDamageChange('1D4')], { sourceName: 'Smith' });
 
-      assert.deepStrictEqual(weaponDamage(sword, [enchanted]), {
+      assert.deepStrictEqual(weaponDamage(sword, [], [enchanted]), {
         formula: '1D8 +1D4 +1D4',
         unmodified: '1D8 +1D4',
         contributions: [{ effectId: 'ench', name: 'Enchanted edge', sourceName: 'Smith', term: '+1D4' }],
@@ -746,8 +754,8 @@ describe('effect-contributions.js', function () {
     it("keeps sword A's local term off sword B, which shares its skill", function () {
       const swordA = [thisItem('ench', 'Enchanted edge', [weaponDamageChange('1D4')])];
 
-      assert.strictEqual(weaponDamage(sword, swordA).formula, '1D8 +1D4 +1D4');
-      assert.deepStrictEqual(weaponDamage(sword, []), {
+      assert.strictEqual(weaponDamage(sword, [], swordA).formula, '1D8 +1D4 +1D4');
+      assert.deepStrictEqual(weaponDamage(sword, [], []), {
         formula: '1D8 +1D4',
         unmodified: '1D8 +1D4',
         contributions: [],
@@ -759,14 +767,14 @@ describe('effect-contributions.js', function () {
       const disabled = thisItem('off', 'Dormant edge', [weaponDamageChange('1D4')], { disabled: true });
       const suppressed = { ...thisItem('sup', 'Suppressed edge', [weaponDamageChange('1D4')]), active: false };
 
-      assert.strictEqual(weaponDamage(sword, [legacy, disabled, suppressed]).formula, '1D8 +1D4');
+      assert.strictEqual(weaponDamage(sword, [], [legacy, disabled, suppressed]).formula, '1D8 +1D4');
     });
 
     it('adds terms to a weapon without the Damage Modifier, and to one with no formula of its own', function () {
       const edge = [thisItem('ench', 'Enchanted edge', [weaponDamageChange('1D4')])];
 
-      assert.strictEqual(weaponDamage({ formula: '1D6', dm: '' }, edge).formula, '1D6 +1D4');
-      assert.strictEqual(weaponDamage({ formula: '', dm: '' }, edge).formula, '+1D4');
+      assert.strictEqual(weaponDamage({ formula: '1D6', dm: '' }, [], edge).formula, '1D6 +1D4');
+      assert.strictEqual(weaponDamage({ formula: '', dm: '' }, [], edge).formula, '+1D4');
     });
 
     it('writes terms signed, without spaces, with capital dice, and skips blank or unreadable ones', function () {
@@ -780,7 +788,49 @@ describe('effect-contributions.js', function () {
         ]),
       ];
 
-      assert.strictEqual(weaponDamage({ formula: '1D8', dm: '' }, edge).formula, '1D8 +1D4+1 -1');
+      assert.strictEqual(weaponDamage({ formula: '1D8', dm: '' }, [], edge).formula, '1D8 +1D4+1 -1');
+    });
+
+    describe('with actor-wide damage terms', function () {
+      const strength = effect('str', 'Strength 2', [weaponDamageChange('2')], { sourceName: 'Strength' });
+      const changes = (...effects) => activeEffectChanges(effects, ACTOR_TARGETS);
+
+      it('adds Strength +2 after the Damage Modifier and lists it', function () {
+        assert.deepStrictEqual(weaponDamage(sword, changes(strength), []), {
+          formula: '1D8 +1D4 +2',
+          unmodified: '1D8 +1D4',
+          contributions: [{ effectId: 'str', name: 'Strength 2', sourceName: 'Strength', term: '+2' }],
+        });
+      });
+
+      it("combines several sources, the weapon's own terms first", function () {
+        const unit = effect('unit', 'Enhance Unit', [weaponDamageChange('1D6')]);
+        const edge = thisItem('ench', 'Enchanted edge', [weaponDamageChange('1D4')]);
+        const result = weaponDamage(sword, changes(strength, unit), [edge]);
+
+        assert.strictEqual(result.formula, '1D8 +1D4 +1D4 +2 +1D6');
+        assert.deepStrictEqual(
+          result.contributions.map(({ name }) => name),
+          ['Enchanted edge', 'Strength 2', 'Enhance Unit'],
+        );
+      });
+
+      it('ignores other changes and disabled effects', function () {
+        const disabled = effect('off', 'Ended', [weaponDamageChange('1D6')], { disabled: true });
+        const armour = effect('ap', 'Protection', [ap('add', 3)]);
+
+        assert.strictEqual(weaponDamage(sword, changes(disabled, armour), []).formula, '1D8 +1D4');
+      });
+
+      it('gives no damage to a weapon that deals none', function () {
+        assert.strictEqual(weaponDamage({ formula: '', dm: '' }, changes(strength), []).formula, '');
+      });
+
+      it('adds nothing for a zero, such as a row whose target was just chosen', function () {
+        const added = effect('new', 'New effect', [weaponDamageChange('0')]);
+
+        assert.deepStrictEqual(weaponDamage(sword, changes(added), []).contributions, []);
+      });
     });
   });
 

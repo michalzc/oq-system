@@ -154,7 +154,8 @@ export const EFFECT_TARGETS = Object.freeze({
   combatOrder: { label: 'OQ.Effects.Targets.combatOrder', types: ['add'] },
   // A flat magic modifier on tests with the weapon bearing it, competing with its skill's (`weaponTestContributions`).
   weaponHit: { label: 'OQ.Effects.Targets.weaponHit', types: ['add'] },
-  // A damage formula term (1D4, -1), added after the Damage Modifier.
+  // A damage formula term (1D4, -1), added after the Damage Modifier: of the weapon bearing it on a "this item" effect,
+  // of every weapon of the actor on an actor effect (`weaponDamage`).
   weaponDamage: { label: 'OQ.Effects.Targets.weaponDamage', types: ['add'], formula: true },
 });
 
@@ -171,6 +172,7 @@ export const TEMPLATE_TARGETS = Object.freeze([
   'mpMax',
   'combatOrder',
   'skillTest',
+  'weaponDamage',
 ]);
 
 /** The targets actor effects may name. */
@@ -370,6 +372,8 @@ function changesNothing(type, value) {
 }
 
 const DAMAGE_TERM = /^[+-]?(\d*D\d+|\d+)([+-](\d*D\d+|\d+))*$/;
+// What a row holds right after its target is changed from a numeric one.
+const ZERO_TERM = /^[+-]0+$/;
 
 /**
  * A damage formula term as it is added to a damage formula: signed, without spaces, dice in capitals (`+1D4`, `-1`,
@@ -385,9 +389,37 @@ export function damageTerm(value) {
   return /^[+-]/.test(term) ? term : `+${term}`;
 }
 
+/**
+ * A change's value counted once per point of magnitude. A damage term has its dice and numbers multiplied: `1D6+1` at
+ * magnitude 3 is `+3D6+3`. A blank or unreadable term stays as it is.
+ * @param {{target: string, value: number|string}} change
+ * @param {number} magnitude
+ * @returns {number|string}
+ */
+export function valueAtMagnitude({ target, value }, magnitude) {
+  if (!EFFECT_TARGETS[target].formula) return value * magnitude;
+  const multiplied = (dice, count, faces, number) =>
+    faces ? `${(count === '' ? 1 : Number(count)) * magnitude}D${faces}` : `${Number(number) * magnitude}`;
+  return damageTerm(value)?.replace(/(\d*)D(\d+)|(\d+)/g, multiplied) ?? value;
+}
+
+/**
+ * Whether a recorded change value can be applied: a finite number, or for a damage formula target a readable term or a
+ * blank one, which adds nothing.
+ * @param {{target: string, value: *}} change
+ * @returns {boolean}
+ */
+export function isReadableValue({ target, value }) {
+  if (!EFFECT_TARGETS[target]?.formula) return Number.isFinite(value);
+  return value === '' || damageTerm(value) !== undefined;
+}
+
 /** What a change applies: a number, or a damage term for formula targets. Undefined if it changes nothing. */
 function changeValue(change) {
-  if (EFFECT_TARGETS[change.target].formula) return damageTerm(change.value);
+  if (EFFECT_TARGETS[change.target].formula) {
+    const term = damageTerm(change.value);
+    return ZERO_TERM.test(term) ? undefined : term;
+  }
   const value = Number(change.value);
   return Number.isFinite(value) && !changesNothing(change.type, value) ? value : undefined;
 }
@@ -827,11 +859,13 @@ export function referencedCharacteristics(formula) {
 }
 
 /**
- * One contribution's operation and amount as the contributions tooltip shows it.
- * @param {{type: string, value: number}} contribution
+ * One contribution's operation and amount as the contributions tooltip and the Apply dialog show it. A damage term is
+ * shown as the damage formula writes it.
+ * @param {{type: string, value: number|string}} contribution
  * @returns {string}
  */
 export function formatContribution({ type, value }) {
+  if (typeof value === 'string') return damageTerm(value) ?? value;
   switch (type) {
     case 'multiply':
       return `×${value}`;
@@ -878,21 +912,25 @@ function itemLocalChanges(itemEffects, target) {
 }
 
 /**
- * A weapon's damage formula with the damage terms of its own "this item" definitions after the Damage Modifier.
+ * A weapon's damage formula with, after the Damage Modifier, the damage terms of its own "this item" definitions and
+ * then the actor-wide ones. Actor-wide terms add to damage: a weapon that deals none gets none from them.
  * @param {{formula: string, dm: string}} weapon the weapon's damage formula and the Damage Modifier it adds, blank when
  *   it adds none
+ * @param {object[]} changes the actor's changes, from `activeEffectChanges`
  * @param {Iterable<object>} itemEffects the weapon's own effects, plain data or documents
  * @returns {{formula: string, unmodified: string, contributions: Array<{effectId: string, name: string,
  *   sourceName: string, term: string}>}} `unmodified` without the terms of effects
  */
-export function weaponDamage({ formula, dm }, itemEffects) {
-  const contributions = itemLocalChanges(itemEffects, 'weaponDamage').map(({ effectId, name, sourceName, value }) => ({
+export function weaponDamage({ formula, dm }, changes, itemEffects) {
+  const unmodified = [formula, dm].filter(Boolean).join(' ');
+  const local = itemLocalChanges(itemEffects, 'weaponDamage');
+  const actorWide = unmodified || local.length ? changes.filter(({ target }) => target === 'weaponDamage') : [];
+  const contributions = [...local, ...actorWide].map(({ effectId, name, sourceName, value }) => ({
     effectId,
     name,
     sourceName,
     term: value,
   }));
-  const unmodified = [formula, dm].filter(Boolean).join(' ');
   return {
     formula: [unmodified, ...contributions.map(({ term }) => term)].filter(Boolean).join(' '),
     unmodified,

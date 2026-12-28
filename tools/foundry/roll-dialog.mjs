@@ -1,6 +1,7 @@
 // Browser suite for `start-dev test` in oq-dev: opens the test dialog of a skill on a disposable character and NPC and
 // checks conditional choices, reminders, the modifiers it redraws, cancelling and the resulting card. Then checks a
-// characteristic-based change on tests of skills, a weapon, a spell and special abilities. No card is posted: a hook
+// characteristic-based change on tests of skills, a weapon, a spell and special abilities, and an actor-wide damage
+// term from the effect editor to the damage card. No card is posted: a hook
 // keeps its content and prevents the message.
 import { fixtureActors } from './fixture-actors.mjs';
 
@@ -224,6 +225,76 @@ export default async function rollDialog({ check, defer, until, section, note })
         athletics.choices.join('; ') === '+10 Coordination DEX; +20 Strength STR',
         athletics.choices.join('; '),
       );
+    });
+
+    await section(`${type}: actor-wide weapon damage`, async () => {
+      const actor = await fixtures.create({ name: `QA damage ${type}`, type }, (id) => {
+        actorIds.add(id);
+        note(`${type} damage`, { actorId: id });
+      });
+      // STR + SIZ 27: Damage Modifier +1d4.
+      await actor.update({ system: { characteristics: { str: { base: 14 }, siz: { base: 13 } } } });
+      // The sheets list a weapon in combat under its skill.
+      await actor.createEmbeddedDocuments('Item', [
+        { name: 'QA Combat', type: 'skill', system: { formula: '50', type: 'combat' } },
+      ]);
+      const [sword] = await actor.createEmbeddedDocuments('Item', [
+        {
+          name: 'QA Sword',
+          type: 'weapon',
+          system: {
+            correspondingSkill: { skillReference: 'qa-combat' },
+            damage: { damageFormula: '1d8', includeDamageMod: true },
+          },
+        },
+      ]);
+      const formula = () => sword.system.damageRollValues.finalDamageFormula;
+      const before = formula();
+      const [effect] = await actor.createEmbeddedDocuments('ActiveEffect', [
+        { name: 'Strength 2', system: { sourceName: 'Strength' } },
+      ]);
+
+      await effect.sheet.render(true);
+      const field = (name) => effect.sheet.element.querySelector(`[name="oqChanges.0.${name}"]`);
+      effect.sheet.element.querySelector('[data-action=addEffectChange]').click();
+      await until(() => field('target'), 5000, 'the change row');
+      field('target').value = 'weaponDamage';
+      field('target').dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+      await until(() => field('value')?.type === 'text', 5000, 'the damage term field');
+      check(`${type}: a row just retargeted adds nothing`, formula() === before, formula());
+      field('value').value = '2';
+      effect.sheet.element.querySelector('button[type=submit]').click();
+      await until(() => formula() !== before, 5000, 'the changed damage');
+      check(`${type}: the term follows the Damage Modifier`, formula() === `${before} + 2`, `${before}; ${formula()}`);
+      check(
+        `${type}: STR and the Damage Modifier are unchanged`,
+        actor.system.characteristics.str.value === 14 && actor.system.attributes.dm.value.toLowerCase() === '+1d4',
+        `${actor.system.characteristics.str.value}, ${actor.system.attributes.dm.value}`,
+      );
+
+      await actor.sheet.render(true);
+      const shown = await until(
+        () => actor.sheet.element.querySelector(`[data-item-id="${sword.id}"] [data-tooltip-html*="Strength 2"]`),
+        5000,
+        'the damage tooltip',
+      );
+      check(`${type}: the sheet shows the formula`, text(shown).includes(formula()), text(shown));
+      check(`${type}: the formula has the effect marker`, Boolean(shown.querySelector('i')), shown.innerHTML);
+      await actor.sheet.close();
+
+      cards.length = 0;
+      await sword.rollItemDamage(true);
+      const card = globalThis.document.createElement('div');
+      card.innerHTML = cards[0] ?? '';
+      check(
+        `${type}: the damage roll uses the formula`,
+        text(card.querySelector('.dice-formula')) === formula(),
+        text(card),
+      );
+      check(`${type}: the damage card lists the term`, text(card).includes('Strength 2 +2'), text(card));
+
+      await effect.update({ disabled: true });
+      check(`${type}: disabling restores the damage`, formula() === before, formula());
     });
   }
 }
