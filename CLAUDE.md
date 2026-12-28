@@ -82,6 +82,8 @@ OpenQuest effect changes (those with a `target`) are applied only by the pure `u
 by core key-path application, and never written back to source; `OQBaseActor#effectAttribute` gives an attribute's
 effective value and its tooltip breakdown. Current HP and MP follow a maximum changed by an effect: the client that
 created, updated or deleted the effect calls `OQBaseActor#followMaximums` once; preparation never moves points.
+Effect data, selectors, applied-effect plans and the Apply dialog are mapped in
+[docs/agents/effects.md](docs/agents/effects.md): read it before changing effects, templates or application.
 
 Items compute `system.rollValues` / `system.damageRollValues` in their own `prepareDerivedData`.
 

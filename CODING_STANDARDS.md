@@ -44,10 +44,12 @@ that leaves a field as it was leaves it out of the update; one that changes noth
 
 ## Recovery keeps state until success
 
-A multi-step write rechecks its readiness, session and role guards before every write, not only at entry. Recovery
-persists pending cleanup or restoration across a failure and clears it only after success. It restores prior state
-only when the operation actually displaced it. Tests cover a failure partway through, a failed restoration after
-reload, and the session changing mid-operation.
+A handler that guards against re-entry sets its guard synchronously before its first `await` and releases it in a
+`finally`; a guard read after an `await` lets two calls in the same task both enter. A multi-step write rechecks its
+readiness, session and role guards before every write, not only at entry. Recovery persists pending cleanup or
+restoration across a failure and clears it only after success. It restores prior state only when the operation
+actually displaced it. Tests cover a failure partway through, a failed restoration after reload, and the session
+changing mid-operation.
 
 A build or cleanup step treats its output as state: it validates every fallible input and protected path before
 deleting or overwriting anything, and when generation can still fail after cleanup it stages the output or restores
