@@ -237,6 +237,17 @@ error and reloads nothing. `start-dev restart-world` returns the world to Setup,
 and joins the world, keeping Foundry and Chromium running. `start-dev status` exits 0 when the session is ready,
 1 while it is starting or restarting the world, and 2 when none runs.
 
+Run the configured browser suite against the ready session with `start-dev test` (or
+`nix run .#start-dev -- test`). It is restricted to `oq-dev`, creates a disposable actor with leather armour, applies
+Protection from the spell compendium through a cast card's Apply effect button and dialog, checks the AP change and
+stored effect source, and removes the fixture even when the suite fails. The shared runner compares document ids,
+tokens and open windows before and after and reports any difference. The suite records the actor id in the QA
+fixture record under `localStorage['oq-qa-fixtures:oq-dev:oq']` before creating it and clears only its own entry after
+deletion succeeds. If removing the fixture fails, the error names the leftover actor id and keeps that record for
+retry, so reload and run `tools/qa-fixtures-remove.js` from the dev-world QA recipe. `start-dev test --json` prints one
+report object, and `--fail-fast` stops before a later suite writes. See
+[the dev-world QA skill](.claude/skills/dev-world-qa/SKILL.md) for the workflow and manual recipes.
+
 `start-dev` defaults to the `oq-dev` world and `foundryvtt-data` at the Git checkout root,
 including from subdirectories. Use `FOUNDRY_WORLD`, `FOUNDRY_PORT`, and `FOUNDRY_DATA_PATH` to override these
 defaults. Relative data overrides for `start-dev` resolve against the Git root. Both build and watch use
