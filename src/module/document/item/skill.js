@@ -4,9 +4,10 @@ import { skillTestContributions, skillValues } from '../../utils/effect-contribu
 
 export class OQSkill extends OQBaseItem {
   prepareDerivedData() {
+    // Set before roll values are calculated, so effects matching a standard skill by slug see it.
+    this.system.slug = makeSlug(this.name);
     super.prepareDerivedData();
-
-    Object.assign(this.system, { slug: makeSlug(this.name), typeName: this.getTypeLabel() });
+    this.system.typeName = this.getTypeLabel();
   }
 
   getTypeLabel() {
@@ -55,7 +56,10 @@ export class OQSkill extends OQBaseItem {
         ...values,
         mod: finalMod,
         valueWithMod,
-        ...skillTestContributions({ id: this.id, group: this.system.type }, actorData.effectChanges),
+        ...skillTestContributions(
+          { id: this.id, group: this.system.type, slug: this.system.slug ?? makeSlug(this.name) },
+          actorData.effectChanges,
+        ),
       };
     } else {
       return {};

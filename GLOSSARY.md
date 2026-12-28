@@ -20,6 +20,11 @@ A skill after temporary effects, difficulty and any situational modifiers are ap
 rolled against. Temporary effects do not change the character's learned skill.
 _Avoid_: total value, final skill
 
+**Standard skill**:
+An SRD basic skill targeted by its name slug (such as `influence` or `close-combat`) rather than by a particular skill
+item. A standard-skill change matches any skill on the recipient with that slug, so it works on templates, on
+hand-built NPCs and after copying to another actor; without such a skill it is a missing target and changes nothing.
+
 **Test modifier**:
 A bonus or penalty applied when resolving a skill test without changing the character's learned skill.
 

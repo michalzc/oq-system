@@ -43,4 +43,31 @@ img: systems/oq/assets/icons/themed/divided-spiral.svg
 name: Berserk
 type: spell
 _key: '!items!eoV2leIgJPw2iyQK'
-effects: []
+effects:
+  - _id: i8vfAjBjAnFM1Vaf
+    _key: '!items.effects!eoV2leIgJPw2iyQK.i8vfAjBjAnFM1Vaf'
+    name: Berserk
+    img: systems/oq/assets/icons/themed/divided-spiral.svg
+    type: base
+    disabled: false
+    transfer: false
+    description: |-
+      <p>The recipient’s Close Combat skills gain +50% for 15 minutes.</p>
+      <p>While Berserk, the recipient automatically succeeds at Resilience and Fatigue tests and cannot be rendered unconscious, but may not Parry, Dodge or cast any magic spells. Referees may allow the recipient to shake off the effects with a Persistence test modified by −50%. At the end of the spell the recipient immediately becomes Fatigued. Berserk does not combine with Fanaticism: Berserk always takes precedence.</p>
+    system:
+      role: applyToRecipient
+      sourceName: ''
+      changes:
+        - key: ''
+          target: skillTest
+          type: add
+          value: 50
+          selector:
+            type: standard
+            value: close-combat
+          phase: initial
+      templateDuration:
+        clock: worldTime
+        unit: minutes
+        base: 15
+        perMagnitude: 0

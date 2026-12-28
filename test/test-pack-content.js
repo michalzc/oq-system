@@ -14,12 +14,19 @@ import {
   CHARACTERISTICS,
   EFFECT_ROLES,
   EFFECT_TARGETS,
+  SKILL_GROUPS,
+  SKILL_TEST_SELECTORS,
+  STANDARD_SKILLS,
   activeEffectChanges,
   attributeContribution,
   effectiveCharacteristics,
+  effectListEntry,
   isTemplate,
   normalMaximums,
+  selectorTypes,
+  skillTestContributions,
 } from '../src/module/utils/effect-contributions.js';
+import { multipliedSkill } from '../src/module/utils/utils.js';
 
 // Checks that the pack sources and the Spell and Ability Coverage journal agree. The journal is generated from
 // docs/packs/ by `yarn build:docs`; this test reads the generated source, which is what the system ships.
@@ -325,16 +332,73 @@ const items = ITEM_PACKS.flatMap(loadPack).filter((doc) => doc._key?.startsWith(
 const templatesOf = (item) => (item.effects ?? []).filter(isTemplate);
 const itemNamed = (name) => items.find((candidate) => candidate.name === name);
 
+// The skills in the basic-skills pack, with the name slug the system stores when it prepares a skill.
+const basicSkills = items.filter((item) => item.type === 'skill');
+const skillNameSlug = (name) => name.toLowerCase().replace(/[()]/g, '').replace(/\s+/g, '-');
+const basicSkillSlugs = new Set(basicSkills.map((skill) => skillNameSlug(skill.name)));
+
 // Ids of the released effect templates: applied effects record a template's key (its item's compendium UUID plus the
 // template id), so a changed id orphans every applied copy. By template id: its item's id and name.
 const RELEASED_TEMPLATES = {
   JQMDBtdJBZBhSZFV: ['g6dVEuxsN0egrt3O', 'Protection'],
   WzpopcygyhAMFu0Q: ['lj0twPzomiKt38zt', 'Shield'],
+  Q9LfsEn6NMKFq6jO: ['r1E6HrbwbRz0cwwL', 'Thunder’s Voice'],
+  fqqFLHBpN25tmvPF: ['SF096BXtZL46OCiU', 'Radiant Appearance'],
+  oggfCEyLq1u92xyJ: ['sgLb81cI2dsJmiOm', 'Stink Bomb'],
+  h2329z5BFIRZEn1w: ['8Gfm6mER1EmtGt88', 'Fanaticism'],
+  i8vfAjBjAnFM1Vaf: ['eoV2leIgJPw2iyQK', 'Berserk'],
+  GB9TKe0N9ZKA7PX9: ['41oB62JwTINNK0lR', 'Demoralise'],
+  iI2ORl381FRiGcA9: ['d9SqAdCwDo8tiX3O', 'Glow'],
 };
 
 // The fields an OpenQuest change may carry. A batch adding a template capability extension (a selector, a step, a
 // value entered at application) adds its field here with the module support that reads it.
 const CHANGE_FIELDS = ['key', 'target', 'type', 'value', 'minimum', 'selector', 'perMagnitude', 'phase', 'priority'];
+
+/** The broken selector rules of one change, as messages naming the item and the effect. */
+function selectorRuleBreaks(change, role, where) {
+  const breaks = [];
+  const selector = change.selector;
+  const targetTakesSelector = (EFFECT_TARGETS[change.target]?.selectors?.length ?? 0) > 0;
+  if (!targetTakesSelector) {
+    if (selector !== undefined) breaks.push(`${where} has a selector on ${change.target}, which takes none`);
+    return breaks;
+  }
+  if (selector === undefined) {
+    breaks.push(`${where} has a ${change.target} change with no selector`);
+    return breaks;
+  }
+  if (typeof selector !== 'object' || selector === null || Array.isArray(selector)) {
+    breaks.push(`${where} has a malformed selector on ${change.target}`);
+    return breaks;
+  }
+  const unknown = Object.keys(selector).filter((field) => !['type', 'value'].includes(field));
+  if (unknown.length) breaks.push(`${where} has a selector with unknown fields ${unknown}`);
+  const { type, value } = selector;
+  if (!SKILL_TEST_SELECTORS.includes(type)) {
+    breaks.push(`${where} has the unknown selector type "${type}"`);
+  } else if (!selectorTypes(change.target, role).includes(type)) {
+    breaks.push(
+      `${where} has selector type "${type}" on a ${role} effect, which allows ${selectorTypes(change.target, role)}`,
+    );
+  }
+  if (typeof value !== 'string') {
+    breaks.push(`${where} has a non-string selector value`);
+    return breaks;
+  }
+  if (type === 'all') {
+    if (value !== '') breaks.push(`${where} gives its all-skills selector the value "${value}"`);
+  } else if (type === 'group') {
+    if (!SKILL_GROUPS.includes(value)) breaks.push(`${where} names the unknown skill group "${value}"`);
+  } else if (type === 'standard') {
+    if (!basicSkillSlugs.has(value)) {
+      breaks.push(`${where} names standard skill "${value}", which is not a slug of a basic-skills pack skill`);
+    }
+  } else if (type === 'skill' && !value) {
+    breaks.push(`${where} has a named-skill selector with no skill`);
+  }
+  return breaks;
+}
 
 /**
  * The broken template rules of one item effect, as messages naming the item and the effect. An effect with a role must
@@ -370,6 +434,7 @@ function templateRuleBreaks(item, effect) {
       breaks.push(`${where} sets a minimum on ${change.target}, which allows none`);
     }
     if (change.perMagnitude && item.type !== 'spell') breaks.push(`${where} has a value per magnitude on a non-spell`);
+    breaks.push(...selectorRuleBreaks(change, effect.system.role, where));
   }
   if (!role.dormant) return breaks;
   const duration = effect.system.templateDuration;
@@ -454,29 +519,56 @@ function coverageRowsByItem() {
 /**
  * A fixture actor: what an actor's preparation reads before effects. Characteristics are unmodified values (base plus
  * native modifier); `ap` is armour points from worn armour and the attribute's own base and modifier; `mr` likewise.
+ * A skill in `skills` is `{ id?, name, slug?, group, value }`: its slug is derived from its name when omitted, as on a
+ * hand-built NPC.
  */
-const fixtureActor = ({ characteristics = {}, ...rest } = {}) => ({
+const fixtureActor = ({ characteristics = {}, skills = [], ...rest } = {}) => ({
   characteristics: { str: 12, con: 12, dex: 12, siz: 12, int: 12, pow: 12, cha: 12, ...characteristics },
   mods: { hp: 0, mp: 0 },
   ap: 0,
   mr: 15,
+  skills,
   ...rest,
 });
 
+/** The fixture actor's skills with the name slug the system prepares. */
+function actorSkills(actor) {
+  return (actor.skills ?? []).map(({ id, name, slug, group, value }) => {
+    const preparedSlug = slug ?? skillNameSlug(name);
+    return { id: id ?? `skill-${preparedSlug}`, name, slug: preparedSlug, group, value };
+  });
+}
+
 /**
  * The actor values effects change, as the actor's preparation calculates them (`OQBaseActor`): effective
- * characteristics, the HP and MP normal maximums, armour points and movement rate.
+ * characteristics, the HP and MP normal maximums, armour points, movement rate, each skill's test value and the names
+ * of applied effects whose standard or named skill target is missing.
  */
 function actorValues(actor, effects) {
   const changes = activeEffectChanges(effects, ACTOR_TARGETS);
   const characteristics = effectiveCharacteristics(actor.characteristics, changes);
   const { hp, mp } = normalMaximums(characteristics, actor.mods, changes);
+  const skills = actorSkills(actor);
+  const missingTargets = effects.flatMap((effect) => {
+    const entry = effectListEntry(effect, ACTOR_TARGETS, { skills });
+    return entry.state === 'missingTarget' ? [entry.name] : [];
+  });
   return {
     ...Object.fromEntries(CHARACTERISTICS.map((key) => [key, characteristics[key].value])),
     hpMax: hp.value,
     mpMax: mp.value,
     ap: attributeContribution('ap', actor.ap, changes).value,
     mr: attributeContribution('mr', actor.mr, changes).value,
+    skills: Object.fromEntries(
+      skills.map((skill) => {
+        const { magicModifier, skillMultiplier } = skillTestContributions(
+          { id: skill.id, group: skill.group, slug: skill.slug },
+          changes,
+        );
+        return [skill.slug, multipliedSkill(skill.value, skillMultiplier) + magicModifier.value];
+      }),
+    ),
+    missingTargets,
   };
 }
 
@@ -501,6 +593,51 @@ const WORKED_EXAMPLES = [
     magnitude: 2,
     actor: fixtureActor(),
     expected: { ap: 2 },
+    treatment: 'Assisted',
+  },
+  {
+    name: 'Fanaticism adds +20 to Close and Unarmed Combat and +50 to Persistence',
+    item: 'Fanaticism',
+    magnitude: 2,
+    actor: fixtureActor({
+      skills: [
+        { name: 'Persistence', group: 'resistance', value: 40 },
+        { name: 'Close Combat', group: 'combat', value: 50 },
+        { name: 'Unarmed Combat', group: 'combat', value: 40 },
+      ],
+    }),
+    expected: {
+      skills: { persistence: 90, 'close-combat': 70, 'unarmed-combat': 60 },
+    },
+    treatment: 'Assisted',
+  },
+  {
+    name: 'Thunder’s Voice adds +20 to a hand-built NPC’s Influence skill',
+    item: 'Thunder’s Voice',
+    magnitude: 2,
+    actor: fixtureActor({ skills: [{ name: 'Influence', group: 'practical', value: 40 }] }),
+    expected: { skills: { influence: 60 } },
+    treatment: 'Automated',
+  },
+  {
+    name: 'Thunder’s Voice on an NPC without Influence shows a missing target and changes nothing',
+    item: 'Thunder’s Voice',
+    magnitude: 2,
+    actor: fixtureActor({ skills: [{ name: 'Dodge', group: 'resistance', value: 30 }] }),
+    expected: { missingTargets: ['Thunder’s Voice'] },
+    treatment: 'Automated',
+  },
+  {
+    name: 'Demoralise halves Close Combat from 65 to 32 and leaves Dodge alone',
+    item: 'Demoralise',
+    magnitude: 2,
+    actor: fixtureActor({
+      skills: [
+        { name: 'Close Combat', group: 'combat', value: 65 },
+        { name: 'Dodge', group: 'resistance', value: 40 },
+      ],
+    }),
+    expected: { skills: { 'close-combat': 32, dodge: 40 } },
     treatment: 'Assisted',
   },
 ];
@@ -694,6 +831,61 @@ describe('Pack content', function () {
         (item.effects ?? []).flatMap((effect) => templateRuleBreaks(item, effect)),
       );
       assert.deepEqual(breaks, [], breaks.join('\n'));
+    });
+
+    it('Should offer the SRD basic skills as a fixed standard-skill list matching the basic-skills pack', function () {
+      const packSkills = basicSkills
+        .map(({ name }) => ({ slug: skillNameSlug(name), name }))
+        .sort((a, b) => a.slug.localeCompare(b.slug));
+      const fixed = [...STANDARD_SKILLS].sort((a, b) => a.slug.localeCompare(b.slug));
+      assert.deepEqual(fixed, packSkills, 'STANDARD_SKILLS must match the basic-skills pack');
+      for (const { slug, name } of STANDARD_SKILLS) {
+        assert.equal(
+          en.OQ.Effects.StandardSkills[slug],
+          name,
+          `OQ.Effects.StandardSkills.${slug} should name the basic skill ${name}`,
+        );
+      }
+    });
+
+    it('Should reject malformed, unknown or template-forbidden selectors', function () {
+      const item = { name: 'Probe', _id: 'probe00000000001', type: 'spell', effects: [] };
+      const probe = (change) => ({
+        _id: 'tmplProbe0000001',
+        _key: '!items.effects!probe00000000001.tmplProbe0000001',
+        name: 'Probe',
+        img: 'systems/oq/assets/icons/themed/magic-swirl.svg',
+        type: 'base',
+        disabled: false,
+        transfer: false,
+        description: '<p>Rules text.</p>',
+        system: {
+          role: 'applyToRecipient',
+          sourceName: '',
+          changes: [{ key: '', target: 'skillTest', type: 'add', value: 5, phase: 'initial', ...change }],
+          templateDuration: { clock: 'none', unit: 'minutes', base: 0, perMagnitude: 0 },
+        },
+      });
+      const breaks = (selector) => templateRuleBreaks(item, probe({ selector }));
+      assert.deepEqual(breaks({ type: 'standard', value: 'influence' }), []);
+      assert.ok(breaks({ type: 'skill', value: 'npcInfluence' }).some((message) => /allows/.test(message)));
+      assert.ok(breaks({ type: 'standard', value: 'stealth' }).some((message) => /not a slug/.test(message)));
+      assert.ok(breaks({ type: 'group', value: 'custom' }).some((message) => /unknown skill group/.test(message)));
+      assert.ok(breaks({ type: 'all', value: 'influence' }).some((message) => /all-skills/.test(message)));
+      assert.ok(breaks('influence').some((message) => /malformed selector/.test(message)));
+      assert.ok(
+        breaks({ type: 'group', value: 'combat', extra: true }).some((message) => /unknown fields/.test(message)),
+      );
+      assert.ok(breaks({ type: 'standard', value: 20 }).some((message) => /non-string/.test(message)));
+      assert.ok(templateRuleBreaks(item, probe({})).some((message) => /no selector/.test(message)));
+    });
+
+    it('Should name the conflicting spells in the rules text of Fanaticism, Berserk and Demoralise', function () {
+      const rules = (name) => templatesOf(itemNamed(name))[0]?.description ?? '';
+      assert.match(rules('Fanaticism'), /Demoralise/);
+      assert.match(rules('Fanaticism'), /Berserk/);
+      assert.match(rules('Demoralise'), /Fanaticism/);
+      assert.match(rules('Berserk'), /Fanaticism/);
     });
 
     it('Should keep every released template id', function () {

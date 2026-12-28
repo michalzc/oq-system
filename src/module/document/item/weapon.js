@@ -1,5 +1,5 @@
 import { OQBaseItem } from './base-item.js';
-import { minMaxValue, mostSignificantModifier } from '../../utils/utils.js';
+import { makeSlug, minMaxValue, mostSignificantModifier } from '../../utils/utils.js';
 import { weaponDamage, weaponTestContributions } from '../../utils/effect-contributions.js';
 
 export class OQWeapon extends OQBaseItem {
@@ -49,7 +49,7 @@ export class OQWeapon extends OQBaseItem {
           // Tests with the weapon get the skill multiplier of tests of its skill, and a magic modifier chosen from its
           // skill's modifiers and the weapon's own hit modifiers.
           ...weaponTestContributions(
-            { id: skill.id, group: skill.system.type },
+            { id: skill.id, group: skill.system.type, slug: skill.system.slug ?? makeSlug(skill.name) },
             this.parent.getDataForItems().effectChanges,
             this.effects,
           ),

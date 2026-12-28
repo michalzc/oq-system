@@ -24,4 +24,31 @@ folder: PmL84WZU2luOrJSw
 type: spell
 _id: 41oB62JwTINNK0lR
 _key: '!items!41oB62JwTINNK0lR'
-effects: []
+effects:
+  - _id: GB9TKe0N9ZKA7PX9
+    _key: '!items.effects!41oB62JwTINNK0lR.GB9TKe0N9ZKA7PX9'
+    name: Demoralise
+    img: systems/oq/assets/icons/themed/magic-swirl.svg
+    type: base
+    disabled: false
+    transfer: false
+    description: |-
+      <p>All of the target’s combat skills are halved for tests, rounded down, and the target may not cast offensive spells.</p>
+      <p>If the spell takes effect before combat begins, the target tries to avoid fighting and either runs or surrenders. Fanaticism automatically cancels Demoralise, and Demoralise automatically cancels Fanaticism. Delete the effect when the spell ends or is cancelled.</p>
+    system:
+      role: applyToRecipient
+      sourceName: ''
+      changes:
+        - key: ''
+          target: skillTest
+          type: multiply
+          value: 0.5
+          selector:
+            type: group
+            value: combat
+          phase: initial
+      templateDuration:
+        clock: none
+        unit: minutes
+        base: 0
+        perMagnitude: 0

@@ -210,6 +210,7 @@ OQ:
     ChangedByEffects: Changed by effects
     ChooseGroup: Choose a skill group
     ChooseSkill: Choose a skill
+    ChooseStandardSkill: Choose a basic skill
     Clock: Clock
     Clocks:
       none: No duration
@@ -234,8 +235,9 @@ OQ:
     Learned: Learned, without effects
     Minimum: Minimum
     MissingSkillOption: Missing skill (deleted)
+    MissingStandardSkillOption: Missing standard skill
     MissingTargetHint: >-
-      The skill this change was bound to is gone, so it changes nothing. Choose one of the actor's skills to rebind it.
+      The skill this change names is not on the actor, so it changes nothing. Choose a skill in the list to repair it.
     MinimumOf: 'minimum {minimum}'
     MinimumHint: Optional. The effective value never goes below it, whatever else applies.
     NeedsReview: Combines multiplied and added amounts, or several overrides. Check which of them apply.
@@ -268,8 +270,42 @@ OQ:
       all: All skills
       group: Skill group
       skill: Named skill
+      standard: Standard skill
     Skill: Skill
     SkillGroup: Skill group
+    StandardSkill: Standard skill
+    StandardSkills:
+      athletics: Athletics
+      close-combat: Close Combat
+      craft: Craft
+      culture-other: Culture (Other)
+      culture-own: Culture (Own)
+      deception: Deception
+      dodge: Dodge
+      driving: Driving
+      engineering: Engineering
+      healing: Healing
+      influence: Influence
+      language-other: Language (Other)
+      language-own: Language (Own)
+      lore-area-of-knowledge: Lore (Area of Knowledge)
+      mechanisms: Mechanisms
+      natural-lore: Natural Lore
+      perception: Perception
+      performance: Performance
+      persistence: Persistence
+      personal-magic-casting: Personal Magic Casting
+      ranged-combat: Ranged Combat
+      religion-other: Religion (Other)
+      religion-own: Religion (Own)
+      resilience: Resilience
+      riding: Riding
+      sailing: Sailing
+      shamanism: Shamanism
+      sorcery-casting: Sorcery Casting
+      streetwise: Streetwise
+      trade: Trade
+      unarmed-combat: Unarmed Combat
     ShowRulesText: Show or hide the rules text
     SourceName: Source
     SourceNameHint: Where the effect came from, such as a spell, a blessing or a ruling.

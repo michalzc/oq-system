@@ -19,10 +19,51 @@ export const CHARACTERISTICS = Object.freeze(['str', 'con', 'dex', 'siz', 'int',
 export const SKILL_GROUPS = Object.freeze(['resistance', 'combat', 'knowledge', 'practical', 'magic']);
 
 /**
- * The selectors of skill test changes: a named skill (by item ID), a skill group (`SKILL_GROUPS`) or all skills, which
- * takes no value.
+ * The selectors of skill test changes: a named skill (by item ID), a standard skill (by name slug), a skill group
+ * (`SKILL_GROUPS`) or all skills, which takes no value.
  */
-export const SKILL_TEST_SELECTORS = Object.freeze(['skill', 'group', 'all']);
+export const SKILL_TEST_SELECTORS = Object.freeze(['skill', 'standard', 'group', 'all']);
+
+/** The selectors spell templates may use: a template belongs to its recipient, never to a skill item of the caster. */
+export const TEMPLATE_SKILL_TEST_SELECTORS = Object.freeze(['standard', 'group', 'all']);
+
+/**
+ * The SRD basic skills a standard-skill selector may name, by their name slug. Kept aligned with the basic-skills
+ * pack; the editor offers them as a fixed list.
+ */
+export const STANDARD_SKILLS = Object.freeze([
+  Object.freeze({ slug: 'athletics', name: 'Athletics' }),
+  Object.freeze({ slug: 'close-combat', name: 'Close Combat' }),
+  Object.freeze({ slug: 'craft', name: 'Craft' }),
+  Object.freeze({ slug: 'culture-other', name: 'Culture (Other)' }),
+  Object.freeze({ slug: 'culture-own', name: 'Culture (Own)' }),
+  Object.freeze({ slug: 'deception', name: 'Deception' }),
+  Object.freeze({ slug: 'dodge', name: 'Dodge' }),
+  Object.freeze({ slug: 'driving', name: 'Driving' }),
+  Object.freeze({ slug: 'engineering', name: 'Engineering' }),
+  Object.freeze({ slug: 'healing', name: 'Healing' }),
+  Object.freeze({ slug: 'influence', name: 'Influence' }),
+  Object.freeze({ slug: 'language-other', name: 'Language (Other)' }),
+  Object.freeze({ slug: 'language-own', name: 'Language (Own)' }),
+  Object.freeze({ slug: 'lore-area-of-knowledge', name: 'Lore (Area of Knowledge)' }),
+  Object.freeze({ slug: 'mechanisms', name: 'Mechanisms' }),
+  Object.freeze({ slug: 'natural-lore', name: 'Natural Lore' }),
+  Object.freeze({ slug: 'perception', name: 'Perception' }),
+  Object.freeze({ slug: 'performance', name: 'Performance' }),
+  Object.freeze({ slug: 'persistence', name: 'Persistence' }),
+  Object.freeze({ slug: 'personal-magic-casting', name: 'Personal Magic Casting' }),
+  Object.freeze({ slug: 'ranged-combat', name: 'Ranged Combat' }),
+  Object.freeze({ slug: 'religion-other', name: 'Religion (Other)' }),
+  Object.freeze({ slug: 'religion-own', name: 'Religion (Own)' }),
+  Object.freeze({ slug: 'resilience', name: 'Resilience' }),
+  Object.freeze({ slug: 'riding', name: 'Riding' }),
+  Object.freeze({ slug: 'sailing', name: 'Sailing' }),
+  Object.freeze({ slug: 'shamanism', name: 'Shamanism' }),
+  Object.freeze({ slug: 'sorcery-casting', name: 'Sorcery Casting' }),
+  Object.freeze({ slug: 'streetwise', name: 'Streetwise' }),
+  Object.freeze({ slug: 'trade', name: 'Trade' }),
+  Object.freeze({ slug: 'unarmed-combat', name: 'Unarmed Combat' }),
+]);
 
 /**
  * The curated change vocabulary: every target an OpenQuest change may name, with the operations it allows, whether a
@@ -66,13 +107,21 @@ export const EFFECT_TARGETS = Object.freeze({
 });
 
 /**
- * The targets spell templates may name. A named-skill selector would name a skill of the caster, never of the
- * recipient, so templates offer no skill test modifier.
+ * The targets spell templates may name. A template's skill test changes name a standard skill, a skill group or all
+ * skills, never a named skill item: a template applies to its recipient, not to the caster's skill list.
  */
-export const TEMPLATE_TARGETS = Object.freeze(['ap', 'mr', ...CHARACTERISTICS, 'hpMax', 'mpMax', 'combatOrder']);
+export const TEMPLATE_TARGETS = Object.freeze([
+  'ap',
+  'mr',
+  ...CHARACTERISTICS,
+  'hpMax',
+  'mpMax',
+  'combatOrder',
+  'skillTest',
+]);
 
 /** The targets actor effects may name. */
-export const ACTOR_TARGETS = Object.freeze([...TEMPLATE_TARGETS, 'skillTest']);
+export const ACTOR_TARGETS = TEMPLATE_TARGETS;
 
 /**
  * The roles an item-borne effect may have, each with whether it transfers to the item's owner and the targets it may
@@ -89,6 +138,7 @@ export const EFFECT_ROLES = Object.freeze({
     label: 'OQ.Effects.Roles.applyToRecipient',
     transfer: false,
     targets: TEMPLATE_TARGETS,
+    selectors: TEMPLATE_SKILL_TEST_SELECTORS,
     dormant: true,
   },
 });
@@ -160,8 +210,8 @@ function displayValue(value) {
  * @param {object} effect plain effect data
  * @param {readonly string[]} [targets] the targets the effect may name, from `effectTargets`; actor targets by default
  * @param {object} [owner]
- * @param {Array<{id: string, name: string}>} [owner.skills] the skills of the actor owning the effect, against which
- *   named skill selectors are resolved; without them no target is reported missing
+ * @param {Array<{id: string, name: string, slug?: string}>} [owner.skills] the skills of the actor owning the effect,
+ *   against which named and standard skill selectors are resolved; without them no target is reported missing
  * @returns {{name: string, img: string, sourceName: string, rulesText: string,
  *   state: 'enabled'|'disabled'|'missingTarget'|'noSkillChosen', enabled: boolean, changes: Array<{target: string,
  *   type: string, value: number, selector?: object, skillName?: string, missingTarget?: true,
@@ -173,6 +223,7 @@ function displayValue(value) {
  */
 export function effectListEntry(effect, targets = ACTOR_TARGETS, { skills } = {}) {
   const changes = effect.system?.changes ?? [];
+  const role = effect.system?.role;
   const managed = (change) => isManagedChange(change, targets);
   const enabled = !effect.disabled;
   const entryChanges = changes
@@ -183,8 +234,13 @@ export function effectListEntry(effect, targets = ACTOR_TARGETS, { skills } = {}
         skills,
         withPerMagnitude(
           change,
-          withSelector(change, withMinimum(change, { target: change.target, type: change.type, value: change.value })),
+          withSelector(
+            change,
+            withMinimum(change, { target: change.target, type: change.type, value: change.value }),
+            role,
+          ),
         ),
+        role,
       ),
     );
   const unboundState = ['missingTarget', 'noSkillChosen'].find((state) => entryChanges.some((change) => change[state]));
@@ -211,9 +267,10 @@ export function effectListEntry(effect, targets = ACTOR_TARGETS, { skills } = {}
  *   perMagnitude?: boolean}>} edited the OpenQuest changes from the editor; a damage term is saved as typed, trimmed;
  *   `perMagnitude` is kept only when set, `selector` only on targets that take one and when a skill is chosen
  * @param {readonly string[]} [targets] the targets the effect may name, from `effectTargets`; actor targets by default
+ * @param {string} [role] the effect's item role, whose selector restrictions apply
  * @returns {object[]}
  */
-export function effectChangesToSave(storedChanges, edited, targets = ACTOR_TARGETS) {
+export function effectChangesToSave(storedChanges, edited, targets = ACTOR_TARGETS, role) {
   return [
     ...storedChanges.filter((change) => !isManagedChange(change, targets)),
     ...edited.map(({ target, type, value, minimum, selector, perMagnitude }) => ({
@@ -226,6 +283,7 @@ export function effectChangesToSave(storedChanges, edited, targets = ACTOR_TARGE
             { target, minimum },
             { target, type, value: EFFECT_TARGETS[target].formula ? String(value ?? '').trim() : Number(value) || 0 },
           ),
+          role,
         ),
       ),
       phase: 'initial',
@@ -281,23 +339,38 @@ function withMinimum(change, fields) {
 }
 
 /**
- * Whether changes to the target name the tests they apply to with a selector of the type, such as `skill`.
+ * The selector types a change target may name for an effect of the given role: its target's selectors, narrowed by the
+ * role's own restriction (templates never name a skill by item ID).
  * @param {string} target a key of `EFFECT_TARGETS`
- * @param {string} selectorType
- * @returns {boolean}
+ * @param {string} [role] the effect's item role, if any
+ * @returns {readonly string[]}
  */
-export function takesSelector(target, selectorType) {
-  return EFFECT_TARGETS[target]?.selectors?.includes(selectorType) ?? false;
+export function selectorTypes(target, role) {
+  const selectors = EFFECT_TARGETS[target]?.selectors ?? [];
+  const roleSelectors = EFFECT_ROLES[role]?.selectors;
+  return Object.freeze(roleSelectors ? selectors.filter((type) => roleSelectors.includes(type)) : selectors);
 }
 
 /**
- * The selector a change names, if its target takes one: `{type: 'skill', value}` names one skill by its item ID,
- * `{type: 'group', value}` a skill group, `{type: 'all', value: ''}` every skill. A named skill or group selector with
- * a blank value has none chosen yet. Undefined without a selector of a type the target takes.
+ * Whether changes to the target name the tests they apply to with a selector of the type, such as `skill`.
+ * @param {string} target a key of `EFFECT_TARGETS`
+ * @param {string} selectorType
+ * @param {string} [role] the effect's item role, if any
+ * @returns {boolean}
  */
-function changeSelector(change) {
+export function takesSelector(target, selectorType, role) {
+  return selectorTypes(target, role).includes(selectorType);
+}
+
+/**
+ * The selector a change names, if its target takes one for the effect's role: `{type: 'skill', value}` names one skill
+ * by its item ID, `{type: 'standard', value}` a standard skill by its name slug, `{type: 'group', value}` a skill
+ * group, `{type: 'all', value: ''}` every skill. A named, standard or group selector with a blank value has none
+ * chosen yet. Undefined without a selector of a type the target takes for the role.
+ */
+function changeSelector(change, role) {
   const { type, value } = change.selector ?? {};
-  if (!takesSelector(change.target, type)) return undefined;
+  if (!takesSelector(change.target, type, role)) return undefined;
   if (type === 'all') return { type, value: '' };
   if (type === 'group' && !SKILL_GROUPS.includes(value)) return { type, value: '' };
   return { type, value: value ?? '' };
@@ -309,22 +382,28 @@ function isChosen(selector) {
 }
 
 /** The given fields of a change, plus its selector, if its target takes one and one is chosen. */
-function withSelector(change, fields) {
-  const selector = changeSelector(change);
+function withSelector(change, fields, role) {
+  const selector = changeSelector(change, role);
   return selector ? { ...fields, selector } : fields;
 }
 
 /**
- * The given fields of a change, plus, for a change bound to a named skill, that skill's name among the owner's skills,
- * or the mark of a missing target, or of no skill chosen yet. Unchanged without the owner's skills.
+ * The given fields of a change, plus, for a change bound to a named or standard skill, that skill's name among the
+ * owner's skills, or the mark of a missing target, or of no skill chosen yet. Unchanged without the owner's skills.
  */
-function withSkillTarget(change, skills, fields) {
-  if (!skills || !takesSelector(change.target, 'skill')) return fields;
-  const selector = changeSelector(change);
+function withSkillTarget(change, skills, fields, role) {
+  if (!skills || !(EFFECT_TARGETS[change.target]?.selectors?.length > 0)) return fields;
+  const selector = changeSelector(change, role);
   if (!selector || !isChosen(selector)) return { ...fields, noSkillChosen: true };
-  if (selector.type !== 'skill') return fields;
-  const skill = skills.find(({ id }) => id === selector.value);
-  return skill ? { ...fields, skillName: skill.name } : { ...fields, missingTarget: true };
+  if (selector.type === 'skill') {
+    const skill = skills.find(({ id }) => id === selector.value);
+    return skill ? { ...fields, skillName: skill.name } : { ...fields, missingTarget: true };
+  }
+  if (selector.type === 'standard') {
+    const skill = skills.find(({ slug }) => slug === selector.value);
+    return skill ? { ...fields, skillName: skill.name } : { ...fields, missingTarget: true };
+  }
+  return fields;
 }
 
 /** The given fields of a change, plus its per-magnitude mark, if set (spell templates only). */
@@ -366,6 +445,7 @@ export function activeEffectChanges(effects, targets) {
             type: change.type,
             value,
           }),
+          effect.system?.role,
         ),
       );
     }
@@ -422,15 +502,19 @@ export function attributeContribution(target, unmodified, changes) {
 
 /**
  * Whether a skill test change applies to a test. A named selector binds by item ID, so a change whose skill was deleted
- * applies to no test, not even of a same-named skill added later. A group selector matches skills of its group; the
+ * applies to no test, not even of a same-named skill added later. A standard selector matches by the skill's name slug,
+ * so it works on any recipient whose skill has that slug. A group selector matches skills of its group; the
  * all-skills selector matches every test, including rolled special abilities, which match nothing else.
  * @param {{selector?: {type: string, value: string}}} change
- * @param {{id?: string, group?: string}} test the tested skill's item ID and group; neither for a special ability
+ * @param {{id?: string, slug?: string, group?: string}} test the tested skill's item ID, name slug and group; none for
+ *   a special ability
  */
 function matchesTest({ selector }, test) {
   switch (selector?.type) {
     case 'skill':
       return Boolean(test.id) && selector.value === test.id;
+    case 'standard':
+      return Boolean(test.slug) && selector.value === test.slug;
     case 'group':
       return Boolean(test.group) && selector.value === test.group;
     case 'all':
@@ -444,7 +528,8 @@ function matchesTest({ selector }, test) {
  * The magic modifier of a test of one skill or special ability. Under the SRD's one-modifier rule only the strongest of
  * the matching modifiers applies, whatever their signs and independently of difficulty. When the strongest positive and
  * negative modifiers are equal and opposite, neither applies: the tie is reported for a human to resolve.
- * @param {{id?: string, group?: string}} test the tested skill's item ID and group; neither for a special ability
+ * @param {{id?: string, slug?: string, group?: string}} test the tested skill's item ID, name slug and group; none for
+ *   a special ability
  * @param {object[]} changes from `activeEffectChanges`
  * @returns {{value: number, applied?: {effectId: string, name: string, sourceName: string, value: number},
  *   tie?: Array<{effectId: string, name: string, sourceName: string, value: number}>}} `value` is the applied
@@ -484,7 +569,8 @@ function strongestModifier(modifiers) {
  * The skill multiplier of a test of one skill or special ability: the product of the matching multipliers (Demoralise
  * halves combat skills). It applies to the effective skill, rounded down, before difficulty and the magic modifier;
  * see `multipliedSkill` in `utils.js`.
- * @param {{id?: string, group?: string}} test the tested skill's item ID and group; neither for a special ability
+ * @param {{id?: string, slug?: string, group?: string}} test the tested skill's item ID, name slug and group; none for
+ *   a special ability
  * @param {object[]} changes from `activeEffectChanges`
  * @returns {{value: number, contributions: Array<{effectId: string, name: string, sourceName: string,
  *   value: number}>}} `value` is 1 when no multiplier matches
@@ -614,7 +700,7 @@ export function formatContribution({ type, value }) {
  * What effects contribute to one test with a weapon: those of tests of its skill (`skillTestContributions`), with the
  * hit modifiers of the weapon's own "this item" definitions competing with the skill's modifiers for the single magic
  * modifier. Hit modifiers never reach the skill, other weapons using it, or combat order.
- * @param {{id?: string, group?: string}} test the weapon's skill's item ID and group
+ * @param {{id?: string, slug?: string, group?: string}} test the weapon's skill's item ID, name slug and group
  * @param {object[]} changes the actor's changes, from `activeEffectChanges`
  * @param {Iterable<object>} itemEffects the weapon's own effects, plain data or documents
  * @returns {ReturnType<typeof skillTestContributions>}
