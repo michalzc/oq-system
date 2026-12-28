@@ -1,22 +1,39 @@
 import _ from 'lodash-es';
 import { openRollDialog } from './roll-dialog.js';
+import { withConditionalChoices } from '../utils/effect-contributions.js';
 
 /**
- * Asks for the difficulty, the other modifiers and the message mode of a test roll.
+ * Asks for the difficulty, the other modifiers and the message mode of a test roll, and which of its conditional
+ * choices apply. The choices start unticked every time and are stored nowhere but in the result. The dialog also shows
+ * the test's reminders.
  * @param {RollData} rollData
- * @returns {Promise<{difficulty: Difficulty|undefined, mod: number|null, messageMode: string}|null>} null if the
- *   dialog was cancelled or closed
+ * @returns {Promise<{difficulty: Difficulty|undefined, mod: number|null, messageMode: string, magicModifier: object,
+ *   skillMultiplier: object|undefined, selectedChoices: object[]}|null>} the magic modifier and skill multiplier with
+ *   the ticked choices; null if the dialog was cancelled or closed
  */
 export async function promptTestRoll(rollData) {
+  const choices = rollData.choices ?? [];
+  const reminders = await Promise.all((rollData.reminders ?? []).map(withEnrichedRulesText));
   const formData = await openRollDialog({
     title: `${game.i18n.localize('OQ.Labels.Roll')}: ${rollData.entityName}`,
     template: 'systems/oq/templates/applications/test-roll-dialog.hbs',
-    context: { ...rollData, ...difficultyContext() },
+    context: { ...rollData, choices, reminders, ...difficultyContext() },
   });
   if (!formData) return null;
 
   const { difficulty, mod, messageMode } = formData;
-  return { difficulty: toDifficulty(difficulty), mod, messageMode };
+  const selected = choices.filter((choice, index) => formData[`choices.${index}`]);
+  return {
+    difficulty: toDifficulty(difficulty),
+    mod,
+    messageMode,
+    ...withConditionalChoices(rollData, selected),
+  };
+}
+
+async function withEnrichedRulesText(reminder) {
+  const enrichedRulesText = await foundry.applications.ux.TextEditor.implementation.enrichHTML(reminder.rulesText);
+  return { ...reminder, enrichedRulesText };
 }
 
 /**

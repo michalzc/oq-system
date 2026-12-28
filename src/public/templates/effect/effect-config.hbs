@@ -116,6 +116,18 @@
                     </span>
                   {{/if}}
                 </div>
+                <div class="conditional">
+                  <label data-tooltip="{{localize 'OQ.Effects.ConditionalHint'}}">
+                    <input type="checkbox" class="conditional-flag" name="oqChanges.{{index}}.conditional"
+                           {{checked change.conditional}}>
+                    {{localize 'OQ.Effects.Conditional'}}
+                  </label>
+                  {{#if change.conditional}}
+                    <input type="text" class="condition" name="oqChanges.{{index}}.condition" value="{{change.condition}}"
+                           aria-label="{{localize 'OQ.Effects.Condition'}}"
+                           placeholder="{{localize 'OQ.Effects.ConditionPlaceholder'}}">
+                  {{/if}}
+                </div>
               {{/if}}
             </li>
           {{/each}}

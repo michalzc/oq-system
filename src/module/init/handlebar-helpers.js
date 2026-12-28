@@ -21,6 +21,8 @@ export function registerHelpers() {
   });
 
   // A signed amount as the effect tooltips show it: +10, −30.
+  Handlebars.registerHelper('contributionAmount', (contribution) => formatContribution(contribution));
+
   Handlebars.registerHelper('signedAmount', (value) => formatContribution({ type: 'add', value }));
 
   Handlebars.registerHelper('propertyByName', function (obj, propertyName) {

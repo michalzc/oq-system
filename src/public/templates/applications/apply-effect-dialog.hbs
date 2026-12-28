@@ -77,7 +77,8 @@
           <ul class="changes">
             {{#each entry.changes as |change|}}
               <li><span class="target">{{change.target}}</span> <span class="amount">{{change.amount}}</span>
-                {{#if change.hasMinimum}}({{ localize 'OQ.Effects.MinimumOf' minimum=change.minimum }}){{/if}}</li>
+                {{#if change.hasMinimum}}({{ localize 'OQ.Effects.MinimumOf' minimum=change.minimum }}){{/if}}
+                {{#if change.conditional}}({{ localize 'OQ.Effects.Conditional' }}{{#if change.condition}}: {{change.condition}}{{/if}}){{/if}}</li>
             {{/each}}
           </ul>
         {{else}}

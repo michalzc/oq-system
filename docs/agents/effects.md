@@ -8,7 +8,7 @@ the code and the invariants the checks enforce.
 
 - Every ActiveEffect stores OpenQuest data in `system` (`src/module/dataModel/data-models-effect.js`): `role`,
   `sourceName`, `changes`, `templateDuration` and `applied`. Change fields (`target`, operation `type`, `value`,
-  `minimum`, `selector`, `perMagnitude`) are defined there and read through the pure helpers.
+  `minimum`, `selector`, `conditional`, `condition`, `perMagnitude`) are defined there and read through the pure helpers.
 - `EFFECT_ROLES` in `src/module/utils/effect-contributions.js` lists item roles. `thisItem` changes only its own weapon
   (`weaponHit`, `weaponDamage`); `applyToRecipient` is a dormant template until a cast applies a copy to a recipient.
   Actor effects have no role and use `ACTOR_TARGETS`.
@@ -24,6 +24,10 @@ the code and the invariants the checks enforce.
 - `effectListEntry` resolves list/editor state and `missingTarget`; `effectChangesToSave`/`changeSelector` normalise
   saved selectors; `activeEffectChanges` filters dormant/disabled changes; `skillTestContributions`,
   `weaponTestContributions`, `attributeContribution`, `combatOrder` and `weaponDamage` calculate results.
+- `conditional` skill test changes stay in `effectChanges` but out of every prepared modifier. `skillTestOptions` lists
+  the matching ones and the test's reminders at roll time (`OQBaseItem#getTestOptions`, for items with a
+  `testedSkill`: skills and weapons); `withConditionalChoices` adds the ones ticked in `promptTestRoll` to the roll
+  data. A selection is never stored on the effect.
 - `OQBaseActor#prepareBaseData` reads actor effect changes once into `effectChanges` before items prepare. Skills
   prepare before weapons and spell casting; `OQSkill#prepareDerivedData` sets `system.slug = makeSlug(this.name)`
   before `calculateRollValues`, and `skillIdentity()` supplies `{ id, slug }` to the test descriptor. Standard

@@ -14,13 +14,14 @@ const FormDataExtended = foundry.applications.ux.FormDataExtended;
 
 /**
  * The system effect editor, registered as the default sheet for every Active Effect. It edits name, icon, enabled,
- * rules text, source name and OpenQuest changes chosen from the curated vocabulary instead of free key/type/value rows:
- * actor targets on actor effects, its role's targets on an item effect with a role (`EFFECT_ROLES`). Stored changes it
- * does not manage (made by macros or modules) are only listed, and saved back exactly as stored. A template ("apply to
- * recipient") also edits the duration its applied copies get, kept in its system data; core's statuses and duration
- * stay hidden until the conditions and clocks chunks add them. A skill test change applies to a named skill among the
- * owner's skills, a standard skill from the SRD basic skills, a skill group or all skills; a template offers the last
- * three without a named skill item. One bound to a deleted or missing skill shows a missing target until repaired.
+ * rules text, source name and OpenQuest changes chosen from the curated vocabulary instead of free key/type/value
+ * rows: actor targets on actor effects, its role's targets on an item effect with a role (`EFFECT_ROLES`). Stored
+ * changes it does not manage (made by macros or modules) are only listed, and saved back exactly as stored. A
+ * template ("apply to recipient") also edits the duration its applied copies get, kept in its system data; core's
+ * statuses and duration stay hidden until the conditions and clocks chunks add them. A skill test change applies to a
+ * named skill among the owner's skills, a standard skill from the SRD basic skills, a skill group or all skills; a
+ * template offers the last three without a named skill item. It may be conditional, with a text saying when it
+ * applies. One bound to a deleted or missing skill shows a missing target until repaired.
  */
 export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffectConfig {
   static DEFAULT_OPTIONS = {
@@ -174,6 +175,8 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
       event.target.closest('.selector').querySelector('.selector-value')?.remove();
       this.submit();
     }
+    // Only a conditional change has a condition to describe.
+    if (event.target.matches('.oq-changes .conditional-flag')) this.submit();
     // Another clock shows other duration fields.
     if (event.target.matches('.template-duration select.clock')) this.submit();
   }

@@ -15,10 +15,12 @@ import {
   skillTestContributions,
   skillTestModifier,
   skillTestMultiplier,
+  skillTestOptions,
   skillValues,
   unreadableDamageTerms,
   weaponDamage,
   weaponTestContributions,
+  withConditionalChoices,
 } from '../src/module/utils/effect-contributions.js';
 import { SrdRules } from '../src/module/consts/rules-config.js';
 
@@ -63,6 +65,11 @@ function skillTest(skillId, value) {
 /** A test modifier or multiplier on tests matching the selector, such as `{type: 'group', value: 'combat'}`. */
 function selectedTest(selector, value, type = 'add') {
   return { key: '', target: 'skillTest', type, value, selector, phase: 'initial' };
+}
+
+/** A conditional test change on tests matching the selector: offered in the test dialog, never applied by itself. */
+function conditionalTest(selector, value, condition, type = 'add') {
+  return { ...selectedTest(selector, value, type), conditional: true, condition };
 }
 
 function characteristic(target, type, value, minimum) {
@@ -1105,6 +1112,213 @@ describe('effect-contributions.js', function () {
         weaponTestContributions(closeCombat, [], [legacy, disabled, suppressed, damageOnly]).magicModifier.applied,
         undefined,
       );
+    });
+  });
+
+  describe('conditional skill test changes', function () {
+    const athletics = { id: 'ath', slug: 'athletics', group: 'resistance' };
+    const stealth = { id: 'ste', slug: 'stealth', group: 'practical' };
+    const onAthletics = { type: 'standard', value: 'athletics' };
+    const strength = effect('str', 'Strength', [conditionalTest(onAthletics, 20, 'STR-based Athletics only')], {
+      sourceName: 'Priest of the Bull',
+    });
+    const choicesOf = (test, effects) => skillTestOptions(test, activeEffectChanges(effects), effects).choices;
+
+    it('never applies a conditional change by itself, neither a modifier nor a multiplier', function () {
+      const changes = activeEffectChanges([
+        strength,
+        effect('dem', 'Weakness', [conditionalTest(onAthletics, 0.5, 'Lifting only', 'multiply')]),
+      ]);
+
+      const { magicModifier, skillMultiplier } = skillTestContributions(athletics, changes);
+      assert.deepStrictEqual({ value: magicModifier.value, skillMultiplier }, { value: 0, skillMultiplier: undefined });
+      assert.strictEqual(weaponTestContributions(athletics, changes, []).magicModifier.value, 0);
+    });
+
+    it('lists a conditional change with its source, condition and contribution on matching tests only', function () {
+      assert.deepStrictEqual(choicesOf(athletics, [strength]), [
+        {
+          effectId: 'str',
+          name: 'Strength',
+          sourceName: 'Priest of the Bull',
+          condition: 'STR-based Athletics only',
+          type: 'add',
+          value: 20,
+        },
+      ]);
+      assert.deepStrictEqual(choicesOf(stealth, [strength]), []);
+    });
+
+    it('lists each matching conditional change, and none of a disabled effect or an unconditional change', function () {
+      const two = effect('two', 'Blessing', [
+        conditionalTest(onAthletics, 10, 'Climbing'),
+        conditionalTest({ type: 'all', value: '' }, 30, 'In the temple'),
+        selectedTest({ type: 'all', value: '' }, 5),
+      ]);
+
+      assert.deepStrictEqual(
+        choicesOf(athletics, [two, { ...strength, disabled: true }]).map(({ condition }) => condition),
+        ['Climbing', 'In the temple'],
+      );
+      assert.deepStrictEqual(
+        choicesOf(stealth, [two]).map(({ condition }) => condition),
+        ['In the temple'],
+      );
+    });
+
+    it('lists and saves the conditional flag and condition of skill test changes only', function () {
+      const saved = effectChangesToSave(
+        [],
+        [
+          { target: 'skillTest', type: 'add', value: 20, selector: onAthletics, conditional: true, condition: ' STR ' },
+          { target: 'skillTest', type: 'add', value: 5, selector: onAthletics, conditional: false, condition: 'old' },
+          { target: 'skillTest', type: 'add', value: 5, selector: onAthletics, conditional: true, condition: '' },
+          { target: 'ap', type: 'add', value: 1, conditional: true, condition: 'STR' },
+        ],
+      );
+      const flags = (changes) =>
+        changes.map((change) => ['conditional', 'condition'].filter((key) => key in change).map((key) => change[key]));
+      const expected = [[true, 'STR'], [], [true], []];
+
+      assert.deepStrictEqual(flags(saved), expected);
+      assert.deepStrictEqual(flags(effectListEntry(effect('fx', 'Fx', saved)).changes), expected);
+    });
+  });
+
+  describe('test reminders', function () {
+    const closeCombat = { id: 'cc', slug: 'close-combat', group: 'combat' };
+    const dodge = { id: 'dod', slug: 'dodge', group: 'resistance' };
+    const onCombat = { type: 'group', value: 'combat' };
+    const described = (id, name, changes, extra) =>
+      effect(id, name, changes, { description: `<p>${name} rules</p>`, ...extra });
+    const reminders = (test, effects, itemEffects) =>
+      skillTestOptions(test, activeEffectChanges(effects), effects, itemEffects).reminders;
+    const names = (...args) => reminders(...args).map(({ name }) => name);
+
+    it('lists effects contributing unconditionally to the test, once each, with their rules text', function () {
+      const demoralise = described(
+        'dem',
+        'Demoralise',
+        [selectedTest(onCombat, 0.5, 'multiply'), selectedTest(onCombat, -5)],
+        { sourceName: 'Hag' },
+      );
+
+      assert.deepStrictEqual(reminders(closeCombat, [demoralise]), [
+        { effectId: 'dem', name: 'Demoralise', sourceName: 'Hag', rulesText: '<p>Demoralise rules</p>' },
+      ]);
+      assert.deepStrictEqual(reminders(dodge, [demoralise]), []);
+    });
+
+    it('lists active reminder-only effects on every test', function () {
+      const blinded = described('bli', 'Blinded', []);
+
+      assert.deepStrictEqual(names(closeCombat, [blinded]), ['Blinded']);
+      assert.deepStrictEqual(names(dodge, [blinded]), ['Blinded']);
+    });
+
+    it('leaves out conditional, disabled and unrelated effects, and those without rules text', function () {
+      const effects = [
+        described('con', 'Conditional', [conditionalTest(onCombat, 10, 'Mounted')]),
+        described('off', 'Disabled', [], { disabled: true }),
+        described('pro', 'Protection', [ap('add', 3)]),
+        described('mac', 'Macro', [{ key: 'system.x', type: 'add', value: '1' }]),
+        effect('non', 'Wordless', []),
+        effect('emp', 'Empty paragraph', [], { description: '<p></p>' }),
+      ];
+
+      assert.deepStrictEqual(names(closeCombat, effects), []);
+    });
+
+    it("lists the weapon's own hit modifiers and reminders, not its damage terms or templates", function () {
+      const own = (id, name, changes) => thisItem(id, name, changes, { description: `<p>${name}</p>` });
+      const template = described('tpl', 'Template', []);
+      template.system.role = 'applyToRecipient';
+
+      assert.deepStrictEqual(
+        names(
+          closeCombat,
+          [],
+          [
+            own('hit', 'Edge', [weaponHitChange(2)]),
+            own('dmg', 'Keen', [weaponDamageChange('1D4')]),
+            own('rem', 'Cursed grip', []),
+            template,
+          ],
+        ),
+        ['Edge', 'Cursed grip'],
+      );
+    });
+  });
+
+  describe('#withConditionalChoices()', function () {
+    const all = { type: 'all', value: '' };
+    const anySkill = { id: 'any', group: 'practical' };
+    /** The test with one unconditional modifier and conditional choices of the given values, some of them ticked. */
+    const choose = (unconditional, choices, selected) => {
+      const effects = [
+        ...unconditional.map((value, i) => effect(`u${i}`, `Always ${value}`, [selectedTest(all, value)])),
+        ...choices.map((value, i) => effect(`c${i}`, `Choice ${value}`, [conditionalTest(all, value, 'When so')])),
+      ];
+      const changes = activeEffectChanges(effects);
+      return withConditionalChoices(
+        skillTestContributions(anySkill, changes),
+        selected.map((i) => skillTestOptions(anySkill, changes, effects).choices[i]),
+      );
+    };
+
+    it('leaves the test as it was with nothing ticked', function () {
+      const { magicModifier, selectedChoices } = choose([10], [20], []);
+      assert.deepStrictEqual(
+        { value: magicModifier.value, name: magicModifier.applied.name, selectedChoices },
+        { value: 10, name: 'Always 10', selectedChoices: [] },
+      );
+    });
+
+    it('applies a ticked choice only when it is the strongest modifier, and reports it either way', function () {
+      const stronger = choose([10], [20], [0]);
+      assert.strictEqual(stronger.magicModifier.applied.name, 'Choice 20');
+      assert.strictEqual(stronger.magicModifier.value, 20);
+
+      const weaker = choose([-30], [20], [0]);
+      assert.strictEqual(weaker.magicModifier.value, -30);
+      assert.deepStrictEqual(
+        weaker.selectedChoices.map(({ name, value }) => ({ name, value })),
+        [{ name: 'Choice 20', value: 20 }],
+      );
+    });
+
+    it('takes the strongest of several ticked choices, and ties equal and opposite ones', function () {
+      assert.strictEqual(choose([], [10, 20], [0, 1]).magicModifier.value, 20);
+      const tied = choose([-20], [20], [0]).magicModifier;
+      assert.deepStrictEqual(
+        { value: tied.value, tie: tied.tie.map(({ name }) => name) },
+        { value: 0, tie: ['Choice 20', 'Always -20'] },
+      );
+    });
+
+    it('breaks a tie of unconditional modifiers with a stronger choice, not a weaker one', function () {
+      assert.strictEqual(choose([20, -20], [30], [0]).magicModifier.value, 30);
+      const { value, tie } = choose([20, -20], [10], [0]).magicModifier;
+      assert.deepStrictEqual({ value, sources: tie.length }, { value: 0, sources: 2 });
+    });
+
+    it('multiplies a ticked multiplier with the unconditional ones', function () {
+      const effects = [
+        effect('dem', 'Demoralise', [selectedTest(all, 0.5, 'multiply')]),
+        effect('exh', 'Exhausted', [conditionalTest(all, 0.5, 'After a run', 'multiply')]),
+      ];
+      const changes = activeEffectChanges(effects);
+      const { skillMultiplier, magicModifier } = withConditionalChoices(
+        skillTestContributions(anySkill, changes),
+        skillTestOptions(anySkill, changes, effects).choices,
+      );
+
+      assert.strictEqual(skillMultiplier.value, 0.25);
+      assert.deepStrictEqual(
+        skillMultiplier.contributions.map(({ name }) => name),
+        ['Demoralise', 'Exhausted'],
+      );
+      assert.strictEqual(magicModifier.value, 0);
     });
   });
 

@@ -1,4 +1,5 @@
 import assert from 'assert';
+import { withConditionalChoices } from '../src/module/utils/effect-contributions.js';
 import { evaluateTestRoll, getResult, getResultFeatures, isMaster } from '../src/module/utils/roll.js';
 import { RollConfig } from '../src/module/consts/rolls-config.js';
 import { CriticalRules, FumbleRules, SrdRules } from '../src/module/consts/rules-config.js';
@@ -337,6 +338,31 @@ describe('roll.js', function () {
         messageMode: 'public',
       });
       assert.deepEqual({ totalValue, mastered, rollResult }, { totalValue: 100, mastered: false, rollResult: success });
+    });
+
+    it('counts a ticked conditional choice: skill 60 with conditional +20 is 60 unticked, 80 ticked', async function () {
+      withSkillCap(true);
+      const rollData = { value: 60, magicModifier: { value: 0 }, messageMode: 'public' };
+      const choice = { effectId: 'str', name: 'Strength', type: 'add', value: 20, condition: 'STR-based' };
+      const total = async (selected) =>
+        (await evaluateTestRoll({ ...rollData, ...withConditionalChoices(rollData, selected) })).totalValue;
+
+      assert.equal(await total([]), 60);
+      assert.equal(await total([choice]), 80);
+    });
+
+    it('rolls 60 at +20 with +20 against a ticked conditional -30 against 50', async function () {
+      withSkillCap(true);
+      const rollData = {
+        value: 60,
+        difficulty: easy,
+        magicModifier: { value: 20, applied: { name: 'Blessed', value: 20 } },
+        messageMode: 'public',
+      };
+      const selected = [{ effectId: 'c', name: 'Cursed', type: 'add', value: -30, condition: 'At night' }];
+      const { totalValue } = await evaluateTestRoll({ ...rollData, ...withConditionalChoices(rollData, selected) });
+
+      assert.equal(totalValue, 50);
     });
 
     it('rolls Close Combat 65 under Demoralise ×0.5 against 32', async function () {

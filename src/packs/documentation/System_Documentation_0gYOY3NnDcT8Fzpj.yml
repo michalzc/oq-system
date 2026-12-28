@@ -275,7 +275,10 @@ pages:
                 <em>Standard skill</em>, <em>Skill group</em> and <em>All skills</em>, without <em>Named skill</em>. It
                 either adds its value (see <em>Recipe: Enhance Skill</em>) or multiplies the skill for the test (see
                 <em>Recipe: Demoralise</em>). Changing <strong>Applies to</strong> saves the effect and clears the chosen
-                skill or group.
+                skill or group. Tick <strong>Conditional</strong> when the change applies only in some situations, and say
+                when in the text next to it: the change is then never applied automatically, but offered in the dialogue of
+                matching skill and weapon tests; see <em>Conditional choices and reminders</em> on the <em>Rolls</em> page.
+                Unticking the box discards the text.
                 Changing a row's target saves the effect, so the row shows the fields of its new target.
             </li>
         </ul>
@@ -409,9 +412,10 @@ pages:
 
         <h3>Recipe: Coordination</h3>
         <p>Coordination adds 10% per point of magnitude to the target's combat order and to Dodge or DEX based Athletics
-            tests. For Coordination 2, create an effect with source <em>Coordination</em> and add two changes:
-            <em>Combat order</em>, <em>Add</em>, <em>20</em>, and <em>Skill test modifier</em>, <em>Add</em>, <em>20</em> on
-            the named skill <em>Dodge</em>. Mention Athletics in the rules text and apply it when DEX is what counts. With
+            tests. For Coordination 2, create an effect with source <em>Coordination</em> and add three changes:
+            <em>Combat order</em>, <em>Add</em>, <em>20</em>; <em>Skill test modifier</em>, <em>Add</em>, <em>20</em> on
+            the named skill <em>Dodge</em>; and the same on <em>Athletics</em>, with <strong>Conditional</strong> ticked and
+            the condition <em>DEX-based Athletics only</em>. The Athletics dialogue then offers it for you to tick. With
             Close Combat 50 declared, the initiative is 70: the sheet's initiative value shows the wand icon and its tooltip
             lists Coordination. Dodge tests get +20; Close Combat tests are unchanged. Test modifiers and multipliers never
             change combat order: a Demoralised fighter declaring Close Combat keeps its full value in the order.</p>
@@ -626,8 +630,9 @@ pages:
             the actor: a hand-built NPC whose skill is simply named <em>Influence</em> matches <code>influence</code> too. A
             recipient without that skill shows <em>Missing target</em> on the applied effect and gains nothing from it.
             Because the selector names the slug rather than a skill item, the template and its applied copies keep working
-            when copied to another actor. A named skill selector stays bound to one skill item and is for actor effects
-            only.</p>
+            when copied to another actor. A template's change can be <strong>Conditional</strong> too: its applied copies
+            are then offered in the recipient's test dialogues instead of applying by themselves. A named skill selector
+            stays bound to one skill item and is for actor effects only.</p>
         <p>The template's <strong>Duration</strong> says how long an applied copy lasts. The template itself never runs
             out.</p>
         <ul>
@@ -767,6 +772,8 @@ pages:
                 are the OpenQuest SRD values; the GM can change them, see <em>Rule Options</em> below.</li>
             <li><strong>Other Mods</strong>: pre-filled with the skill's mod, or the weapon's combined mod; see the
                 <em>Items</em> page.</li>
+            <li><strong>Conditional</strong>, on skill and weapon tests: the conditional effects that match the test, if any;
+                see <em>Conditional choices and reminders</em> below.</li>
             <li><strong>Visibility</strong>: who can see the roll, defaulting to the mode selected in the chat log.</li>
         </ul>
         <h3>Results</h3>
@@ -810,6 +817,26 @@ pages:
         <p>Changes on a <em>Standard skill</em>, <em>Named skill</em>, <em>Skill group</em> or <em>All skills</em> count for
             weapon and casting tests through their skill. A standard skill matches the skill's name slug; a named skill is
             bound to that one skill item. Rolled special abilities get only the changes on <em>All skills</em>.</p>
+
+        <h3>Conditional choices and reminders</h3>
+        <p>A <em>Skill test modifier</em> change marked <strong>Conditional</strong> in the effect editor is never applied
+            automatically, because only the people at the table know whether its condition holds. Strength, for example, helps
+            Athletics only when STR is what counts. The dialogue of a matching skill or weapon test lists each such change
+            under <strong>Conditional</strong>, with its amount, effect, source and condition, such as <em>+20 Strength 2
+            (Strength): STR-based Athletics only</em>.</p>
+        <p>Tick the ones that apply. A ticked change counts for that roll only: a modifier competes with the other magic
+            modifiers under the strongest-modifier rule above, and a multiplier joins the skill multiplier. A skill of 60 with
+            a conditional +20 is rolled against 60 unticked and 80 ticked. The chat card lists every ticked change with its
+            amount and condition, even when a stronger modifier was applied instead.</p>
+        <p>Ticking changes nothing on the effect: it is not used up, and the next dialogue lists it unticked again.
+            Cancelling the dialogue changes nothing either. When a rule says the bonus is spent by the test, disable or delete
+            the effect yourself.</p>
+        <p>The <strong>Reminders</strong> section of the same dialogue shows the rules text of the active effects that
+            contribute to the test without being asked, such as Demoralise on a combat skill, and of the active effects with no
+            changes at all. For a weapon this includes its own hit modifiers and reminders. Effects without rules text are left
+            out.</p>
+        <p>Conditional changes count only when ticked, so a shift-click roll, a spell cast and a rolled special ability leave
+            them out. Enter the amount in <strong>Other Mods</strong> of the casting or ability dialogue when one applies.</p>
 
         <h3>Rule Options</h3>
         <p>The GM can run the game with rules that differ from the OpenQuest SRD. Open <em>Game Settings</em> in the

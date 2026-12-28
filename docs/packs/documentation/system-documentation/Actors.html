@@ -195,7 +195,10 @@
         <em>Standard skill</em>, <em>Skill group</em> and <em>All skills</em>, without <em>Named skill</em>. It
         either adds its value (see <em>Recipe: Enhance Skill</em>) or multiplies the skill for the test (see
         <em>Recipe: Demoralise</em>). Changing <strong>Applies to</strong> saves the effect and clears the chosen
-        skill or group.
+        skill or group. Tick <strong>Conditional</strong> when the change applies only in some situations, and say
+        when in the text next to it: the change is then never applied automatically, but offered in the dialogue of
+        matching skill and weapon tests; see <em>Conditional choices and reminders</em> on the <em>Rolls</em> page.
+        Unticking the box discards the text.
         Changing a row's target saves the effect, so the row shows the fields of its new target.
     </li>
 </ul>
@@ -329,9 +332,10 @@
 
 <h3>Recipe: Coordination</h3>
 <p>Coordination adds 10% per point of magnitude to the target's combat order and to Dodge or DEX based Athletics
-    tests. For Coordination 2, create an effect with source <em>Coordination</em> and add two changes:
-    <em>Combat order</em>, <em>Add</em>, <em>20</em>, and <em>Skill test modifier</em>, <em>Add</em>, <em>20</em> on
-    the named skill <em>Dodge</em>. Mention Athletics in the rules text and apply it when DEX is what counts. With
+    tests. For Coordination 2, create an effect with source <em>Coordination</em> and add three changes:
+    <em>Combat order</em>, <em>Add</em>, <em>20</em>; <em>Skill test modifier</em>, <em>Add</em>, <em>20</em> on
+    the named skill <em>Dodge</em>; and the same on <em>Athletics</em>, with <strong>Conditional</strong> ticked and
+    the condition <em>DEX-based Athletics only</em>. The Athletics dialogue then offers it for you to tick. With
     Close Combat 50 declared, the initiative is 70: the sheet's initiative value shows the wand icon and its tooltip
     lists Coordination. Dodge tests get +20; Close Combat tests are unchanged. Test modifiers and multipliers never
     change combat order: a Demoralised fighter declaring Close Combat keeps its full value in the order.</p>

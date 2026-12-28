@@ -63,6 +63,45 @@
       }
     }
 
+    .conditional-choices,
+    .reminders {
+      margin-top: 0.5em;
+      border-color: @dark-color;
+      font-size: var(--font-size-14);
+
+      legend {
+        color: @dark-color;
+      }
+
+      .hint {
+        margin: 0;
+      }
+    }
+
+    .conditional-choice {
+      display: flex;
+      gap: 0.3em;
+      align-items: center;
+      // Prose to read, not a field label.
+      font-family: inherit;
+      font-variant: normal;
+
+      .condition {
+        display: block;
+        font-style: italic;
+      }
+    }
+
+    // Several effects with long rules text must not push the buttons off the screen.
+    .reminders {
+      max-height: 12em;
+      overflow-y: auto;
+
+      .rules-text p {
+        margin: 0 0 0.5em;
+      }
+    }
+
     input[type='text'],
     input[type='number'] {
       border: 0;

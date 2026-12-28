@@ -23,5 +23,31 @@
         {{selectOptions messageModes selected=messageMode localize=true }}
       </select>
     </div>
+    {{#if choices.length}}
+      <fieldset class="conditional-choices">
+        <legend>{{ localize 'OQ.Labels.ConditionalChoices' }}</legend>
+        <p class="hint">{{ localize 'OQ.Dialog.ConditionalChoicesHint' }}</p>
+        {{#each choices as |choice index|}}
+          <label class="conditional-choice">
+            <input type="checkbox" name="choices.{{index}}">
+            <span>
+              {{contributionAmount choice}} {{choice.name}}{{#if choice.sourceName}} ({{choice.sourceName}}){{/if}}
+              {{#if choice.condition}}<span class="condition">{{choice.condition}}</span>{{/if}}
+            </span>
+          </label>
+        {{/each}}
+      </fieldset>
+    {{/if}}
+    {{#if reminders.length}}
+      <fieldset class="reminders">
+        <legend>{{ localize 'OQ.Labels.Reminders' }}</legend>
+        {{#each reminders as |reminder|}}
+          <div class="reminder">
+            <strong>{{reminder.name}}{{#if reminder.sourceName}} ({{reminder.sourceName}}){{/if}}</strong>
+            <div class="rules-text">{{{reminder.enrichedRulesText}}}</div>
+          </div>
+        {{/each}}
+      </fieldset>
+    {{/if}}
   </div>
 </div>

@@ -30,6 +30,12 @@ export class OQSkill extends OQBaseItem {
     }
   }
 
+  /** @override */
+  get testedSkill() {
+    const { id, slug } = skillIdentity(this);
+    return { id, slug, group: this.system.type };
+  }
+
   /**
    * The effective value, from effective characteristics, and the learned value, from unmodified ones; see
    * `skillValues`. `magicModifier` is what the actor's effects add to tests of this skill, and to weapon and casting
@@ -51,13 +57,12 @@ export class OQSkill extends OQBaseItem {
         CONFIG.OQ.Rules,
       );
       const valueWithMod = mod && minMaxValue(values.value + mod);
-      const { id, slug } = skillIdentity(this);
 
       return {
         ...values,
         mod: finalMod,
         valueWithMod,
-        ...skillTestContributions({ id, group: this.system.type, slug }, actorData.effectChanges),
+        ...skillTestContributions(this.testedSkill, actorData.effectChanges),
       };
     } else {
       return {};

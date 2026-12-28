@@ -214,8 +214,8 @@ function displayValue(value) {
  *   against which named and standard skill selectors are resolved; without them no target is reported missing
  * @returns {{name: string, img: string, sourceName: string, rulesText: string,
  *   state: 'enabled'|'disabled'|'missingTarget'|'noSkillChosen', enabled: boolean, changes: Array<{target: string,
- *   type: string, value: number, selector?: object, skillName?: string, missingTarget?: true,
- *   noSkillChosen?: true}>,
+ *   type: string, value: number, selector?: object, conditional?: true, condition?: string, skillName?: string,
+ *   missingTarget?: true, noSkillChosen?: true}>,
  *   otherChanges: Array<{key: string, type: string, value: string}>}} a change bound to a skill the owner has gets its
  *   `skillName`; one bound to a skill the owner no longer has is marked `missingTarget`, one bound to none yet
  *   `noSkillChosen`. The effect takes the first of these states, enabled or not: it contributes nothing to those
@@ -234,10 +234,13 @@ export function effectListEntry(effect, targets = ACTOR_TARGETS, { skills } = {}
         skills,
         withPerMagnitude(
           change,
-          withSelector(
+          withCondition(
             change,
-            withMinimum(change, { target: change.target, type: change.type, value: change.value }),
-            role,
+            withSelector(
+              change,
+              withMinimum(change, { target: change.target, type: change.type, value: change.value }),
+              role,
+            ),
           ),
         ),
         role,
@@ -264,8 +267,9 @@ export function effectListEntry(effect, targets = ACTOR_TARGETS, { skills } = {}
  * OpenQuest changes.
  * @param {object[]} storedChanges the effect's stored changes
  * @param {Array<{target: string, type: string, value: number|string|null, minimum?: *, selector?: object,
- *   perMagnitude?: boolean}>} edited the OpenQuest changes from the editor; a damage term is saved as typed, trimmed;
- *   `perMagnitude` is kept only when set, `selector` only on targets that take one and when a skill is chosen
+ *   conditional?: boolean, condition?: string, perMagnitude?: boolean}>} edited the OpenQuest changes from the editor;
+ *   a damage term is saved as typed, trimmed; `perMagnitude` is kept only when set, `selector` only on targets that
+ *   take one and when a skill is chosen, `conditional` only when set on such a target, and `condition` only with it
  * @param {readonly string[]} [targets] the targets the effect may name, from `effectTargets`; actor targets by default
  * @param {string} [role] the effect's item role, whose selector restrictions apply
  * @returns {object[]}
@@ -273,17 +277,20 @@ export function effectListEntry(effect, targets = ACTOR_TARGETS, { skills } = {}
 export function effectChangesToSave(storedChanges, edited, targets = ACTOR_TARGETS, role) {
   return [
     ...storedChanges.filter((change) => !isManagedChange(change, targets)),
-    ...edited.map(({ target, type, value, minimum, selector, perMagnitude }) => ({
+    ...edited.map(({ target, type, value, minimum, selector, conditional, condition, perMagnitude }) => ({
       key: '',
       ...withPerMagnitude(
         { perMagnitude },
-        withSelector(
-          { target, selector },
-          withMinimum(
-            { target, minimum },
-            { target, type, value: EFFECT_TARGETS[target].formula ? String(value ?? '').trim() : Number(value) || 0 },
+        withCondition(
+          { target, conditional, condition },
+          withSelector(
+            { target, selector },
+            withMinimum(
+              { target, minimum },
+              { target, type, value: EFFECT_TARGETS[target].formula ? String(value ?? '').trim() : Number(value) || 0 },
+            ),
+            role,
           ),
-          role,
         ),
       ),
       phase: 'initial',
@@ -388,6 +395,16 @@ function withSelector(change, fields, role) {
 }
 
 /**
+ * The given fields of a change, plus its conditional mark and condition text, if set on a target that takes selectors
+ * (skill tests). Other targets are never conditional, as nobody chooses them for a roll.
+ */
+function withCondition(change, fields) {
+  if (!change.conditional || !EFFECT_TARGETS[change.target]?.selectors) return fields;
+  const condition = String(change.condition ?? '').trim();
+  return { ...fields, conditional: true, ...(condition && { condition }) };
+}
+
+/**
  * The given fields of a change, plus, for a change bound to a named or standard skill, that skill's name among the
  * owner's skills, or the mark of a missing target, or of no skill chosen yet. Unchanged without the owner's skills.
  */
@@ -418,7 +435,9 @@ function changeMinimum(change) {
  * @param {Iterable<object>} effects plain effect data or effect documents
  * @param {readonly string[]} [targets] only changes naming these targets, such as `ACTOR_TARGETS`; any by default
  * @returns {Array<{effectId: string, name: string, sourceName: string, rulesText: string, target: string,
- *   type: string, value: number, minimum?: number}>} `minimum` only when the change sets one its target allows
+ *   type: string, value: number, minimum?: number, selector?: object, conditional?: true, condition?: string}>}
+ *   `minimum` only when the change sets one its target allows; a `conditional` change counts only on a test for which
+ *   it is chosen (`skillTestOptions`)
  */
 export function activeEffectChanges(effects, targets) {
   const changes = [];
@@ -429,18 +448,21 @@ export function activeEffectChanges(effects, targets) {
       const value = changeValue(change);
       if (value === undefined) continue;
       changes.push(
-        withSelector(
+        withCondition(
           change,
-          withMinimum(change, {
-            effectId: effect.id ?? effect._id,
-            name: effect.name,
-            sourceName: effect.system?.sourceName ?? '',
-            rulesText: effect.description ?? '',
-            target: change.target,
-            type: change.type,
-            value,
-          }),
-          effect.system?.role,
+          withSelector(
+            change,
+            withMinimum(change, {
+              effectId: effect.id ?? effect._id,
+              name: effect.name,
+              sourceName: effect.system?.sourceName ?? '',
+              rulesText: effect.description ?? '',
+              target: change.target,
+              type: change.type,
+              value,
+            }),
+            effect.system?.role,
+          ),
         ),
       );
     }
@@ -522,7 +544,8 @@ function matchesTest({ selector }, test) {
 /**
  * The magic modifier of a test of one skill or special ability. Under the SRD's one-modifier rule only the strongest of
  * the matching modifiers applies, whatever their signs and independently of difficulty. When the strongest positive and
- * negative modifiers are equal and opposite, neither applies: the tie is reported for a human to resolve.
+ * negative modifiers are equal and opposite, neither applies: the tie is reported for a human to resolve. Conditional
+ * modifiers are left out; `withConditionalChoices` adds the chosen ones.
  * @param {{id?: string, slug?: string, group?: string}} test the tested skill's item ID, name slug and group; none for
  *   a special ability
  * @param {object[]} changes from `activeEffectChanges`
@@ -534,10 +557,15 @@ export function skillTestModifier(test, changes) {
   return strongestModifier(skillTestModifiers(test, changes));
 }
 
-/** The matching flat skill test modifiers of a test; see `skillTestModifier`. */
+/** Whether a change counts on a test without anybody choosing it. */
+function appliesUnconditionally(change, test) {
+  return change.target === 'skillTest' && !change.conditional && matchesTest(change, test);
+}
+
+/** The matching unconditional flat skill test modifiers of a test; see `skillTestModifier`. */
 function skillTestModifiers(test, changes) {
   return changes
-    .filter((change) => change.target === 'skillTest' && change.type === 'add' && matchesTest(change, test))
+    .filter((change) => change.type === 'add' && appliesUnconditionally(change, test))
     .map(({ effectId, name, sourceName, value }) => ({ effectId, name, sourceName, value }));
 }
 
@@ -563,7 +591,7 @@ function strongestModifier(modifiers) {
 /**
  * The skill multiplier of a test of one skill or special ability: the product of the matching multipliers (Demoralise
  * halves combat skills). It applies to the effective skill, rounded down, before difficulty and the magic modifier;
- * see `multipliedSkill` in `utils.js`.
+ * see `multipliedSkill` in `utils.js`. Conditional multipliers are left out, as in `skillTestModifier`.
  * @param {{id?: string, slug?: string, group?: string}} test the tested skill's item ID, name slug and group; none for
  *   a special ability
  * @param {object[]} changes from `activeEffectChanges`
@@ -571,9 +599,15 @@ function strongestModifier(modifiers) {
  *   value: number}>}} `value` is 1 when no multiplier matches
  */
 export function skillTestMultiplier(test, changes) {
-  const contributions = changes
-    .filter((change) => change.target === 'skillTest' && change.type === 'multiply' && matchesTest(change, test))
-    .map(({ effectId, name, sourceName, value }) => ({ effectId, name, sourceName, value }));
+  return combinedMultiplier(
+    changes
+      .filter((change) => change.type === 'multiply' && appliesUnconditionally(change, test))
+      .map(({ effectId, name, sourceName, value }) => ({ effectId, name, sourceName, value })),
+  );
+}
+
+/** The product of the given multipliers, with the multipliers. */
+function combinedMultiplier(contributions) {
   return {
     value: withoutNoise(contributions.reduce((product, { value }) => product * value, 1)),
     contributions,
@@ -593,6 +627,83 @@ export function skillTestContributions(test, changes) {
   return {
     magicModifier: skillTestModifier(test, changes),
     skillMultiplier: multiplier.contributions.length ? multiplier : undefined,
+  };
+}
+
+/** Whether rules text says anything: an emptied editor leaves a blank paragraph. */
+function hasRulesText(effect) {
+  return Boolean((effect.description ?? '').replace(/<\/?(p|br)\b[^>]*>|&nbsp;|\s/g, ''));
+}
+
+/**
+ * What the dialog of one skill or weapon test shows for the person rolling to decide on.
+ * @param {{id?: string, slug?: string, group?: string}} test see `skillTestModifier`; for a weapon, its skill
+ * @param {object[]} changes the actor's changes, from `activeEffectChanges`
+ * @param {Iterable<object>} actorEffects the actor's own effects, plain data or documents
+ * @param {Iterable<object>} [itemEffects] the tested weapon's own effects
+ * @returns {{choices: ConditionalChoice[], reminders: Array<{effectId: string, name: string, sourceName: string,
+ *   rulesText: string}>}} `choices` are the conditional changes matching the test, none of which counts until chosen
+ *   (`withConditionalChoices`). `reminders` are the active effects with rules text that contribute to the test
+ *   unconditionally, whether or not theirs is the modifier applied, or that have no changes at all
+ *
+ * @typedef {object} ConditionalChoice
+ * @property {string} effectId
+ * @property {string} name
+ * @property {string} sourceName
+ * @property {string} condition when it applies, for people to read; blank when the effect does not say
+ * @property {'add'|'multiply'} type
+ * @property {number} value
+ */
+export function skillTestOptions(test, changes, actorEffects, itemEffects = []) {
+  const contributing = new Set(
+    [
+      ...changes.filter((change) => appliesUnconditionally(change, test)),
+      ...itemLocalChanges(itemEffects, 'weaponHit'),
+    ].map(({ effectId }) => effectId),
+  );
+  const ownEffects = [...itemEffects].filter((effect) => effect.system?.role === 'thisItem');
+  return {
+    choices: changes
+      .filter((change) => change.target === 'skillTest' && change.conditional && matchesTest(change, test))
+      .map(({ effectId, name, sourceName, condition = '', type, value }) => ({
+        effectId,
+        name,
+        sourceName,
+        condition,
+        type,
+        value,
+      })),
+    reminders: [...actorEffects, ...ownEffects]
+      .filter((effect) => isActive(effect) && hasRulesText(effect))
+      .filter((effect) => !effect.system?.changes?.length || contributing.has(effect.id ?? effect._id))
+      .map((effect) => ({
+        effectId: effect.id ?? effect._id,
+        name: effect.name,
+        sourceName: effect.system?.sourceName ?? '',
+        rulesText: effect.description,
+      })),
+  };
+}
+
+/**
+ * The contributions of effects to one test with the conditional choices ticked for it: chosen modifiers compete with
+ * the unconditional ones for the single magic modifier, and chosen multipliers join the skill multiplier.
+ * @param {ReturnType<typeof skillTestContributions>} contributions the test's unconditional contributions
+ * @param {ConditionalChoice[]} selectedChoices
+ * @returns {ReturnType<typeof skillTestContributions> & {selectedChoices: ConditionalChoice[]}}
+ */
+export function withConditionalChoices({ magicModifier, skillMultiplier }, selectedChoices) {
+  const chosen = (chosenType) =>
+    selectedChoices
+      .filter(({ type }) => type === chosenType)
+      .map(({ effectId, name, sourceName, value }) => ({ effectId, name, sourceName, value }));
+  // The strongest unconditional modifiers stand for all of them: a weaker one could not win or tie against them.
+  const unconditional = magicModifier?.tie ?? [magicModifier?.applied].filter(Boolean);
+  const multipliers = [...(skillMultiplier?.contributions ?? []), ...chosen('multiply')];
+  return {
+    magicModifier: strongestModifier([...unconditional, ...chosen('add')]),
+    skillMultiplier: multipliers.length ? combinedMultiplier(multipliers) : undefined,
+    selectedChoices,
   };
 }
 

@@ -370,7 +370,19 @@ const RELEASED_TEMPLATES = {
 
 // The fields an OpenQuest change may carry. A batch adding a template capability extension (a selector, a step, a
 // value entered at application) adds its field here with the module support that reads it.
-const CHANGE_FIELDS = ['key', 'target', 'type', 'value', 'minimum', 'selector', 'perMagnitude', 'phase', 'priority'];
+const CHANGE_FIELDS = [
+  'key',
+  'target',
+  'type',
+  'value',
+  'minimum',
+  'selector',
+  'conditional',
+  'condition',
+  'perMagnitude',
+  'phase',
+  'priority',
+];
 
 /** The broken selector rules of one change, as messages naming the item and the effect. */
 function selectorRuleBreaks(change, role, where) {
@@ -417,6 +429,18 @@ function selectorRuleBreaks(change, role, where) {
   return breaks;
 }
 
+/** The broken condition rules of one change: only a skill test change is conditional, and it says when it applies. */
+function conditionRuleBreaks(change, where) {
+  const { conditional, condition } = change;
+  if (conditional === undefined && condition === undefined) return [];
+  if (!EFFECT_TARGETS[change.target].selectors)
+    return [`${where} has a condition on ${change.target}, which takes none`];
+  if (conditional !== true) return [`${where} has a condition on a change not marked conditional: true`];
+  if (typeof condition !== 'string' || !condition.trim())
+    return [`${where} has a conditional change with no condition`];
+  return [];
+}
+
 /**
  * The broken template rules of one item effect, as messages naming the item and the effect. An effect with a role must
  * use only that role's targets and the operations the vocabulary allows them; a template also needs rules text and a
@@ -452,6 +476,7 @@ function templateRuleBreaks(item, effect) {
     }
     if (change.perMagnitude && item.type !== 'spell') breaks.push(`${where} has a value per magnitude on a non-spell`);
     breaks.push(...selectorRuleBreaks(change, effect.system.role, where));
+    breaks.push(...conditionRuleBreaks(change, where));
   }
   if (!role.dormant) return breaks;
   const duration = effect.system.templateDuration;
@@ -1022,6 +1047,18 @@ describe('Pack content', function () {
       );
       assert.ok(breaks({ type: 'standard', value: 20 }).some((message) => /non-string/.test(message)));
       assert.ok(templateRuleBreaks(item, probe({})).some((message) => /no selector/.test(message)));
+    });
+
+    it('Should reject conditions without a text, without the mark or off skill tests', function () {
+      const all = { type: 'all', value: '' };
+      const change = (data) => ({ target: 'skillTest', type: 'add', value: 5, selector: all, ...data });
+      const breaks = (data) => conditionRuleBreaks(change(data), 'Probe');
+      assert.deepEqual(breaks({}), []);
+      assert.deepEqual(breaks({ conditional: true, condition: 'STR-based Athletics only' }), []);
+      assert.match(breaks({ conditional: true })[0], /no condition/);
+      assert.match(breaks({ conditional: true, condition: ' ' })[0], /no condition/);
+      assert.match(breaks({ condition: 'STR-based' })[0], /not marked/);
+      assert.match(breaks({ target: 'ap', conditional: true, condition: 'STR-based' })[0], /takes none/);
     });
 
     it('Should name the conflicting spells in the rules text of Fanaticism, Berserk and Demoralise', function () {
