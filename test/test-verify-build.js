@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { cp, mkdir, mkdtemp, readdir, readFile, readlink, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import { chmod, cp, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ClassicLevel } from 'classic-level';
 import { releaseMetadataDiagnostics, verifyManifest, verifyReleaseMetadata } from '../tools/verify-build.mjs';
 import { closedPack, fakeCli, runProcess } from './helpers/pack-tooling.js';
+import { snapshotDirectory, writeProjectFile } from './helpers/project-fixtures.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -33,10 +34,11 @@ describe('tools/verify-build.mjs manifest verification', function () {
     await touch(root, 'module/example.js');
     await touch(root, 'scripts/extra.js');
     await touch(root, 'styles/example.css');
-    await touch(root, 'lang/en.json');
+    await touch(root, 'lang/en.json', '{}\n');
     await mkdir(join(root, 'packs/example'), { recursive: true });
     await mkdir(join(root, 'packs/default-name'), { recursive: true });
     const manifest = {
+      id: 'example',
       esmodules: ['module/example.js', 'https://cdn.example/module.js'],
       scripts: ['scripts/extra.js'],
       styles: ['styles/example.css', { src: 'styles/example.css' }],
@@ -58,12 +60,18 @@ describe('tools/verify-build.mjs manifest verification', function () {
 
   it('Should verify package-local image assets and ignore remote URLs', async function () {
     const root = await output();
+    await touch(root, 'module/example.js');
+    await touch(root, 'styles/example.css');
+    await touch(root, 'lang/en.json', '{}\n');
     await touch(root, 'assets/banner.png');
     await touch(root, 'assets/background.png');
     await touch(root, 'assets/media.png');
     await mkdir(join(root, 'packs/example'), { recursive: true });
     const manifest = {
       id: 'example',
+      esmodules: ['module/example.js'],
+      styles: ['styles/example.css'],
+      languages: [{ lang: 'en', path: 'lang/en.json' }],
       background: 'systems/example/assets/background.png',
       packs: [{ name: 'example', path: 'packs/example', banner: 'systems/example/assets/banner.png' }],
       media: [{ url: 'https://example.com/banner.png', thumbnail: 'assets/media.png' }],
@@ -71,6 +79,9 @@ describe('tools/verify-build.mjs manifest verification', function () {
     await writeFile(join(root, 'system.json'), JSON.stringify(manifest));
 
     assert.deepEqual(await verifyManifest(root), [
+      'module/example.js',
+      'styles/example.css',
+      'lang/en.json',
       'packs/example',
       'assets/banner.png',
       'assets/background.png',
@@ -230,8 +241,26 @@ describe('tools/verify-build.mjs manifest verification', function () {
     await assert.rejects(verifyManifest(root), /type: must be 'system' or 'module'/);
     await writeFile(join(root, 'system.json'), JSON.stringify({ quickstart: { world: 'invalid' } }));
     await assert.rejects(verifyManifest(root), /quickstart\.world: must be a mapping/);
-    await writeFile(join(root, 'system.json'), JSON.stringify({ quickstart: { world: { background: null } } }));
-    assert.deepEqual(await verifyManifest(root), []);
+    await touch(root, 'module/example.js');
+    await touch(root, 'lang/en.json', '{}\n');
+    await mkdir(join(root, 'packs/example'), { recursive: true });
+    await writeFile(
+      join(root, 'system.json'),
+      JSON.stringify({
+        id: 'example',
+        esmodules: ['module/example.js'],
+        styles: ['module/example.js'],
+        languages: [{ lang: 'en', path: 'lang/en.json' }],
+        packs: [{ name: 'example', path: 'packs/example' }],
+        quickstart: { world: { background: null } },
+      }),
+    );
+    assert.deepEqual(await verifyManifest(root), [
+      'module/example.js',
+      'module/example.js',
+      'lang/en.json',
+      'packs/example',
+    ]);
   });
 });
 
@@ -301,7 +330,7 @@ describe('tools/verify-build.mjs release metadata', function () {
 });
 
 const FAKE_VITE = [
-  "import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises';",
+  "import { chmod, mkdir, readFile, symlink, writeFile } from 'node:fs/promises';",
   "import { dirname, join } from 'node:path';",
   "import yaml from 'js-yaml';",
   '',
@@ -327,15 +356,26 @@ const FAKE_VITE = [
   "  'templates/probe.hbs': '<p>Probe</p>\\n',",
   "  'assets/keep.txt': 'keep\\n',",
   '};',
-  'const files = control.files ?? defaultFiles;',
+  'const files = { ...defaultFiles, ...(control.files ?? {}) };',
   'await mkdir(outDir, { recursive: true });',
   'if (control.linkPacks) await symlink(control.linkPacks, join(outDir, "packs"), "dir");',
-  "const manifest = yaml.load(await readFile('src/system.yaml', 'utf8'));",
+  "let manifest = yaml.load(await readFile('src/system.yaml', 'utf8'));",
+  'if (control.manifest !== undefined) manifest = control.manifest;',
+  'else if (control.manifestPatch) manifest = { ...manifest, ...control.manifestPatch };',
+  'if (manifest && control.removeManifestFields) {',
+  '  for (const field of control.removeManifestFields) delete manifest[field];',
+  '}',
   "const output = { ...files, 'system.json': JSON.stringify(manifest, null, 2) + '\\n' };",
   'for (const [name, contents] of Object.entries(output)) {',
   '  const target = join(outDir, name);',
   '  await mkdir(dirname(target), { recursive: true });',
   '  await writeFile(target, contents);',
+  '}',
+  'if (control.lockDir) {',
+  "  const locked = join(outDir, 'locked');",
+  '  await mkdir(locked, { recursive: true });',
+  "  await writeFile(join(locked, 'file'), 'locked');",
+  '  await chmod(locked, 0o500);',
   '}',
   '',
 ].join('\n');
@@ -394,30 +434,13 @@ const FIXTURE_MANIFEST = [
   '  - name: gear',
   '    path: packs/gear',
   '    type: Item',
+  '    system: oq',
   '',
 ].join('\n');
 
 const RELEASE_MANIFEST = FIXTURE_MANIFEST.replace('version: 0.1.0-SNAPSHOT', 'version: 1.2.3')
   .replace('manifest: tbd', 'manifest: https://github.com/michalzc/oq-system/releases/latest/download/system.json')
   .replace('download: tbd', 'download: https://github.com/michalzc/oq-system/releases/download/v1.2.3/system.zip');
-
-async function writeProjectFile(root, name, contents) {
-  const path = join(root, name);
-  await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, contents);
-}
-
-async function snapshotDirectory(directory, prefix = '') {
-  const entries = [];
-  for (const entry of await readdir(directory, { withFileTypes: true })) {
-    const path = join(directory, entry.name);
-    const name = prefix ? `${prefix}/${entry.name}` : entry.name;
-    if (entry.isSymbolicLink()) entries.push([name, `symlink:${await readlink(path)}`]);
-    else if (entry.isDirectory()) entries.push(...(await snapshotDirectory(path, name)));
-    else entries.push([name, await readFile(path)]);
-  }
-  return entries.sort(([left], [right]) => left.localeCompare(right));
-}
 
 describe('tools/verify-build.mjs command line', function () {
   this.timeout(60000);
@@ -431,7 +454,7 @@ describe('tools/verify-build.mjs command line', function () {
     const root = await mkdtemp(join(tmpdir(), 'oq-verify-build-cli-'));
     roots.push(root);
     await mkdir(join(root, 'tools'), { recursive: true });
-    for (const name of ['verify-build.mjs', 'pack-sources.mjs', 'system-references.mjs']) {
+    for (const name of ['verify-build.mjs', 'pack-sources.mjs', 'system-references.mjs', 'compile-packs.mjs']) {
       await cp(join(ROOT, 'tools', name), join(root, 'tools', name));
     }
     await writeProjectFile(root, 'package.json', JSON.stringify({ type: 'module' }, null, 2));
@@ -441,6 +464,7 @@ describe('tools/verify-build.mjs command line', function () {
     await mkdir(join(root, 'node_modules'), { recursive: true });
     await symlink(join(ROOT, 'node_modules', 'js-yaml'), join(root, 'node_modules', 'js-yaml'), 'dir');
     await symlink(join(ROOT, 'node_modules', 'handlebars'), join(root, 'node_modules', 'handlebars'), 'dir');
+    await symlink(join(ROOT, 'node_modules', 'espree'), join(root, 'node_modules', 'espree'), 'dir');
     await writeProjectFile(
       root,
       'node_modules/vite/package.json',
@@ -467,7 +491,14 @@ describe('tools/verify-build.mjs command line', function () {
     await writeProjectFile(
       root,
       'src/module/init/preload-templates.js',
-      "const templatePaths = ['systems/oq/templates/probe.hbs'];\n",
+      `
+        export async function preloadTemplates() {
+          const templatePaths = ['systems/oq/templates/probe.hbs'];
+          return foundry.applications.handlebars.loadTemplates(
+            _.concat(templatePaths, _.values(CONFIG.OQ.ItemConfig.itemSheetPartials)),
+          );
+        }
+      `,
     );
     await writeProjectFile(
       root,
@@ -670,6 +701,109 @@ describe('tools/verify-build.mjs command line', function () {
     assert.match(result.stderr, /release metadata manifest is missing/);
     assert.match(result.stderr, /release metadata download is missing/);
     await assertCleanAndUnchanged(root, before);
+  });
+
+  it('Should reject invalid built manifests with useful diagnostics and clean up', async function () {
+    const root = await createFixture();
+    const before = await snapshotDirectory(join(root, 'build'));
+    const cases = [
+      [
+        { manifest: {} },
+        /id: must be a nonempty string[\s\S]*esmodules: must be a nonempty list[\s\S]*styles: must be a nonempty list[\s\S]*languages: must be a nonempty list[\s\S]*packs: must be a nonempty list/,
+      ],
+      [{ manifestPatch: { id: 'wrong' } }, /id: built manifest id 'wrong' does not match source manifest id 'oq'/],
+      [{ removeManifestFields: ['esmodules'] }, /esmodules: must be a nonempty list/],
+      [
+        {
+          manifestPatch: {
+            packs: [{ name: 'gear', path: 'packs/gear', type: 'Item', system: 'wrong' }],
+          },
+        },
+        /packs\[0\]\.system: is 'wrong', expected 'oq'/,
+      ],
+      [
+        {
+          manifestPatch: {
+            packFolders: [{ name: 'Folder', packs: ['missing-pack'] }],
+          },
+        },
+        /packFolders\[0\]\.packs\[0\]: references unknown pack 'missing-pack'/,
+      ],
+      [
+        {
+          manifestPatch: {
+            packs: [
+              { name: 'gear', path: 'packs/gear', type: 'Item', system: 'oq' },
+              { name: 'gear', path: 'packs/gear', type: 'Item', system: 'oq' },
+            ],
+          },
+        },
+        /duplicate pack name 'gear'/,
+      ],
+    ];
+    for (const [control, expected] of cases) {
+      await writeProjectFile(root, '.fake-build.json', JSON.stringify(control));
+      const result = await runCli(root);
+      assert.equal(result.code, 1, `${JSON.stringify(control)}: ${result.stderr}`);
+      assert.match(result.stderr, expected);
+      await assertCleanAndUnchanged(root, before);
+    }
+  });
+
+  it('Should reject malformed remote URLs in the built manifest', async function () {
+    const root = await createFixture();
+    const before = await snapshotDirectory(join(root, 'build'));
+    await writeProjectFile(
+      root,
+      '.fake-build.json',
+      JSON.stringify({
+        manifestPatch: {
+          esmodules: ['https://', 'C:\\bad.js', 'lang:en.json', 'https://cdn.example/module.js'],
+        },
+      }),
+    );
+
+    const result = await runCli(root);
+
+    assert.equal(result.code, 1, result.stderr);
+    assert.match(result.stderr, /esmodules\[0\]: must be a valid http\(s\) URL or a local path/);
+    assert.match(result.stderr, /esmodules\[1\]: must be a valid http\(s\) URL or a local path/);
+    assert.match(result.stderr, /esmodules\[2\]: must be a valid http\(s\) URL or a local path/);
+    assert.doesNotMatch(result.stderr, /esmodules\[3\]/);
+    await assertCleanAndUnchanged(root, before);
+  });
+
+  it('Should reject invalid language JSON in the built output', async function () {
+    const root = await createFixture();
+    const before = await snapshotDirectory(join(root, 'build'));
+    const cases = [
+      ['undefined\n', /languages\[0\]\.path \(lang\/en\.json\) is not valid JSON/],
+      ['[]\n', /languages\[0\]\.path \(lang\/en\.json\) must be a JSON object/],
+      ['"text"\n', /languages\[0\]\.path \(lang\/en\.json\) must be a JSON object/],
+    ];
+    for (const [contents, expected] of cases) {
+      await writeProjectFile(root, '.fake-build.json', JSON.stringify({ files: { 'lang/en.json': contents } }));
+      const result = await runCli(root);
+      assert.equal(result.code, 1, `${JSON.stringify(contents)}: ${result.stderr}`);
+      assert.match(result.stderr, expected);
+      await assertCleanAndUnchanged(root, before);
+    }
+  });
+
+  it('Should not report success when temporary output cleanup fails', async function () {
+    const root = await createFixture();
+    await writeProjectFile(root, '.fake-build.json', JSON.stringify({ lockDir: true }));
+    try {
+      const result = await runCli(root);
+
+      assert.equal(result.code, 1, result.stderr);
+      assert.match(result.stderr, /verify-build: could not remove temporary output/);
+      assert.doesNotMatch(result.stdout, /verify-build: ok/);
+    } finally {
+      for (const name of await readdir(join(root, 'temp'))) {
+        await chmod(join(root, 'temp', name, 'locked'), 0o700).catch(() => {});
+      }
+    }
   });
 
   it('Should reject malformed command line arguments without creating output', async function () {

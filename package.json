@@ -51,6 +51,7 @@
     "eslint": "^10.12.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.6",
+    "espree": "^11.2.0",
     "expect.js": "^0.3.1",
     "globals": "^17.13.0",
     "handlebars": "^4.7.9",

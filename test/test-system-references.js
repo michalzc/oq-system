@@ -1,16 +1,18 @@
 import assert from 'node:assert/strict';
-import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   extractPreloadPaths,
+  maskJsComments,
   namespaceDiagnostics,
   partialDiagnostics,
   systemIdDiagnostics,
   templateReferenceDiagnostics,
   verifySourceReferences,
 } from '../tools/system-references.mjs';
+import { writeProjectFile as writeSourceFile } from './helpers/project-fixtures.js';
 
 describe('tools/system-references.mjs system id and namespaces', function () {
   it('Should accept a SYSTEM_ID literal matching the manifest id and ignore comments', function () {
@@ -51,6 +53,152 @@ describe('tools/system-references.mjs system id and namespaces', function () {
     ]);
   });
 
+  it('Should verify the OQ config binding and reject a changed or missing SYSTEM_ID property', function () {
+    const wrong = systemIdDiagnostics({
+      manifestId: 'oq',
+      sources: [
+        {
+          path: 'src/module/consts/consts.js',
+          text: "export const SYSTEM_ID = 'oq';\nexport const OQ = { SYSTEM_ID: 'wrong' };\n",
+        },
+      ],
+    });
+    assert.deepEqual(wrong, ["src/module/consts/consts.js: OQ.SYSTEM_ID is 'wrong', expected 'oq'"]);
+
+    const missing = systemIdDiagnostics({
+      manifestId: 'oq',
+      sources: [
+        {
+          path: 'src/module/consts/consts.js',
+          text: "export const SYSTEM_ID = 'oq';\nexport const OQ = { SYSTEM_NAME: 'OQ' };\n",
+        },
+      ],
+    });
+    assert.deepEqual(missing, ['src/module/consts/consts.js: OQ config object is missing SYSTEM_ID']);
+
+    const computed = systemIdDiagnostics({
+      manifestId: 'oq',
+      sources: [
+        {
+          path: 'src/module/consts/consts.js',
+          text: "export const SYSTEM_ID = 'oq';\nexport const OQ = { SYSTEM_ID: otherId };\n",
+        },
+      ],
+    });
+    assert.deepEqual(computed, [
+      "src/module/consts/consts.js: OQ.SYSTEM_ID must reference SYSTEM_ID or be the string literal 'oq'",
+    ]);
+
+    const valid = systemIdDiagnostics({
+      manifestId: 'oq',
+      sources: [
+        {
+          path: 'src/module/consts/consts.js',
+          text: "export const SYSTEM_ID = 'oq';\nexport const OQ = { SYSTEM_ID };\nCONFIG.OQ = OQ;\n",
+        },
+      ],
+    });
+    assert.deepEqual(valid, []);
+
+    const wrongBinding = systemIdDiagnostics({
+      manifestId: 'oq',
+      sources: [
+        {
+          path: 'src/module/fixture.js',
+          text: "export const SYSTEM_ID = 'oq';\nexport const OQ = { SYSTEM_ID };\nCONFIG.OQ = Other;\n",
+        },
+      ],
+    });
+    assert.deepEqual(wrongBinding, ['src/module/fixture.js: CONFIG.OQ must be assigned the OQ config object']);
+  });
+
+  it('Should verify settingId getter implementations and reject unverified or wrong getters', function () {
+    const valid = namespaceDiagnostics({
+      manifestId: 'oq',
+      sources: [
+        {
+          path: 'src/module/fixture.js',
+          text: `
+            class RulesConfigDialog {
+              static get settingId() {
+                return \`\${CONFIG.OQ.SYSTEM_ID}.\${CONFIG.OQ.SettingsConfig.keys.rules}\`;
+              }
+            }
+            game.settings.settings.get(RulesConfigDialog.settingId);
+          `,
+        },
+      ],
+    });
+    assert.deepEqual(valid, []);
+
+    const wrongGetter = namespaceDiagnostics({
+      manifestId: 'oq',
+      sources: [
+        {
+          path: 'src/module/fixture.js',
+          text: `
+            class WrongSettings {
+              static get settingId() { return 'other.key'; }
+            }
+            game.settings.settings.get(WrongSettings.settingId);
+            game.settings.settings.get(wrong.settingId);
+          `,
+        },
+      ],
+    });
+    assert.deepEqual(wrongGetter, [
+      "src/module/fixture.js: WrongSettings.settingId getter must return a key in namespace 'oq'",
+      "src/module/fixture.js: setting key expression 'WrongSettings.settingId' is not a recognized namespace expression",
+      "src/module/fixture.js: setting key expression 'wrong.settingId' is not a recognized namespace expression",
+    ]);
+  });
+
+  it('Should find settings calls after regex literals, optional chaining and line breaks', function () {
+    const diagnostics = namespaceDiagnostics({
+      manifestId: 'oq',
+      sources: [
+        {
+          path: 'src/module/fixture.js',
+          text: `
+            const urlPattern = /https?:\\/\\//;
+            const quoted = /['"]/;
+            game.settings.set('other', 'key', 1);
+            game.settings?.get('other', 'key');
+            game.settings
+              .set('core', 'key', 1);
+            game?.settings?.register('other', 'key', {});
+          `,
+        },
+      ],
+    });
+    assert.deepEqual(diagnostics, [
+      "src/module/fixture.js: game.settings.set uses namespace 'other', expected 'oq'",
+      "src/module/fixture.js: game.settings.get uses namespace 'other', expected 'oq'",
+      "src/module/fixture.js: game.settings.set uses namespace 'core', expected 'oq'",
+      "src/module/fixture.js: game.settings.register uses namespace 'other', expected 'oq'",
+    ]);
+    const masked = maskJsComments('const url = /https?:\\/\\//; // tail\nconst x = 1;');
+    assert.match(masked, /const url = \/https\?:\\\/\\\/\/; +/);
+    assert.match(masked, /\nconst x = 1;/);
+  });
+
+  it('Should parse interpolated setting keys only at dots outside interpolations', function () {
+    const diagnostics = namespaceDiagnostics({
+      manifestId: 'oq',
+      sources: [
+        {
+          path: 'src/module/fixture.js',
+          text: `
+            game.settings.settings.get(\`\${CONFIG.OQ.SYSTEM_ID}.key\`);
+            game.settings.settings.get(\`\${CONFIG.OQ.SYSTEM_ID}.\${dynamicKey}\`);
+            game.settings.settings.get(\`other.\${dynamicKey}\`);
+          `,
+        },
+      ],
+    });
+    assert.deepEqual(diagnostics, ["src/module/fixture.js: setting key uses namespace 'other', expected 'oq'"]);
+  });
+
   it('Should accept own namespace settings, read-only core access and sheet registrations', function () {
     const diagnostics = namespaceDiagnostics({
       manifestId: 'oq',
@@ -58,12 +206,18 @@ describe('tools/system-references.mjs system id and namespaces', function () {
         {
           path: 'src/module/fixture.js',
           text: `
+            class RulesConfigDialog {
+              static get settingId() {
+                return \`\${CONFIG.OQ.SYSTEM_ID}.\${CONFIG.OQ.SettingsConfig.keys.rules}\`;
+              }
+            }
             game.settings.register(CONFIG.OQ.SYSTEM_ID, 'key', {});
             game.settings.get(CONFIG.OQ.SYSTEM_ID, 'key');
             game.settings.set(CONFIG.OQ.SYSTEM_ID, 'key', 1);
             game.settings.registerMenu(CONFIG.OQ.SYSTEM_ID, 'menu', {});
             game.settings.get('core', 'messageMode');
             game.settings.settings.get(\`core.\${key}\`);
+            game.settings.settings.get(\`\${CONFIG.OQ.SYSTEM_ID}.inlineKey\`);
             game.settings.settings.get(RulesConfigDialog.settingId);
             foundry.documents.collections.Actors.registerSheet(CONFIG.OQ.SYSTEM_ID, Sheet, {});
             foundry.documents.collections.Items.unregisterSheet(CONFIG.OQ.SYSTEM_ID, Sheet, {});
@@ -145,7 +299,7 @@ describe('tools/system-references.mjs system id and namespaces', function () {
             foundry.documents.collections.Actors.registerSheet();
             foundry.applications.apps.DocumentSheetConfig.registerSheet(Doc);
             foundry.documents.collections.Items.registerSheet(scopeVariable, Sheet, {});
-            foundry.documents.collections.Actors.registerSheet(
+            foundry.documents.collections.Actors.registerSheet();
           `,
         },
       ],
@@ -166,12 +320,6 @@ describe('tools/system-references.mjs system id and namespaces', function () {
 });
 
 const REPO_ROOT = fileURLToPath(new URL('../', import.meta.url));
-
-async function writeSourceFile(root, path, contents) {
-  const full = join(root, path);
-  await mkdir(dirname(full), { recursive: true });
-  await writeFile(full, contents);
-}
 
 async function createSourceFixture() {
   const root = await mkdtemp(join(tmpdir(), 'oq-system-refs-'));
@@ -196,12 +344,27 @@ async function createSourceFixture() {
       '',
     ].join('\n'),
   );
-  await writeSourceFile(root, 'src/module/consts/consts.js', "export const SYSTEM_ID = 'oq';\n");
-  await writeSourceFile(root, 'src/module/oq.js', "export const template = 'systems/oq/templates/probe.hbs';\n");
+  await writeSourceFile(
+    root,
+    'src/module/consts/consts.js',
+    "export const SYSTEM_ID = 'oq';\nexport const OQ = { SYSTEM_ID };\n",
+  );
+  await writeSourceFile(
+    root,
+    'src/module/oq.js',
+    "export const template = 'systems/oq/templates/probe.hbs';\nCONFIG.OQ = OQ;\n",
+  );
   await writeSourceFile(
     root,
     'src/module/init/preload-templates.js',
-    "const templatePaths = ['systems/oq/templates/probe.hbs'];\n",
+    `
+      export async function preloadTemplates() {
+        const templatePaths = ['systems/oq/templates/probe.hbs'];
+        return foundry.applications.handlebars.loadTemplates(
+          _.concat(templatePaths, _.values(CONFIG.OQ.ItemConfig.itemSheetPartials)),
+        );
+      }
+    `,
   );
   await writeSourceFile(
     root,
@@ -262,7 +425,7 @@ describe('tools/system-references.mjs repository checks', function () {
     await writeSourceFile(
       root,
       'src/module/init/preload-templates.js',
-      "const templatePaths = ['systems/oq/templates/missing.hbs', ...other];\n",
+      "const templatePaths = ['systems/oq/templates/missing.hbs', ...other];\nloadTemplates(templatePaths);\n",
     );
 
     assert.deepEqual(await verifySourceReferences({ root }), [
@@ -292,6 +455,55 @@ describe('tools/system-references.mjs repository checks', function () {
       'src/system.yaml: styles must be a nonempty list',
       'src/system.yaml: languages must be a nonempty list',
       'src/system.yaml: packs must be a nonempty list',
+    ]);
+  });
+
+  it('Should require item partials to cover declared item types and loadTemplates to receive declarations', async function () {
+    const root = await fixture();
+    const manifest = await readFile(join(root, 'src/system.yaml'), 'utf8');
+    await writeSourceFile(
+      root,
+      'src/system.yaml',
+      `${manifest}documentTypes:\n  Item:\n    skill: {}\n    weapon: {}\n`,
+    );
+    await writeSourceFile(
+      root,
+      'src/module/consts/items-config.js',
+      "export const ItemConfig = { itemSheetPartials: { skill: 'systems/oq/templates/item/skill.hbs' } };\n",
+    );
+    await writeSourceFile(root, 'src/public/templates/item/skill.hbs', '<p>Skill</p>\n');
+    assert.deepEqual(await verifySourceReferences({ root }), [
+      "src/module/consts/items-config.js: itemSheetPartials is missing item type 'weapon' declared in src/system.yaml documentTypes.Item",
+    ]);
+
+    await writeSourceFile(
+      root,
+      'src/module/consts/items-config.js',
+      [
+        'export const ItemConfig = {',
+        '  itemSheetPartials: {',
+        "    skill: 'systems/oq/templates/item/skill.hbs',",
+        "    weapon: 'systems/oq/templates/item/weapon.hbs',",
+        '  },',
+        '};',
+      ].join('\n'),
+    );
+    await writeSourceFile(root, 'src/public/templates/item/weapon.hbs', '<p>Weapon</p>\n');
+    assert.deepEqual(await verifySourceReferences({ root }), []);
+
+    await writeSourceFile(
+      root,
+      'src/module/init/preload-templates.js',
+      `
+        export async function preloadTemplates() {
+          const templatePaths = ['systems/oq/templates/probe.hbs'];
+          return foundry.applications.handlebars.loadTemplates([]);
+        }
+      `,
+    );
+    assert.deepEqual(await verifySourceReferences({ root }), [
+      'src/module/init/preload-templates.js: loadTemplates call does not receive templatePaths',
+      'src/module/init/preload-templates.js: loadTemplates call does not receive itemSheetPartials',
     ]);
   });
 
@@ -333,6 +545,32 @@ describe('tools/system-references.mjs template references', function () {
     assert.deepEqual(diagnostics, []);
   });
 
+  it('Should report malformed template directories and interpolated or dynamic template paths', function () {
+    const diagnostics = templateReferenceDiagnostics({
+      manifestId: 'oq',
+      templateFiles: ['tooltip.hbs'],
+      sources: [
+        {
+          path: 'src/module/fixture.js',
+          text: `
+            const wrongSingular = 'systems/oq/template/tooltip.hbs';
+            const wrongTypo = 'systems/oq/templatse/tooltip.hbs';
+            const validInterpolated = \`systems/\${CONFIG.OQ.SYSTEM_ID}/templates/tooltip.hbs\`;
+            const missingInterpolated = \`systems/\${CONFIG.OQ.SYSTEM_ID}/templates/actor/absent.hbs\`;
+            const dynamicNamespace = \`systems/\${namespace}/templates/tooltip.hbs\`;
+            const asset = 'systems/oq/assets/icon.svg';
+          `,
+        },
+      ],
+    });
+    assert.deepEqual(diagnostics, [
+      'src/module/fixture.js: template path systems/oq/template/tooltip.hbs uses malformed template directory (expected systems/oq/templates/)',
+      'src/module/fixture.js: template path systems/oq/templatse/tooltip.hbs uses malformed template directory (expected systems/oq/templates/)',
+      'src/module/fixture.js: template systems/oq/templates/actor/absent.hbs names the missing file public/templates/actor/absent.hbs',
+      'src/module/fixture.js: template path systems/${namespace}/templates/tooltip.hbs uses an unsupported dynamic namespace',
+    ]);
+  });
+
   it('Should report missing and malformed template references', function () {
     const diagnostics = templateReferenceDiagnostics({
       templateFiles: ['actor/hero-1.hbs', 'tooltip.hbs'],
@@ -362,7 +600,7 @@ describe('tools/system-references.mjs template references', function () {
 
 describe('tools/system-references.mjs preloads and partials', function () {
   it('Should extract template preload paths from templatePaths and itemSheetPartials', function () {
-    const { preloads, problems } = extractPreloadPaths({
+    const { preloads, itemPartials, problems } = extractPreloadPaths({
       preloadTemplates: {
         path: 'src/module/init/preload-templates.js',
         text: `
@@ -372,7 +610,9 @@ describe('tools/system-references.mjs preloads and partials', function () {
               // 'systems/oq/templates/commented.hbs',
               "systems/oq/templates/chat/parts/damage-roll.hbs",
             ];
-            return loadTemplates(templatePaths);
+            return loadTemplates(
+              _.concat(templatePaths, _.values(CONFIG.OQ.ItemConfig.itemSheetPartials)),
+            );
           }
         `,
       },
@@ -396,6 +636,18 @@ describe('tools/system-references.mjs preloads and partials', function () {
       { source: 'src/module/consts/items-config.js', value: 'systems/oq/templates/item/parts/skill.hbs' },
       { source: 'src/module/consts/items-config.js', value: 'systems/oq/templates/item/parts/weapon.hbs' },
     ]);
+    assert.deepEqual(itemPartials, [
+      {
+        type: 'skill',
+        source: 'src/module/consts/items-config.js',
+        value: 'systems/oq/templates/item/parts/skill.hbs',
+      },
+      {
+        type: 'weapon',
+        source: 'src/module/consts/items-config.js',
+        value: 'systems/oq/templates/item/parts/weapon.hbs',
+      },
+    ]);
   });
 
   it('Should report malformed and unsupported preload declarations', function () {
@@ -410,6 +662,7 @@ describe('tools/system-references.mjs preloads and partials', function () {
             \`systems/oq/templates/\${dynamic}.hbs\`,
             '',
           ];
+          loadTemplates(templatePaths);
         `,
       },
       itemsConfig: {
@@ -488,6 +741,42 @@ describe('tools/system-references.mjs preloads and partials', function () {
     });
 
     assert.deepEqual(diagnostics, []);
+  });
+
+  it('Should require preload targets to be template files under the system templates directory', function () {
+    const diagnostics = partialDiagnostics({
+      manifestId: 'oq',
+      templates: [],
+      preloads: [
+        { source: 'src/module/init/preload-templates.js', value: 'systems/oq/system.json' },
+        {
+          source: 'src/module/init/preload-templates.js',
+          value: 'systems/oq/templates/partials/data.json',
+        },
+      ],
+      publicFiles: ['system.json', 'templates/partials/data.json'],
+    });
+    assert.deepEqual(diagnostics, [
+      "src/module/init/preload-templates.js: preloaded template 'systems/oq/system.json' is not under systems/oq/templates/",
+      "src/module/init/preload-templates.js: preloaded template 'systems/oq/templates/partials/data.json' is not a template file",
+    ]);
+  });
+
+  it('Should report unsupported dynamic partial expressions', function () {
+    const diagnostics = partialDiagnostics({
+      manifestId: 'oq',
+      templates: [
+        {
+          path: 'src/public/templates/dynamic.hbs',
+          text: "{{> (lookup . 'bad')}}\n{{> @partial-block}}\n",
+        },
+      ],
+      preloads: [],
+      publicFiles: [],
+    });
+    assert.deepEqual(diagnostics, [
+      'src/public/templates/dynamic.hbs: included partial uses an unsupported dynamic expression and cannot be verified',
+    ]);
   });
 
   it('Should report unresolved partials and invalid preload paths with actionable diagnostics', function () {

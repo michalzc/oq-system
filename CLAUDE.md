@@ -137,7 +137,7 @@ Mocha with Node `assert` / `expect.js`, run in plain Node without Foundry. Tests
 be tested should stay free of direct Foundry API calls at import time. Recovery code follows
 `CODING_STANDARDS.md` (Recovery keeps state until success); its tests exercise each failure path named there.
 `test/test-build-output.js` covers stale-output cleanup and Vite watch mode, including new, renamed, deleted and
-atomically replaced assets, catalogs, metadata and code, plus recovery after failed builds.
+atomically replaced assets, templates, catalogs, metadata and code, plus recovery after failed builds.
 `test/test-qa-effect-suite.js` tests the `start-dev test` browser suite in `tools/foundry/apply-effect.mjs` against a
 Foundry-shaped mock, including forced failures, cleanup failure ids, recording before creation, record ownership,
 recovery after reload with `tools/qa-fixtures-remove.js` and session changes mid-suite.

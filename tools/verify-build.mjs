@@ -8,17 +8,18 @@
 // directory is never read or modified, so this is safe while a world runs.
 
 import { spawnSync } from 'node:child_process';
-import { lstat, mkdir, mkdtemp, readFile, realpath, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readFile, realpath, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compilePack } from '@foundryvtt/foundryvtt-cli';
+import { isDeepStrictEqual } from 'node:util';
+import yaml from 'js-yaml';
+import { compilePacks, isPathInside } from './compile-packs.mjs';
 import { validatePackSources } from './pack-sources.mjs';
 import { verifySourceReferences } from './system-references.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const manifestName = 'system.json';
-const REMOTE = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
 
 function packageDirectory(manifest, manifestFile) {
   if (manifest.type === 'system' || manifest.type === 'module') return `${manifest.type}s`;
@@ -28,9 +29,19 @@ function packageDirectory(manifest, manifestFile) {
   return null;
 }
 
-function isInside(base, target) {
-  const path = relative(base, target);
-  return path !== '' && path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path);
+function classifyReference(value) {
+  const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(value);
+  if (!hasScheme && !value.startsWith('//')) return { kind: 'local' };
+  if (value.startsWith('//')) {
+    return { kind: 'invalid', problem: 'must be a valid http(s) URL or a local path' };
+  }
+  try {
+    const url = new URL(value);
+    if ((url.protocol === 'http:' || url.protocol === 'https:') && url.hostname) return { kind: 'remote' };
+  } catch {
+    // Report malformed URL-like values below.
+  }
+  return { kind: 'invalid', problem: 'must be a valid http(s) URL or a local path' };
 }
 
 function declaredPaths(manifest, manifestFile) {
@@ -45,7 +56,12 @@ function declaredPaths(manifest, manifestFile) {
       paths.push({ source, kind, problem: 'must be a nonempty string' });
       return;
     }
-    if (REMOTE.test(value)) return;
+    const reference = classifyReference(value);
+    if (reference.kind === 'remote') return;
+    if (reference.kind === 'invalid') {
+      paths.push({ source, kind, problem: reference.problem });
+      return;
+    }
     let path = value.replace(/^\.\//, '');
     const namespace = path.match(/^(systems|modules)\/([^/]+)\//);
     if (namespace) {
@@ -121,10 +137,90 @@ function declaredPaths(manifest, manifestFile) {
   return paths;
 }
 
+function isSystemManifest(manifest, manifestFile) {
+  if (manifest.type === 'system') return true;
+  if (manifest.type != null) return false;
+  return /(^|[/\\])system\.json$/.test(manifestFile);
+}
+
+function systemManifestProblems(manifest, manifestFile, sourceManifest) {
+  const problems = [];
+  if (!isSystemManifest(manifest, manifestFile)) return problems;
+  if (typeof manifest.id !== 'string' || manifest.id.trim() === '') {
+    problems.push('id: must be a nonempty string');
+  } else if (sourceManifest && typeof sourceManifest.id === 'string' && sourceManifest.id !== manifest.id) {
+    problems.push(`id: built manifest id '${manifest.id}' does not match source manifest id '${sourceManifest.id}'`);
+  }
+  for (const field of ['esmodules', 'styles', 'languages', 'packs']) {
+    const value = manifest[field];
+    if (value === undefined || value === null) {
+      problems.push(`${field}: must be a nonempty list`);
+    } else if (Array.isArray(value) && value.length === 0) {
+      problems.push(`${field}: must be a nonempty list`);
+    }
+  }
+  if (sourceManifest) {
+    for (const field of ['esmodules', 'styles', 'languages', 'packs', 'packFolders', 'documentTypes']) {
+      if (manifest[field] === undefined && sourceManifest[field] === undefined) continue;
+      if (!isDeepStrictEqual(manifest[field], sourceManifest[field])) {
+        problems.push(`${field}: built manifest does not match source manifest`);
+      }
+    }
+  }
+  return problems;
+}
+
+function packManifestProblems(manifest) {
+  const problems = [];
+  if (!Array.isArray(manifest.packs)) return problems;
+  const names = new Set();
+  for (const [index, pack] of manifest.packs.entries()) {
+    if (!pack || typeof pack !== 'object' || Array.isArray(pack)) continue;
+    const source = `packs[${index}]`;
+    if (typeof pack.name !== 'string' || pack.name.trim() === '') {
+      problems.push(`${source}.name: must be a nonempty string`);
+    } else if (names.has(pack.name)) {
+      problems.push(`${source}.name: duplicate pack name '${pack.name}'`);
+    } else {
+      names.add(pack.name);
+    }
+    if (pack.system !== undefined) {
+      if (typeof pack.system !== 'string' || pack.system !== manifest.id) {
+        problems.push(`${source}.system: is '${pack.system}', expected '${manifest.id}'`);
+      }
+    }
+  }
+  if (manifest.packFolders !== undefined) {
+    if (!Array.isArray(manifest.packFolders)) {
+      problems.push('packFolders: must be a list');
+    } else {
+      for (const [folderIndex, folder] of manifest.packFolders.entries()) {
+        const source = `packFolders[${folderIndex}]`;
+        if (!folder || typeof folder !== 'object' || Array.isArray(folder)) {
+          problems.push(`${source}: must be a mapping`);
+          continue;
+        }
+        if (!Array.isArray(folder.packs)) {
+          problems.push(`${source}.packs: must be a list`);
+          continue;
+        }
+        for (const [packIndex, name] of folder.packs.entries()) {
+          if (typeof name !== 'string' || name.trim() === '') {
+            problems.push(`${source}.packs[${packIndex}]: must be a nonempty string`);
+          } else if (!names.has(name)) {
+            problems.push(`${source}.packs[${packIndex}]: references unknown pack '${name}'`);
+          }
+        }
+      }
+    }
+  }
+  return problems;
+}
+
 export async function readBuiltManifest(outDir, manifestFile = manifestName) {
   const base = resolve(outDir);
   const manifestPath = resolve(base, manifestFile);
-  if (!isInside(base, manifestPath)) {
+  if (!isPathInside(base, manifestPath)) {
     throw new Error(`built manifest ${manifestFile} is outside the output directory`);
   }
   let realBase;
@@ -135,7 +231,7 @@ export async function readBuiltManifest(outDir, manifestFile = manifestName) {
   } catch (error) {
     throw new Error(`cannot read built manifest ${manifestFile}: ${error.message}`, { cause: error });
   }
-  if (!isInside(realBase, resolvedManifest)) {
+  if (!isPathInside(realBase, resolvedManifest)) {
     throw new Error(`built manifest ${manifestFile} points outside the output directory`);
   }
   let manifest;
@@ -151,19 +247,23 @@ export async function readBuiltManifest(outDir, manifestFile = manifestName) {
 }
 
 // Checks the built manifest and returns the local paths it declares.
-export async function verifyManifest(outDir, manifestFile = manifestName) {
+export async function verifyManifest(outDir, manifestFile = manifestName, { sourceManifest } = {}) {
   const base = resolve(outDir);
   const manifest = await readBuiltManifest(outDir, manifestFile);
   const realBase = await realpath(base);
   const verified = [];
-  const problems = [];
+  const problems = [
+    ...systemManifestProblems(manifest, manifestFile, sourceManifest),
+    ...packManifestProblems(manifest),
+  ];
+  const languageEntries = [];
   for (const { path, declared, source, kind, problem } of declaredPaths(manifest, manifestFile)) {
     if (problem) {
       problems.push(`${source}: ${problem}`);
       continue;
     }
     const target = resolve(base, path);
-    if (!isInside(base, target)) {
+    if (!isPathInside(base, target)) {
       problems.push(`${source} (${declared}) is outside the output directory`);
       continue;
     }
@@ -177,7 +277,7 @@ export async function verifyManifest(outDir, manifestFile = manifestName) {
       }
       throw error;
     }
-    if (!isInside(realBase, resolved)) {
+    if (!isPathInside(realBase, resolved)) {
       problems.push(`${source} (${declared}) points outside the output directory`);
       continue;
     }
@@ -187,7 +287,20 @@ export async function verifyManifest(outDir, manifestFile = manifestName) {
       problems.push(`${source} (${declared}) is not a ${kind}`);
       continue;
     }
+    if (/^languages\[\d+\]\.path$/.test(source)) languageEntries.push({ source, declared, resolved });
     verified.push(path);
+  }
+  for (const { source, declared, resolved } of languageEntries) {
+    let parsed;
+    try {
+      parsed = JSON.parse(await readFile(resolved, 'utf8'));
+    } catch (error) {
+      problems.push(`${source} (${declared}) is not valid JSON: ${error.message}`);
+      continue;
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      problems.push(`${source} (${declared}) must be a JSON object`);
+    }
   }
   if (problems.length > 0) {
     throw new Error(`manifest ${manifestFile} has invalid paths:\n  ${problems.join('\n  ')}`);
@@ -299,61 +412,21 @@ function runCodeBuild(projectRoot, outDir) {
   }
 }
 
-async function compilePacks(projectRoot, outDir, packs) {
-  if (packs.length === 0) return;
-  const realBase = await realpath(outDir);
-  const packsDir = join(outDir, 'packs');
-  let packsEntry;
+async function readSourceManifest(projectRoot) {
+  const source = await readFile(join(projectRoot, 'src', 'system.yaml'), 'utf8');
+  let manifest;
   try {
-    packsEntry = await lstat(packsDir);
+    manifest = yaml.load(source);
   } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
+    const detail = error.mark
+      ? `${error.reason} (line ${error.mark.line + 1}, column ${error.mark.column + 1})`
+      : error.message;
+    throw new Error(`src/system.yaml: invalid YAML: ${detail}`, { cause: error });
   }
-  if (packsEntry?.isSymbolicLink()) throw new Error('packs build destination is a symlink');
-  if (!packsEntry) {
-    await mkdir(packsDir, { recursive: true });
-  } else if (!packsEntry.isDirectory()) {
-    throw new Error('packs build destination is not a directory');
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+    throw new Error('src/system.yaml: manifest must be a mapping');
   }
-  if (!isInside(realBase, await realpath(packsDir))) {
-    throw new Error('packs build destination is outside the temporary output');
-  }
-  for (const pack of packs) {
-    const destination = resolve(outDir, ...pack.path.split('/'));
-    const relativeDestination = relative(resolve(outDir), destination);
-    if (
-      relativeDestination === '' ||
-      relativeDestination === '..' ||
-      relativeDestination.startsWith(`..${sep}`) ||
-      isAbsolute(relativeDestination)
-    ) {
-      throw new Error(`Refusing to compile ${pack.path} outside output directory ${outDir}`);
-    }
-    const name = pack.path.split('/').slice(1).join('/');
-    let existing;
-    try {
-      existing = await lstat(destination);
-    } catch (error) {
-      if (error.code !== 'ENOENT') throw error;
-    }
-    if (existing) {
-      if (existing.isSymbolicLink()) throw new Error(`packs build destination for ${name} is a symlink`);
-      if (!isInside(realBase, await realpath(destination))) {
-        throw new Error(`packs build destination for ${name} is outside the temporary output`);
-      }
-      await rm(destination, { recursive: true, force: true });
-    }
-  }
-  for (const pack of packs) {
-    const name = pack.path.split('/').slice(1).join('/');
-    const source = join(projectRoot, 'src', ...pack.path.split('/'));
-    const destination = resolve(outDir, ...pack.path.split('/'));
-    try {
-      await compilePack(source, destination, { yaml: true, recursive: true, log: false });
-    } catch (error) {
-      throw new Error(`packs build failed for ${name}: ${error.message}`, { cause: error });
-    }
-  }
+  return manifest;
 }
 
 async function runVerification({ projectRoot, outDir, tag }) {
@@ -361,11 +434,12 @@ async function runVerification({ projectRoot, outDir, tag }) {
   if (problems.length > 0) {
     throw new Error(`pack sources are invalid:\n  ${problems.join('\n  ')}`);
   }
+  const sourceManifest = await readSourceManifest(projectRoot);
   console.log('verify-build: code build');
   runCodeBuild(projectRoot, outDir);
   console.log('verify-build: packs build');
-  await compilePacks(projectRoot, outDir, packs);
-  const verified = await verifyManifest(outDir, manifestName);
+  await compilePacks({ root: projectRoot, outDir, packs });
+  const verified = await verifyManifest(outDir, manifestName, { sourceManifest });
   console.log(`verify-build: verified ${verified.length} manifest path(s) in ${manifestName}`);
   const diagnostics = await verifySourceReferences({ root: projectRoot, builtDir: outDir });
   if (diagnostics.length > 0) {
@@ -380,24 +454,26 @@ async function runVerification({ projectRoot, outDir, tag }) {
 
 async function main() {
   let outDir;
+  let succeeded = false;
   try {
     const { tag } = parseArguments(process.argv.slice(2), process.env);
     outDir = await mkdtemp(join(tmpdir(), 'oq-verify-build-'));
     await runVerification({ projectRoot: root, outDir, tag });
-    console.log('verify-build: ok');
+    succeeded = true;
   } catch (error) {
     console.error(`verify-build: ${error.message}`);
     process.exitCode = 1;
-  } finally {
-    if (outDir) {
-      try {
-        await rm(outDir, { recursive: true, force: true });
-      } catch (error) {
-        console.error(`verify-build: could not remove temporary output: ${error.message}`);
-        process.exitCode = 1;
-      }
+  }
+  if (outDir) {
+    try {
+      await rm(outDir, { recursive: true, force: true });
+    } catch (error) {
+      console.error(`verify-build: could not remove temporary output: ${error.message}`);
+      process.exitCode = 1;
+      succeeded = false;
     }
   }
+  if (succeeded) console.log('verify-build: ok');
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -144,11 +144,11 @@ when sources change, and refresh the browser after each rebuild.
 - `yarn build`: run both steps in order.
 - `yarn check:packs`: validate the sources and compile every pack into a temporary directory and remove it, leaving
   `build/` untouched: safe while a world runs.
-- `yarn verify:build`: build code and compile packs into a temporary directory, then validate every module, style,
-  language and pack path declared in the built `system.json`, plus template, partial, preload and system namespace
-  references. With `--tag <tag>` or `RELEASE_TAG` it also checks that the manifest version matches the tag and that
-  `url`, `manifest` and `download` are present release URLs. Removes the temporary directory on success and failure,
-  leaving `build/` and live packs untouched: safe while a world runs.
+- `yarn verify:build`: build code and compile packs into a temporary directory, then validate the built `system.json`
+  (required fields, id, pack and folder references, declared paths, and language JSON catalogs), plus template,
+  partial, preload and system namespace references. With `--tag <tag>` or `RELEASE_TAG` it also checks that the
+  manifest version matches the tag and that `url`, `manifest` and `download` are present release URLs. Removes the
+  temporary directory on success and failure, leaving `build/` and live packs untouched: safe while a world runs.
 - `yarn build:docs`: regenerate the journal sources in `src/packs/` from the HTML in `docs/packs/`; see
   [docs/packs/README.md](docs/packs/README.md). Not part of `yarn build`: run it after editing the docs and commit the
   result.
@@ -173,8 +173,9 @@ code, metadata, and copied public assets while preserving `build/packs/` and unr
 files in `.oq-build-manifest.json` in each output directory: a compiled pack whose source was removed stays until
 `yarn build:packs` or `yarn clean` removes it. Stop the watcher before cleaning so it does not recreate output.
 New, renamed, deleted, and atomically replaced public assets, templates, language catalogs, and metadata trigger
-watch rebuilds without restarting the watcher. If a watch build fails, the previous live output and compiled packs
-stay untouched and the watcher rebuilds on the next valid edit.
+watch rebuilds without restarting the watcher. Public files are validated before stale output is removed, so a failed
+watch build leaves the previous live output and compiled packs untouched and the watcher rebuilds on the next valid
+edit.
 
 Run `yarn test`, `yarn lint`, and `yarn build` before submitting changes. Lint checks JavaScript, Less,
 and Handlebars syntax and markup.
