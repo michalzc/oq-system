@@ -19,6 +19,10 @@ original files.
   `ls backlog/tasks | grep -- '- application-06-'` (`--search` is fuzzy and lists its neighbours too).
 - **Blocking**: native dependencies (`--dep`, `--add-dep`). A ticket is unblocked when every dependency is Done.
   "Dependency notes" in a description only explain the reasons.
+- **Acceptance criteria fit the dependency closure**: every criterion must be satisfiable by the ticket and the
+  tickets it depends on. If a criterion names a capability another ticket delivers, add that dependency or narrow
+  the criterion and explain the constraint in a comment. When tickets in one chunk edit the same files or rely on
+  each other's shared seam, record the sequencing dependency so the task graph does not present them as parallel-ready.
 - **Blocked by another project**: a ticket whose `## Blocked by` section names another project's task gets
   `ready-for-agent` only once that task is Done and merged. Until then it has no triage label: skip it in triage, because
   it is blocked, not untriaged.

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { appliedEffectId } from '../src/module/utils/applied-effects.js';
 import applyEffect from '../tools/foundry/apply-effect.mjs';
 
 const GLOBALS = ['Actor', 'Hooks', 'document', 'foundry', 'game', 'localStorage'];
@@ -18,6 +19,32 @@ const PROTECTION_TEMPLATE = {
   },
 };
 const PROTECTION_SPELL = 'Compendium.oq.oq-system-spells.Item.g6dVEuxsN0egrt3O';
+const FEAR_SPELL = 'Compendium.oq.oq-system-spells.Item.gzeRlysv5hgRjKET';
+
+function fearTemplate(_id, name, changes = []) {
+  return {
+    _id,
+    _key: `!items.effects!gzeRlysv5hgRjKET.${_id}`,
+    name,
+    img: 'systems/oq/assets/icons/themed/divided-spiral.svg',
+    description: `<p>${name} reminder.</p>`,
+    system: {
+      role: 'applyToRecipient',
+      sourceName: '',
+      changes,
+      templateDuration: { clock: 'none', unit: 'minutes', base: 0, perMagnitude: 0 },
+    },
+  };
+}
+
+const FEAR_TEMPLATES = [
+  fearTemplate('xpBeaVuESdKPF3MS', 'Fear: Shaken', [
+    { key: '', target: 'skillTest', type: 'add', value: -20, selector: { type: 'all', value: '' }, phase: 'initial' },
+  ]),
+  fearTemplate('rVuMCXpNpnJkALet', 'Fear: Fleeing'),
+  fearTemplate('N3eN2BWV9YdMLvbs', 'Fear: Coma'),
+  fearTemplate('BEoCzNZxyYDndOih', 'Fear: Critical immunity'),
+];
 let savedGlobals;
 let removeScriptFactory;
 
@@ -140,6 +167,7 @@ class FakeElement {
   }
 
   click() {
+    if (this.disabled) return;
     this.dispatchEvent({ type: 'click', target: this, preventDefault() {} });
   }
 
@@ -226,6 +254,7 @@ function makeWorld({ storage = new Map(), actors = new Map() } = {}) {
     const id = `ApplyEffectDialog-${message.id}`;
     const form = document.createElement('form');
     form.id = id;
+    const alternatives = snapshot.templates.length > 1;
     const input = document.createElement('input');
     input.setAttribute('type', 'radio');
     input.setAttribute('name', 'recipient');
@@ -234,44 +263,72 @@ function makeWorld({ storage = new Map(), actors = new Map() } = {}) {
     submit.setAttribute('type', 'submit');
     submit.form = form;
     submit.disabled = true;
+    const templateInputs = alternatives
+      ? snapshot.templates.map((template, index) => {
+          const checkbox = document.createElement('input');
+          checkbox.setAttribute('type', 'checkbox');
+          checkbox.setAttribute('name', `template.${index}`);
+          checkbox.addEventListener('click', () => {
+            checkbox.checked = !checkbox.checked;
+            updateSubmit();
+          });
+          return checkbox;
+        })
+      : [];
+    function updateSubmit() {
+      submit.disabled = alternatives
+        ? !input.checked || !templateInputs.some((checkbox) => checkbox.checked)
+        : !input.checked;
+    }
     input.addEventListener('click', () => {
       input.checked = true;
-      submit.disabled = false;
+      updateSubmit();
     });
     submit.addEventListener('click', () => {
+      if (submit.disabled) return;
+      submit.disabled = true;
       if (state.failures.submit) throw new Error('forced apply failure');
       assert.equal(input.checked, true, 'recipient was not selected');
-      for (const template of snapshot.templates) {
+      const chosen = snapshot.templates
+        .map((template, index) => ({ template, index }))
+        .filter(({ index }) => !alternatives || templateInputs[index].checked);
+      for (const { template } of chosen) {
         for (const change of template.changes) {
           if (change.target === 'ap' && change.type === 'add') {
             state.currentActor.system.attributes.ap.value += change.value;
           }
         }
       }
-      const effectId = `effect-${message.id}`;
-      state.currentActor.effects.push({
-        id: effectId,
-        _id: effectId,
-        name: snapshot.templates[0].name,
-        system: {
-          applied: {
-            templateKey: snapshot.templates[0].key,
-            magnitude: snapshot.magnitude,
-            messageId: message.id,
+      const applicationId = `application-${message.id}`;
+      for (const { template } of chosen) {
+        const effectId = alternatives
+          ? appliedEffectId(applicationId, state.currentActor.uuid, template.key)
+          : `effect-${message.id}`;
+        state.currentActor.effects.push({
+          id: effectId,
+          _id: effectId,
+          name: template.name,
+          system: {
+            applied: {
+              templateKey: template.key,
+              magnitude: snapshot.magnitude,
+              messageId: message.id,
+              ...(alternatives ? { applicationId } : {}),
+            },
           },
-        },
-      });
-      state.currentActor.system.applicationReceipts[effectId] = {
-        applicationId: `application-${message.id}`,
-        messageId: message.id,
-        templateKey: snapshot.templates[0].key,
-        sourceName: snapshot.sourceName,
-        confirmedTime: 0,
-      };
+        });
+        state.currentActor.system.applicationReceipts[effectId] = {
+          applicationId,
+          messageId: message.id,
+          templateKey: template.key,
+          sourceName: snapshot.sourceName,
+          confirmedTime: 0,
+        };
+      }
       instances.delete(id);
       form.remove();
     });
-    form.append(input, submit);
+    form.append(input, submit, ...templateInputs);
     instances.set(id, new ApplyEffectDialog(id, form, message));
     document.body.append(form);
     state.dialogs.push({ id, form, snapshot });
@@ -332,20 +389,24 @@ function makeWorld({ storage = new Map(), actors = new Map() } = {}) {
   }
 
   const pack = {
-    index: new Map([['g6dVEuxsN0egrt3O', { _id: 'g6dVEuxsN0egrt3O', name: 'Protection', type: 'spell' }]]),
+    index: new Map([
+      ['g6dVEuxsN0egrt3O', { _id: 'g6dVEuxsN0egrt3O', name: 'Protection', type: 'spell' }],
+      ['gzeRlysv5hgRjKET', { _id: 'gzeRlysv5hgRjKET', name: 'Fear', type: 'spell' }],
+    ]),
     async getDocument(id) {
-      if (id !== 'g6dVEuxsN0egrt3O') return null;
+      const templates =
+        id === 'g6dVEuxsN0egrt3O' ? [PROTECTION_TEMPLATE] : id === 'gzeRlysv5hgRjKET' ? FEAR_TEMPLATES : null;
+      if (!templates) return null;
+      const fear = id === 'gzeRlysv5hgRjKET';
       return {
-        name: 'Protection',
-        uuid: PROTECTION_SPELL,
+        name: fear ? 'Fear' : 'Protection',
+        uuid: fear ? FEAR_SPELL : PROTECTION_SPELL,
         type: 'spell',
-        system: { type: 'personal' },
-        effects: [
-          {
-            system: { role: 'applyToRecipient' },
-            toObject: () => structuredClone(PROTECTION_TEMPLATE),
-          },
-        ],
+        system: { type: fear ? 'divine' : 'personal' },
+        effects: templates.map((template) => ({
+          system: { role: 'applyToRecipient' },
+          toObject: () => structuredClone(template),
+        })),
       };
     },
   };
@@ -446,19 +507,21 @@ describe('tools/foundry/apply-effect.mjs', function () {
     }
   });
 
-  it('Should apply Protection to a disposable actor and remove it', async function () {
+  it('Should apply Protection and a Fear alternative to a disposable actor and remove it', async function () {
     const world = makeWorld();
     const { context, error, cleanupErrors } = await runSuite(world);
 
     assert.equal(error, null);
     assert.deepEqual(cleanupErrors, []);
-    assert.deepEqual(context.sections, ['fixtures', 'apply effect']);
-    assert.ok(context.checks.length >= 5);
+    assert.deepEqual(context.sections, ['fixtures', 'apply effect', 'alternative templates']);
+    assert.ok(context.checks.length >= 10);
     assert.ok(
       context.checks.every((entry) => entry.ok),
       JSON.stringify(context.checks),
     );
     assert.ok(context.checks.some((entry) => entry.name === 'Protection raises AP from 2 to 4'));
+    assert.ok(context.checks.some((entry) => entry.name === 'Confirm stays disabled until an alternative is selected'));
+    assert.ok(context.checks.some((entry) => entry.name === 'Only the chosen Fear alternative is applied'));
 
     assert.equal(world.instances.size, 0);
     assert.equal(world.document.body.children.length, 0);
@@ -477,9 +540,14 @@ describe('tools/foundry/apply-effect.mjs', function () {
       apBefore: 2,
       apAfter: 4,
     });
+    const alternative = context.notes.alternative;
+    assert.match(alternative.messageId, /^random\d+$/);
+    assert.match(alternative.appliedEffectId, /^[A-Za-z0-9]{16}$/);
+    assert.notEqual(alternative.appliedEffectId, appliedEffectId);
+    assert.equal(alternative.templateKey, `${FEAR_SPELL}.ActiveEffect.xpBeaVuESdKPF3MS`);
 
-    assert.ok(world.createdActors[0].toObjectCalls >= 1);
-    assert.equal(world.cards.length, 1);
+    assert.ok(world.createdActors[0].toObjectCalls >= 2);
+    assert.equal(world.cards.length, 2);
     const snapshot = world.cards[0].snapshot;
     assert.equal(snapshot.sourceName, 'Protection');
     assert.equal(snapshot.sourceUuid, PROTECTION_SPELL);
@@ -487,8 +555,11 @@ describe('tools/foundry/apply-effect.mjs', function () {
     assert.deepEqual(snapshot.templates[0].changes, [{ target: 'ap', type: 'add', value: 2 }]);
     assert.deepEqual(snapshot.templates[0].duration, { clock: 'worldTime', unit: 'minutes', amount: 10 });
     assert.equal(snapshot.templates[0].key, `${PROTECTION_SPELL}.ActiveEffect.${PROTECTION_TEMPLATE._id}`);
-    assert.equal(world.dialogs.length, 1);
+    assert.equal(world.cards[1].snapshot.sourceName, 'Fear');
+    assert.equal(world.cards[1].snapshot.templates.length, FEAR_TEMPLATES.length);
+    assert.equal(world.dialogs.length, 2);
     assert.equal(world.dialogs[0].snapshot.speaker.actorUuid, `Actor.${actorId}`);
+    assert.equal(world.dialogs[1].snapshot.speaker.actorUuid, `Actor.${actorId}`);
   });
 
   it('Should refuse a session outside oq-dev before creating a fixture', async function () {
@@ -700,7 +771,7 @@ describe('tools/foundry/apply-effect.mjs', function () {
     const shared = makeWorld();
     shared.onCard = () => {
       const record = JSON.parse(shared.storage.get(FIXTURES_KEY));
-      record.actors.push('otherActor');
+      if (!record.actors.includes('otherActor')) record.actors.push('otherActor');
       shared.storage.set(FIXTURES_KEY, JSON.stringify(record));
     };
     const sharedRun = await runSuite(shared);

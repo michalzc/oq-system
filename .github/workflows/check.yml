@@ -35,6 +35,9 @@ jobs:
       - name: Journal sources match docs/packs
         run: yarn check:docs
 
+      - name: Documentation links and Foundry references
+        run: yarn check:docs:links
+
       - name: Build
         run: yarn build
 

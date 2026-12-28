@@ -257,11 +257,11 @@ and joins the world, keeping Foundry and Chromium running. `start-dev status` ex
 
 Run the configured browser suite against the ready session with `start-dev test` (or
 `nix run .#start-dev -- test`). It is restricted to `oq-dev`, creates a disposable actor with leather armour, applies
-Protection from the spell compendium through a cast card's Apply effect button and dialog, checks the AP change and
-stored effect source, and removes the fixture even when the suite fails. The shared runner compares document ids,
-tokens and open windows before and after and reports any difference. The suite records the actor id in the QA
-fixture record under `localStorage['oq-qa-fixtures:oq-dev:oq']` before creating it and clears only its own entry after
-deletion succeeds. If removing the fixture fails, the error names the leftover actor id and keeps that record for
+Protection and one Fear alternative from the spell compendium through cast cards' Apply effect buttons and dialogs,
+checks the AP change, deterministic effect ids, stored effect sources and receipts, and removes the fixture even when
+the suite fails. The shared runner compares document ids, tokens and open windows before and after and reports any
+difference. The suite records the actor id in the QA fixture record under
+`localStorage['oq-qa-fixtures:oq-dev:oq']` before creating it and clears only its own entry after deletion succeeds. If removing the fixture fails, the error names the leftover actor id and keeps that record for
 retry, so reload and run `tools/qa-fixtures-remove.js` from the dev-world QA recipe. `start-dev test --json` prints one
 report object, and `--fail-fast` stops before a later suite writes. See
 [the dev-world QA skill](.agents/skills/dev-world-qa/SKILL.md) for the workflow and manual recipes.
