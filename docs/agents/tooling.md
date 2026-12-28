@@ -8,6 +8,8 @@ treat them as patterns to adapt, never copy blindly.
 
 ## Start here
 
+- Shared, verified Foundry 14 behaviour: `foundry-dev-docs/foundry-14-notes.md` (linked from the revision pinned in
+  `flake.lock`); `docs/foundry-v14-notes.md` keeps OpenQuest-specific exceptions and workarounds.
 - The workspace review (the milestone's `doc-1` and its waves): from this repo run
   `(cd ../foundry-projects-workspace && backlog doc view doc-1 --project .)`. Its "Pack diagnostics and build checks",
   "Vite watch experiment and extraction boundary" and "Direct transfers between systems" sections name the source and

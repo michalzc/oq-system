@@ -6,13 +6,17 @@ compendium content, icons, tests) apply as well; check the diff against the sect
 
 ## Documentation matches the branch
 
-The journal pages (`docs/packs/`), `CLAUDE.md` and `docs/` describe what the code on the branch does. Check every
-changed sentence against the code:
+The journal pages (`docs/packs/`), `CLAUDE.md`, `docs/` and agent-facing guidance (`.agents/skills/`, linked as
+`.claude/skills` and `.opencode/skills`) describe what the code on the branch does or how to work with it. Check every
+changed sentence against the code and, for Foundry-engine claims, against the pinned 14.371 sources (`foundryvtt-api/`)
+and the shared notes (`foundry-dev-docs/foundry-14-notes.md`):
 
 - A feature that a later ticket delivers is not described yet, not even by implication ("earlier versions let you
   type…" implies this one prevents it).
 - A sentence about several things (HP and MP, characters and NPCs, linked and unlinked tokens) holds for each of them.
 - Examples use values the code actually produces.
+- General Foundry behaviour lives in the shared notes; `docs/foundry-v14-notes.md` keeps only OpenQuest exceptions and
+  workarounds with links to them.
 
 ## Rules text follows the SRD
 

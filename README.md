@@ -264,7 +264,7 @@ fixture record under `localStorage['oq-qa-fixtures:oq-dev:oq']` before creating 
 deletion succeeds. If removing the fixture fails, the error names the leftover actor id and keeps that record for
 retry, so reload and run `tools/qa-fixtures-remove.js` from the dev-world QA recipe. `start-dev test --json` prints one
 report object, and `--fail-fast` stops before a later suite writes. See
-[the dev-world QA skill](.claude/skills/dev-world-qa/SKILL.md) for the workflow and manual recipes.
+[the dev-world QA skill](.agents/skills/dev-world-qa/SKILL.md) for the workflow and manual recipes.
 
 `start-dev` defaults to the `oq-dev` world and `foundryvtt-data` at the Git checkout root,
 including from subdirectories. Use `FOUNDRY_WORLD`, `FOUNDRY_PORT`, and `FOUNDRY_DATA_PATH` to override these
