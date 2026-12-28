@@ -25,10 +25,7 @@
       };
       env = foundry-dev.lib.mkFoundryEnvironment {
         inherit system;
-        foundry = {
-          version = "14.371";
-          sha256 = "sha256-AjqoPT3ACvnbHeIGU9Exf2N/24DPM+8PiIW0DPN5wec=";
-        };
+        foundry = foundry-dev.lib.foundryArchives."14.371";
         nodejsMajor = 24;
         port = 32000;
         extraPackages = [
