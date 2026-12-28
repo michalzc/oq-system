@@ -20,6 +20,7 @@ yarn check:packs      # validate and compile the packs into a temporary director
 yarn verify:build     # isolated Vite build and pack compile in temp: checks manifest paths, template/namespace references and --tag/RELEASE_TAG release metadata; leaves build/ untouched
 yarn build:docs       # regenerate journal sources in src/packs/ from docs/packs/ HTML; not part of build, commit output
 yarn check:docs       # fail if the committed journal sources differ from what build:docs would write (CI runs it)
+yarn check:docs:links # validate Markdown links, heading anchors and Foundry source references (dev shell checks sources)
 yarn dev              # watch mode for code/styles/meta/public assets; removes stale generated output, never rebuilds packs
 yarn clean            # remove build/; refuses while packs are open or unchecked (stop Foundry and the watcher first)
 yarn lint             # eslint JS + stylelint Less + eslint on Handlebars templates, --max-warnings 0
@@ -35,13 +36,13 @@ Before submitting changes, run `yarn test:quiet`, `yarn lint`, `yarn build:quiet
 `yarn test` and `yarn build` for full output), and `yarn check:docs` after editing `docs/packs/`. Foundry need not be stopped: once the world is
 left for Setup (Return to Setup), `yarn build` runs; while the dev world runs, `yarn build:code` and
 `yarn check:packs` stand in for it. A pre-commit hook refuses commits on `master`, then runs lint-staged (eslint --fix,
-stylelint, prettier, check:docs). Prettier: single quotes, trailing commas, 120 columns.
+stylelint, prettier, check:docs, check:docs:links). Prettier: single quotes, trailing commas, 120 columns.
 
 The optional Nix shell (`direnv allow` / `nix develop`) comes from the shared
 [`michalzc/foundry-dev`](https://github.com/michalzc/foundry-dev) flake (read its README before changing `flake.nix`).
 It provides `start-dev [--watch] [--headless]`, which builds the system and runs Foundry with the `oq-dev` world, and
 `start-dev test`, which runs the configured browser suite (`tools/foundry/apply-effect.mjs`; only `oq-dev` is
-allowed) through the shared foundry-dev runner; the [dev-world-qa](.claude/skills/dev-world-qa/SKILL.md) skill has its
+allowed) through the shared foundry-dev runner; the [dev-world-qa](.agents/skills/dev-world-qa/SKILL.md) skill has its
 commands (`status`, `reload`, `restart-world`, `test`) and which one publishes which edit. Follow it before launching
 Foundry and for any in-world QA.
 

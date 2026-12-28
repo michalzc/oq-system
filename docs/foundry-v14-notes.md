@@ -62,7 +62,7 @@ General behaviour and the 14.371 live verification are in the
 
 - Every unlinked QA fixture token gets a name different from its actor's (`tools/qa-fixtures-create.js`), so Foundry
   stores a delta at creation and the fixtures can take effects in batches. In ad-hoc QA on a fresh token named like its
-  actor, create effects or items one per call, or use the fixtures recipe (`.claude/skills/dev-world-qa/SKILL.md`,
+  actor, create effects or items one per call, or use the fixtures recipe (`.agents/skills/dev-world-qa/SKILL.md`,
   Traps).
 - The Apply effect dialog creates all effects of one application in one call
   (`src/module/application/apply-effect-dialog.js`). On a fresh unlinked token named like its actor, a multi-effect
