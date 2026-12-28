@@ -61,7 +61,7 @@
     "prettier": "^3.1.1",
     "stylelint": "^16.1.0",
     "stylelint-config-recommended-less": "^3.0.1",
-    "vite": "^8.2.1"
+    "vite": "^8.4.2"
   },
   "dependencies": {
     "lodash-es": "^4.17.21"
