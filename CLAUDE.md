@@ -15,8 +15,8 @@ yarn install --frozen-lockfile
 yarn build            # build:packs then build:code, output in build/
 yarn build:quiet      # same, printing the summary on success or diagnostics on failure (agent runs)
 yarn build:code       # Vite: bundle JS, compile Less, system.yaml/lang YAML -> JSON, copy src/public
-yarn build:packs      # compile src/packs/ YAML into LevelDB under build/packs/; refuses while packs are open or unchecked
-yarn check:packs      # compile the packs into a temporary directory: checks src/packs/ while a world runs
+yarn build:packs      # validate src/packs/ YAML against src/system.yaml, then compile into build/packs/; refuses invalid sources or open/unchecked packs
+yarn check:packs      # validate and compile the packs into a temporary directory: checks src/packs/ while a world runs
 yarn build:docs       # regenerate journal sources in src/packs/ from docs/packs/ HTML; not part of build, commit output
 yarn check:docs       # fail if the committed journal sources differ from what build:docs would write (CI runs it)
 yarn dev              # watch mode for code/styles/meta/public assets; never rebuilds packs
