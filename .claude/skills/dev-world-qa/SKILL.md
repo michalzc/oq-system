@@ -126,7 +126,7 @@ before any later suite writes. The manual recipes below remain for exploration a
      several values of whatever can repeat; short data hides clipping.
    - Every control of a form the change touches, not only the ones the scenario needs: set each `select`/`input`
      and fire `change` on it while a `window` `error` listener records exceptions. Core listeners that throw on a
-     change (see `docs/foundry-v14-notes.md`, Active Effects) leave no console warning and no visible trace.
+     change (see `foundry-dev-docs/foundry-14-notes.md`, Active Effects) leave no console warning and no visible trace.
    - `list_console_messages` with `types: ["error", "warn"]`: none expected. Errors logged at startup or during a
      reload are also in the `start-dev` log: `grep -F '[browser]' "$LOG"` (trimmed to 12 lines; warnings are not
      printed).
@@ -195,9 +195,9 @@ migration's dialog with Retry, then reload without the script.
 
 ## Traps
 
-- An unlinked token named like its actor loses effects or items created in one batch as its actor's first write: they
-  show until the reload. Create them one per call, or use the fixtures recipe (`docs/foundry-v14-notes.md`, Unlinked
-  tokens).
+- On a fresh unlinked token named like its actor, effects or items created in one batch appear until reload, then
+  disappear (`foundry-dev-docs/foundry-14-notes.md`, Unlinked tokens). Create them one per call, or use the fixtures
+  recipe (`docs/foundry-v14-notes.md`, Unlinked tokens).
 - "Vision unchanged" passes vacuously where tokens have no vision source, as on the default `oq-dev` scene. Test on a
   temporary scene with `tokenVision: true` and global light, with the viewing token controlled and
   `token.object.vision.active` true. Then break the behaviour on purpose (e.g. restore

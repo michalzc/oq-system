@@ -53,9 +53,9 @@ that the previous output, compiled packs and unrelated files are untouched.
 ## Shown state stays current
 
 A sheet, dialog or HUD element that shows document state either re-renders when that state changes (document
-sheets do; other applications register in `document.apps`, see `docs/foundry-v14-notes.md`) or reads it at the
-moment of use. A form that saves on change re-reads the stored state, so an edit made elsewhere since it rendered is
-neither shown stale nor overwritten.
+sheets do; other applications register in `document.apps`, see `foundry-dev-docs/foundry-14-notes.md`,
+ApplicationV2) or reads it at the moment of use. A form that saves on change re-reads the stored state, so an edit
+made elsewhere since it rendered is neither shown stale nor overwritten.
 
 ## Writes use values without effects
 

@@ -58,8 +58,9 @@ export default [
     rules: { 'max-len': ['error', { code: 1000, comments: 120, ignoreUrls: true }] },
   },
 
-  // Foundry returns a plain `initial` by reference, so one array or object would be shared by every document that gets
-  // the default, and an in-place source update leaks into the next one (docs/foundry-v14-notes.md).
+  // Array and object defaults use factories (`initial: () => []`), the repository convention. Foundry 14.371 clones
+  // such defaults in DataField#getInitialValue, but factories stay explicit and version-independent
+  // (docs/foundry-v14-notes.md, Data model fields and migration).
   {
     files: ['src/module/dataModel/**/*.js'],
     rules: {
