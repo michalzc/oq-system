@@ -25,7 +25,7 @@ export const SKILL_GROUPS = Object.freeze(['resistance', 'combat', 'knowledge', 
 export const SKILL_TEST_SELECTORS = Object.freeze(['skill', 'standard', 'group', 'characteristic', 'all']);
 
 /** The selectors spell templates may use: a template belongs to its recipient, never to a skill item of the caster. */
-export const TEMPLATE_SKILL_TEST_SELECTORS = Object.freeze(['standard', 'group', 'characteristic', 'all']);
+export const TEMPLATE_SKILL_TEST_SELECTORS = Object.freeze(SKILL_TEST_SELECTORS.filter((type) => type !== 'skill'));
 
 /**
  * The SRD basic skills a standard-skill selector may name, by their name slug. Kept aligned with the basic-skills
@@ -409,7 +409,8 @@ function withCondition(change, fields) {
 
 /**
  * The given fields of a change, plus, for a change bound to a named or standard skill, that skill's name among the
- * owner's skills, or the mark of a missing target, or of no skill chosen yet. Unchanged without the owner's skills.
+ * owner's skills, or the mark of a missing target; and, for any change whose selector has no skill, group or
+ * characteristic chosen yet, the mark of that. Unchanged without the owner's skills.
  */
 function withSkillTarget(change, skills, fields, role) {
   if (!skills || !(EFFECT_TARGETS[change.target]?.selectors?.length > 0)) return fields;

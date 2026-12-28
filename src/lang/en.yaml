@@ -212,6 +212,7 @@ OQ:
     AddChange: Add change
     AddEffect: Add effect
     ChangedByEffects: Changed by effects
+    Characteristic: Characteristic
     ChooseCharacteristic: Choose a characteristic
     ChooseGroup: Choose a skill group
     ChooseSkill: Choose a skill

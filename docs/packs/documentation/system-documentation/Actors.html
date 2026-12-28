@@ -184,17 +184,17 @@
         The <strong>Hit Points</strong> and <strong>Magic Points maximum</strong> only add, and move the current points
         too: see <em>Effects on maximums</em> below.
         <strong>Combat order</strong> only adds: see <em>Recipe: Coordination</em> below.
-        A <strong>Skill test modifier</strong> row changes tests without changing the skill itself. Its
-        <strong>Applies to</strong> list chooses the tests: a <em>Standard skill</em>, one of the SRD basic skills,
-        matched by the skill's name slug on whoever owns the effect; a <em>Named skill</em>, picked in the list next
-        to it and bound to that very skill item; a <em>Skill group</em>, such as Combat; <em>Skills based on</em> a
-        characteristic; or <em>All skills</em>. The last two also cover rolled special abilities. A skill is based on
-        a characteristic when its own formula names it: Athletics (<code>@dex+@str</code>) is based on both DEX and
-        STR, while a skill with the fixed formula <code>70</code>, or one that refers to another skill, is based on
-        none (see <em>Recipe: Befuddle</em>). A standard skill matches any skill with the same name slug, so it works
-        on a hand-built NPC with an ordinary skill name and keeps working when copied to another actor. A standard
-        skill the owner does not have, a named skill the owner no longer has, or a row with nothing chosen shows
-        <em>Missing target</em> or <em>No skills chosen</em> and changes nothing. Templates offer every choice but
+        A <strong>Skill test modifier</strong> row changes tests without changing the skill itself. Its <strong>Applies
+        to</strong> list chooses the tests: a <em>Standard skill</em>, one of the SRD basic skills, matched by the
+        skill's name slug on whoever owns the effect; a <em>Named skill</em>, picked in the list next to it and bound to
+        that very skill item; a <em>Skill group</em>, such as Combat; <em>Skills based on</em> a characteristic; or
+        <em>All skills</em>. The last two also cover rolled special abilities. A skill is based on a characteristic when
+        its own formula names it: Athletics (<code>@dex+@str</code>) is based on both DEX and STR, while a skill with
+        the fixed formula <code>70</code> is based on none. The characteristics of another skill that the formula refers
+        to do not count (see <em>Recipe: Befuddle</em>). A standard skill matches any skill with the same name slug, so
+        it works on a hand-built NPC with an ordinary skill name and keeps working when copied to another actor. A
+        standard skill the owner does not have, a named skill the owner no longer has, or a row with nothing chosen
+        shows <em>Missing target</em> or <em>No skills chosen</em> and changes nothing. Templates offer every choice but
         <em>Named skill</em>. It either adds its value (see <em>Recipe: Enhance Skill</em>) or multiplies the skill for
         the test (see <em>Recipe: Demoralise</em>). Changing <strong>Applies to</strong> saves the effect and clears the
         chosen skill, group or characteristic. Tick <strong>Conditional</strong> when the change applies only in some
@@ -336,7 +336,8 @@
 <p>The target of Befuddle has every skill based on INT at -20%. Create an effect named <em>Befuddle</em> with source
     <em>Befuddle</em>, click <strong>Add change</strong>, choose <em>Skill test modifier</em>, <em>Add</em>,
     <em>-20</em>, then <em>Skills based on</em> and <em>Intelligence</em>. Put the rest of the spell in the rules text:
-    the target may not cast spells and may only take non-offensive actions.</p>
+    the target may not cast spells and may only take non-offensive actions, but may run, dodge and normally parry; the
+    spell affects only humanoids and natural creatures.</p>
 <p>The system reads each skill's own formula, so you need not list the skills. Lore (<code>@int</code>) is tested at
     -20. Dodge (<code>@dex+10</code>) is not, nor is a creature's Lore entered as a fixed <code>70</code>: when the
     penalty should count there too, add a <em>Named skill</em> change for that skill. Weapons and spells follow the

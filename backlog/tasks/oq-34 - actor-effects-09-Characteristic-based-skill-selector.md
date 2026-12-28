@@ -5,12 +5,12 @@ status: Done
 assignee:
   - '@michal'
 created_date: '2026-12-25T01:33:07Z'
-updated_date: '2026-12-28T23:35:51Z'
+updated_date: '2026-12-28T23:39:44Z'
 field_updated_at:
   status: '2026-12-28T23:35:51.284Z'
   assignee: '2026-12-28T23:31:59.878Z'
-  content: '2026-12-28T23:35:51.284Z'
   labels: '2026-12-28T23:35:51.284Z'
+  content: '2026-12-28T23:39:44.711Z'
 labels:
   - chunk:Fx6a
 milestone: m-3
@@ -62,6 +62,14 @@ created: 2026-12-28T23:35:51Z
 ---
 
 Manual QA 2026-12-29, Foundry 14, oq-dev, GM client (headless), one character and one NPC (world actors), same results. Befuddle -20 on "Skills based on" Intelligence, built in the editor: Lore (@int) 42 is tested against 22 and so is a weapon using it; a spell cast with Lore has the -20 in its roll values; a fixed 70 skill, Dodge (@dex+10), Athletics and a skill referencing Lore are unaffected. A rolled ability with @int*2 gets -20, one with @pow*2 does not. Athletics (@dex+@str) lists the Strength and Coordination conditionals, not Ironmind, which Persistence lists. With no characteristic chosen the effect shows No skills chosen. No console errors. Not checked: unlinked tokens, a player client, an actual cast. Conditional choices in casting and rolled-ability dialogs stay with OQ-36. The state label "No skill or group chosen" became "No skills chosen".
+
+---
+
+created: 2026-12-28T23:39:44Z
+
+---
+
+Review (standards and spec) of ff6e8ac, fixes on top: the missing accessible label of the characteristic select; the Actors page no longer says a formula that mixes a characteristic with a skill reference is based on none; the Befuddle recipe states what the target may still do and whom the spell affects. Extra QA in oq-dev after a reload, linked and unlinked tokens of a character and an NPC: Lore (@int) -20, Dodge (@dex+10) unaffected; a quick cast with Lore 62 is tested against 42 on a character and an NPC. Both in-world suites pass. Left as is: each selector type has its own branch in the module, the editor and the pack check; the state is still called noSkillChosen in code. Still not checked: a player client.
 
 ---
 <!-- COMMENTS:END -->
