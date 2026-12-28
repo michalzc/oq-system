@@ -144,6 +144,11 @@ when sources change, and refresh the browser after each rebuild.
 - `yarn build`: run both steps in order.
 - `yarn check:packs`: validate the sources and compile every pack into a temporary directory and remove it, leaving
   `build/` untouched: safe while a world runs.
+- `yarn verify:build`: build code and compile packs into a temporary directory, then validate every module, style,
+  language and pack path declared in the built `system.json`, plus template, partial, preload and system namespace
+  references. With `--tag <tag>` or `RELEASE_TAG` it also checks that the manifest version matches the tag and that
+  `url`, `manifest` and `download` are present release URLs. Removes the temporary directory on success and failure,
+  leaving `build/` and live packs untouched: safe while a world runs.
 - `yarn build:docs`: regenerate the journal sources in `src/packs/` from the HTML in `docs/packs/`; see
   [docs/packs/README.md](docs/packs/README.md). Not part of `yarn build`: run it after editing the docs and commit the
   result.
@@ -156,7 +161,10 @@ when sources change, and refresh the browser after each rebuild.
 
 `yarn build:packs` and `yarn clean` use `foundry-packs-in-use --json` from the Nix dev shell when it is available
 and fall back to a local Linux `/proc` scan for standalone Yarn builds. Both name the open packs and change nothing
-before refusing, and an unavailable check refuses instead of assuming packs are idle.
+before refusing, and an unavailable check refuses instead of assuming packs are idle. `yarn verify:build` works on a
+copy in a temporary directory and does not inspect or touch live packs at all. Without a release tag it accepts the
+development placeholders (`version: 0.1.0-SNAPSHOT`, `manifest: tbd`, `download: tbd`); the release workflow injects
+the release metadata, then runs `yarn verify:build` with `RELEASE_TAG` before building the release artifact.
 
 Code builds and watch mode preserve existing compendium databases. After changing `src/packs/`, leave
 the world for Setup (Return to Setup), run `yarn build:packs`, then launch the world again; Foundry itself can keep

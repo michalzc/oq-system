@@ -37,3 +37,6 @@ jobs:
 
       - name: Build
         run: yarn build
+
+      - name: Verify isolated build
+        run: yarn verify:build

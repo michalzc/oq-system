@@ -17,6 +17,7 @@ yarn build:quiet      # same, printing the summary on success or diagnostics on 
 yarn build:code       # Vite: remove stale generated output (keep build/packs/ and unrelated files), bundle JS, compile Less, system/lang YAML -> JSON, copy src/public
 yarn build:packs      # validate src/packs/ YAML against src/system.yaml (folders and embedded documents too), then compile into build/packs/; refuses invalid sources or open/unchecked packs
 yarn check:packs      # validate and compile the packs into a temporary directory: checks src/packs/ while a world runs
+yarn verify:build     # isolated Vite build and pack compile in temp: checks manifest paths, template/namespace references and --tag/RELEASE_TAG release metadata; leaves build/ untouched
 yarn build:docs       # regenerate journal sources in src/packs/ from docs/packs/ HTML; not part of build, commit output
 yarn check:docs       # fail if the committed journal sources differ from what build:docs would write (CI runs it)
 yarn dev              # watch mode for code/styles/meta/public assets; removes stale generated output, never rebuilds packs
@@ -30,8 +31,8 @@ npx mocha test/test-roll.js           # one test file
 npx mocha test/test-roll.js -g 'mastered'   # filter by test name
 ```
 
-Before submitting changes, run `yarn test:quiet`, `yarn lint` and `yarn build:quiet` (use `yarn test` and `yarn build`
-for full output), and `yarn check:docs` after editing `docs/packs/`. Foundry need not be stopped: once the world is
+Before submitting changes, run `yarn test:quiet`, `yarn lint`, `yarn build:quiet` and `yarn verify:build` (use
+`yarn test` and `yarn build` for full output), and `yarn check:docs` after editing `docs/packs/`. Foundry need not be stopped: once the world is
 left for Setup (Return to Setup), `yarn build` runs; while the dev world runs, `yarn build:code` and
 `yarn check:packs` stand in for it. A pre-commit hook refuses commits on `master`, then runs lint-staged (eslint --fix,
 stylelint, prettier, check:docs). Prettier: single quotes, trailing commas, 120 columns.
@@ -99,7 +100,8 @@ actors in `OQBaseActor._preCreate` (`utils/compendium-utils.js`); embedded copie
 
 **Settings, i18n**: settings in `init/register-settings.js` / `consts/settings-config.js`. Localization source is
 `src/lang/en.yaml` (converted to JSON at build); keys live under `OQ.*`. `src/system.yaml` is the manifest source,
-converted to `system.json`; the release workflow rewrites its `version`/`url`/`manifest`/`download` keys.
+converted to `system.json`; the release workflow rewrites its `version`/`url`/`manifest`/`download` keys and runs
+`yarn verify:build` with `RELEASE_TAG` to check the injected metadata before building the release artifact.
 
 ## Data migrations
 
