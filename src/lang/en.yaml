@@ -163,6 +163,9 @@ OQ:
     ShortDescription:
       title: Edit short description of
   Apply:
+    AlternativesHint: >-
+      Tick each template to apply to the chosen recipient; unticked templates are not applied. At least one is
+      required.
     Applied: '{effects} applied to {recipient}.'
     AlreadyApplied: '{recipient} already has this application.'
     ApplyEffect: Apply effect

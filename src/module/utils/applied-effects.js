@@ -143,6 +143,45 @@ export function validateSnapshot(snapshot) {
 }
 
 /**
+ * What a snapshot's templates offer the applier to choose from. A one-template snapshot has nothing to choose: its
+ * only template is always applied. A snapshot with several templates is a set of alternatives, each listed for an
+ * explicit choice and none preselected.
+ * @param {{templates: object[]}} snapshot a valid cast snapshot
+ * @returns {{alternatives: boolean, choices: Array<{index: number, key: string, name: string, selected: boolean}>}}
+ */
+export function templateChoices(snapshot) {
+  const alternatives = snapshot.templates.length > 1;
+  return {
+    alternatives,
+    choices: snapshot.templates.map((entry, index) => ({
+      index,
+      key: entry.key,
+      name: entry.name,
+      selected: !alternatives,
+    })),
+  };
+}
+
+/**
+ * The templates a confirmation applies, from the indices the applier ticked. A one-template snapshot always applies
+ * its only template, with no selection needed. A snapshot with alternatives applies the ticked templates in snapshot
+ * order, once each, and refuses an empty or unknown selection.
+ * @param {{templates: object[]}} snapshot a valid cast snapshot
+ * @param {Iterable<number>} [selected] the indices of the ticked templates
+ * @returns {{entries: object[], indices: number[], complete: boolean}} `complete` false when nothing valid is chosen
+ */
+export function selectedTemplates(snapshot, selected = []) {
+  const { templates } = snapshot;
+  if (templates.length === 1) return { entries: [...templates], indices: [0], complete: true };
+  const chosen = [...selected];
+  const valid =
+    chosen.length > 0 && chosen.every((index) => Number.isInteger(index) && index >= 0 && index < templates.length);
+  if (!valid) return { entries: [], indices: [], complete: false };
+  const indices = [...new Set(chosen)].sort((a, b) => a - b);
+  return { entries: indices.map((index) => templates[index]), indices, complete: true };
+}
+
+/**
  * The key of a recipient: a linked token or a bare actor is its actor, an unlinked token its own synthetic actor.
  * @param {{tokenUuid?: string|null, actorUuid: string, linked?: boolean}} candidate
  * @returns {string}
@@ -264,11 +303,11 @@ function fnv1a(text, seed) {
  * same id is refused.
  * @param {string} applicationId the confirmation
  * @param {string} recipientKey from `recipientKey`
- * @param {number} templateIndex the entry's index in the snapshot's `templates`
+ * @param {string} templateKey the template's key, from `templateKey` or the snapshot entry's `key`
  * @returns {string} 16 letters and digits, a valid document id
  */
-export function appliedEffectId(applicationId, recipientKey, templateIndex) {
-  const text = `${applicationId}|${recipientKey}|${templateIndex}`;
+export function appliedEffectId(applicationId, recipientKey, templateKey) {
+  const text = `${applicationId}|${recipientKey}|${templateKey}`;
   let id = '';
   for (let i = 0; i < 16; i++) id += ID_ALPHABET[fnv1a(text, Math.imul(i + 1, 0x9e3779b9)) % ID_ALPHABET.length];
   return id;

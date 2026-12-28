@@ -638,6 +638,13 @@ pages:
         </ul>
         <p>For example, the SRD's Protection ships with this template: an effect named <em>Protection</em> with one change,
             armour points, add 1, per magnitude ticked; the spell's rules text; and a duration of 10 minutes of world time.</p>
+        <p>A spell may carry several templates as <strong>alternatives</strong>: the applier chooses which apply. For example,
+            Fear and Madness ship with one template for each lasting branch of their effects tables. The Shaken branch
+            subtracts 20 from all skill tests; the other lasting branches are reminders. One-off consequences (Fear's fumble
+            hit point loss and Madness's permanent INT loss) are manual instructions in the rules text, never applied
+            automatically. When a cast's record holds more than one template, the review dialogue lists each one with a
+            checkbox, none ticked, and requires at least one before confirming. Each ticked template becomes its own applied
+            effect. A spell with one template works as before, with no checkbox.</p>
         <p>A disabled template is left out of new casts.</p>
 
         <h2>Applying an effect</h2>
@@ -657,8 +664,10 @@ pages:
         <p>Clicking <strong>Apply effect</strong> opens a review dialogue. It lists the recipients you can choose: the tokens
             you have targeted and <em>Self</em>, the caster. A targeted token you may apply to is selected. Below, each effect
             shows its changes (Protection at magnitude 3: armour points +3), its rules text, its duration, when it starts (now)
-            and when it ends. <strong>Apply</strong> gives the chosen recipient its own copy of each effect, named after the
-            template, with <em>Protection, cast by</em> the caster as its source; cancelling the dialogue changes nothing. The
+            and when it ends. For a spell with alternatives such as Fear or Madness, tick the branch or branches to apply; none
+            is ticked at first and Apply needs at least one. <strong>Apply</strong> gives the chosen recipient its own copy of
+            each chosen effect, named after the template, with <em>Protection, cast by</em> the caster as its source;
+            cancelling the dialogue changes nothing. The
             applied effect is an ordinary effect in the recipient's Effects list: disable or delete it there. It keeps no link
             to the spell, so it stays when the spell changes or is gone.</p>
         <p>Permissions:</p>
@@ -679,9 +688,9 @@ pages:
             submitting the same dialogue twice, also applies once. Receipts belong to the recipient, so its owner sees them
             without being able to edit the caster's card. A copy of an actor, or an exported and imported one, keeps its
             receipts along with its own effects. Receipts never bring an ended effect back.</p>
-        <p>Review the recipient's applied effects and their rules before applying a new cast. A matching template or name
-            flags a <strong>Possible duplicate</strong>, even from another caster. Choose for each match. <strong>Keep
-            existing</strong> leaves the recipient unchanged, including durations and any effects marked to end.
+        <p>Review the recipient's applied effects and their rules before applying a new cast. A template or name matching one
+            you ticked flags a <strong>Possible duplicate</strong>, even from another caster. Choose for each match.
+            <strong>Keep existing</strong> leaves the recipient unchanged, including durations and any effects marked to end.
             <strong>Replace</strong> ends the old effect before applying the new one. <strong>Apply alongside</strong>
             leaves both in place. Check the rules before combining effects.</p>
         <p>For other effects, tick <strong>End when applying</strong> to end them in the same confirmation. For example,

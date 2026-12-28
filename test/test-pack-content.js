@@ -349,6 +349,14 @@ const RELEASED_TEMPLATES = {
   i8vfAjBjAnFM1Vaf: ['eoV2leIgJPw2iyQK', 'Berserk'],
   GB9TKe0N9ZKA7PX9: ['41oB62JwTINNK0lR', 'Demoralise'],
   iI2ORl381FRiGcA9: ['d9SqAdCwDo8tiX3O', 'Glow'],
+  xpBeaVuESdKPF3MS: ['gzeRlysv5hgRjKET', 'Fear'],
+  rVuMCXpNpnJkALet: ['gzeRlysv5hgRjKET', 'Fear'],
+  N3eN2BWV9YdMLvbs: ['gzeRlysv5hgRjKET', 'Fear'],
+  BEoCzNZxyYDndOih: ['gzeRlysv5hgRjKET', 'Fear'],
+  DMWQXZPmBW7yVDNM: ['pXl21cEIqPk4aNWr', 'Madness'],
+  pY3lM9agKu3SLxcU: ['pXl21cEIqPk4aNWr', 'Madness'],
+  '7wKyYHK8PXClwt0f': ['pXl21cEIqPk4aNWr', 'Madness'],
+  dVJKPulUof8HsuEd: ['pXl21cEIqPk4aNWr', 'Madness'],
 };
 
 // The fields an OpenQuest change may carry. A batch adding a template capability extension (a selector, a step, a
@@ -640,6 +648,48 @@ const WORKED_EXAMPLES = [
     expected: { skills: { 'close-combat': 32, dodge: 40 } },
     treatment: 'Assisted',
   },
+  {
+    name: 'Fear: Shaken gives −20 to all skill tests',
+    item: 'Fear',
+    magnitude: 1,
+    choices: ['Fear: Shaken'],
+    actor: fixtureActor({
+      skills: [
+        { name: 'Close Combat', group: 'combat', value: 50 },
+        { name: 'Influence', group: 'practical', value: 40 },
+        { name: 'Persistence', group: 'resistance', value: 60 },
+      ],
+    }),
+    expected: { skills: { 'close-combat': 30, influence: 20, persistence: 40 } },
+    treatment: 'Assisted',
+  },
+  {
+    name: 'Fear: Coma is a reminder and leaves HP untouched',
+    item: 'Fear',
+    magnitude: 1,
+    choices: ['Fear: Coma'],
+    actor: fixtureActor(),
+    expected: {},
+    treatment: 'Assisted',
+  },
+  {
+    name: 'Madness: Shaken gives −20 to all skill tests',
+    item: 'Madness',
+    magnitude: 1,
+    choices: ['Madness: Shaken'],
+    actor: fixtureActor({ skills: [{ name: 'Influence', group: 'practical', value: 40 }] }),
+    expected: { skills: { influence: 20 } },
+    treatment: 'Assisted',
+  },
+  {
+    name: 'Madness: Catatonia is a reminder and leaves INT untouched',
+    item: 'Madness',
+    magnitude: 1,
+    choices: ['Madness: Catatonia'],
+    actor: fixtureActor(),
+    expected: {},
+    treatment: 'Assisted',
+  },
 ];
 
 /**
@@ -920,6 +970,48 @@ describe('Pack content', function () {
           );
           const file = new URL(`../src/public/${template.img.slice(SYSTEM_PATH.length)}`, import.meta.url);
           assert.ok(existsSync(file), `${where} has icon ${template.img}, which does not exist`);
+        }
+      }
+    });
+
+    it('Should keep Fear and Madness one-off consequences as reminder text, with Shaken as the only numeric branch', function () {
+      const branches = {
+        Fear: {
+          names: ['Fear: Shaken', 'Fear: Fleeing', 'Fear: Coma', 'Fear: Critical immunity'],
+          manual: { 'Fear: Coma': [/half original hit points/, /by hand/i] },
+        },
+        Madness: {
+          names: ['Madness: Shaken', 'Madness: Random actions', 'Madness: Catatonia', 'Madness: Critical immunity'],
+          manual: { 'Madness: Catatonia': [/1D4 INT/, /by hand/i] },
+        },
+      };
+      for (const [name, { names, manual }] of Object.entries(branches)) {
+        const item = itemNamed(name);
+        const templates = templatesOf(item);
+        assert.deepEqual(
+          templates.map((template) => template.name),
+          names,
+          `${name} should carry one template per lasting branch`,
+        );
+        const numeric = templates.filter((template) => isNumericTemplate(item, template));
+        assert.deepEqual(
+          numeric.map((template) => template.name),
+          [`${name}: Shaken`],
+          `${name} should make only Shaken numeric`,
+        );
+        assert.deepEqual(numeric[0].system.changes, [
+          {
+            key: '',
+            target: 'skillTest',
+            type: 'add',
+            value: -20,
+            selector: { type: 'all', value: '' },
+            phase: 'initial',
+          },
+        ]);
+        for (const [branch, patterns] of Object.entries(manual)) {
+          const description = templates.find((template) => template.name === branch)?.description ?? '';
+          for (const pattern of patterns) assert.match(description, pattern, `${branch} rules text`);
         }
       }
     });

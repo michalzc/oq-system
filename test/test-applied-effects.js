@@ -11,6 +11,8 @@ import {
   proposedTiming,
   recipientChoices,
   resolveTemplate,
+  selectedTemplates,
+  templateChoices,
   templateKey,
   validateSnapshot,
   receiptsToAdd,
@@ -148,6 +150,27 @@ describe('applied-effects', function () {
     it('survives a JSON round trip, as message flags store it, and validates', function () {
       assert.deepStrictEqual(validateSnapshot(JSON.parse(JSON.stringify(cast()))), { valid: true });
     });
+
+    it('records each alternative template of one cast as its own entry', function () {
+      const shaken = template([ap(1, { perMagnitude: true })], { _id: 'tmplShaken000000', name: 'Shaken' });
+      const flee = template([], { _id: 'tmplFlee00000000', name: 'Flee' });
+      const snapshot = cast({
+        templates: [
+          { template: shaken, item: { uuid: 'x', compendiumSource: SRD_PROTECTION } },
+          { template: flee, item: { uuid: 'x', compendiumSource: SRD_PROTECTION } },
+        ],
+      });
+      assert.deepStrictEqual(
+        snapshot.templates.map(({ name, key }) => ({ name, key })),
+        [
+          { name: 'Shaken', key: `${SRD_PROTECTION}.ActiveEffect.tmplShaken000000` },
+          { name: 'Flee', key: `${SRD_PROTECTION}.ActiveEffect.tmplFlee00000000` },
+        ],
+      );
+      assert.deepStrictEqual(snapshot.templates[0].changes, [{ target: 'ap', type: 'add', value: 3 }]);
+      assert.deepStrictEqual(snapshot.templates[1].changes, []);
+      assert.deepStrictEqual(validateSnapshot(snapshot), { valid: true });
+    });
   });
 
   describe('validateSnapshot', function () {
@@ -200,6 +223,75 @@ describe('applied-effects', function () {
     it('refuses something that is not a snapshot at all', function () {
       assert.strictEqual(validateSnapshot(undefined).valid, false);
       assert.strictEqual(validateSnapshot('Protection').valid, false);
+    });
+  });
+
+  describe('alternative template selection', function () {
+    const entry = (id, name) => ({
+      key: `Item.spell00000000001.ActiveEffect.${id}`,
+      name,
+      changes: [],
+      duration: { clock: 'none' },
+    });
+    const first = entry('tmplShaken000000', 'Shaken');
+    const second = entry('tmplFlee00000000', 'Flee');
+    const third = entry('tmplComa00000000', 'Coma');
+    const snapshot = (...templates) => ({ templates });
+
+    describe('templateChoices', function () {
+      it('offers each alternative as its own unchecked choice', function () {
+        assert.deepStrictEqual(templateChoices(snapshot(first, second)), {
+          alternatives: true,
+          choices: [
+            { index: 0, key: first.key, name: 'Shaken', selected: false },
+            { index: 1, key: second.key, name: 'Flee', selected: false },
+          ],
+        });
+      });
+
+      it('treats the only template as chosen, with no choice to make', function () {
+        assert.deepStrictEqual(templateChoices(snapshot(first)), {
+          alternatives: false,
+          choices: [{ index: 0, key: first.key, name: 'Shaken', selected: true }],
+        });
+      });
+    });
+
+    describe('selectedTemplates', function () {
+      it('applies the only template of a one-template snapshot without a selection', function () {
+        assert.deepStrictEqual(selectedTemplates(snapshot(first), []), {
+          entries: [first],
+          indices: [0],
+          complete: true,
+        });
+      });
+
+      it('refuses an empty selection when a snapshot holds alternatives', function () {
+        assert.deepStrictEqual(selectedTemplates(snapshot(first, second), []), {
+          entries: [],
+          indices: [],
+          complete: false,
+        });
+      });
+
+      it('applies only the chosen alternatives, in snapshot order and once each', function () {
+        assert.deepStrictEqual(selectedTemplates(snapshot(first, second, third), [2, 0, 0]), {
+          entries: [first, third],
+          indices: [0, 2],
+          complete: true,
+        });
+      });
+
+      it('refuses an unknown or non-index selection', function () {
+        const alternatives = snapshot(first, second);
+        for (const selected of [[2], [-1], [0, 9], ['0'], [0.5], '0']) {
+          assert.deepStrictEqual(
+            selectedTemplates(alternatives, selected),
+            { entries: [], indices: [], complete: false },
+            JSON.stringify(selected),
+          );
+        }
+      });
     });
   });
 
@@ -378,18 +470,29 @@ describe('applied-effects', function () {
 
   describe('appliedEffectId', function () {
     const ally = 'Actor.ally000000000001';
+    const shaken = `${SRD_PROTECTION}.ActiveEffect.tmplShaken000000`;
+    const flee = `${SRD_PROTECTION}.ActiveEffect.tmplFlee00000000`;
 
     it('derives the same document id from the same confirmation, recipient and template', function () {
-      const id = appliedEffectId('application00001', ally, 0);
+      const id = appliedEffectId('application00001', ally, shaken);
       assert.match(id, /^[a-zA-Z0-9]{16}$/);
-      assert.strictEqual(appliedEffectId('application00001', ally, 0), id);
+      assert.strictEqual(appliedEffectId('application00001', ally, shaken), id);
     });
 
     it('derives another id for another confirmation, recipient or template', function () {
-      const id = appliedEffectId('application00001', ally, 0);
-      assert.notStrictEqual(appliedEffectId('application00002', ally, 0), id);
-      assert.notStrictEqual(appliedEffectId('application00001', 'Scene.s.Token.goblin0000000001', 0), id);
-      assert.notStrictEqual(appliedEffectId('application00001', ally, 1), id);
+      const id = appliedEffectId('application00001', ally, shaken);
+      assert.notStrictEqual(appliedEffectId('application00002', ally, shaken), id);
+      assert.notStrictEqual(appliedEffectId('application00001', 'Scene.s.Token.goblin0000000001', shaken), id);
+      assert.notStrictEqual(appliedEffectId('application00001', ally, flee), id);
+    });
+
+    it('derives a stable id per template key, independent of its position in a snapshot', function () {
+      const ids = (entries) =>
+        Object.fromEntries(entries.map((key) => [key, appliedEffectId('application00001', ally, key)]));
+      const forward = ids([shaken, flee]);
+      const reversed = ids([flee, shaken]);
+      assert.deepStrictEqual(reversed, forward);
+      assert.notStrictEqual(forward[shaken], forward[flee]);
     });
   });
 
@@ -424,6 +527,51 @@ describe('applied-effects', function () {
         effect(),
       ],
     };
+
+    it('flags only the chosen alternative templates as duplicates and leaves other branches to end', function () {
+      const effects = [
+        { id: 'shaken', name: 'Shaken', system: { applied: { templateKey: 'fear-shaken', magnitude: 1 } } },
+        { id: 'ward', name: 'Fanaticism', system: { applied: { templateKey: 'fan', magnitude: 2 } } },
+      ];
+      const flee = plan({ receipts: [], effects, templates: [{ key: 'fear-flee', name: 'Flee' }], decisions: {} });
+      assert.deepStrictEqual(
+        flee.existing.map(({ id, duplicate }) => [id, duplicate]),
+        [
+          ['shaken', false],
+          ['ward', false],
+        ],
+      );
+      assert.strictEqual(flee.complete, true);
+      const fleeEndingShaken = plan({
+        receipts: [],
+        effects,
+        templates: [{ key: 'fear-flee', name: 'Flee' }],
+        decisions: { shaken: 'end' },
+      });
+      assert.deepStrictEqual(fleeEndingShaken.endIds, ['shaken']);
+      const shaken = plan({
+        receipts: [],
+        effects,
+        templates: [{ key: 'fear-shaken', name: 'Shaken' }],
+        decisions: {},
+      });
+      assert.deepStrictEqual(
+        shaken.existing.map(({ id, duplicate }) => [id, duplicate]),
+        [
+          ['shaken', true],
+          ['ward', false],
+        ],
+      );
+      assert.strictEqual(shaken.complete, false);
+      const replaced = plan({
+        receipts: [],
+        effects,
+        templates: [{ key: 'fear-shaken', name: 'Shaken' }],
+        decisions: { shaken: 'replace' },
+      });
+      assert.strictEqual(replaced.complete, true);
+      assert.deepStrictEqual(replaced.endIds, ['shaken']);
+    });
 
     it('requires a decision for each key or name match and lists other applied effects', function () {
       const result = plan(review);
