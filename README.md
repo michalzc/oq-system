@@ -148,7 +148,8 @@ when sources change, and refresh the browser after each rebuild.
   [docs/packs/README.md](docs/packs/README.md). Not part of `yarn build`: run it after editing the docs and commit the
   result.
 - `yarn dev` (alias `yarn build:watch`): rebuild code, Less styles, YAML metadata, and public assets on change, removing
-  stale generated output while preserving `build/packs/` and unrelated files.
+  stale generated output while preserving `build/packs/` and unrelated files. It also watches for new, renamed,
+  deleted, and atomically replaced inputs.
 - `yarn clean`: remove generated `build/` and legacy `dist/` output. Refuses, removing nothing, while Foundry holds
   a generated compendium open or when open packs cannot be checked: return the world to Setup or stop `start-dev`,
   then retry. Do not use `start-dev restart-world` first, because it reopens the packs.
@@ -163,7 +164,9 @@ running. A browser refresh does not reopen Foundry's databases. Code builds and 
 code, metadata, and copied public assets while preserving `build/packs/` and unrelated files, tracking generated
 files in `.oq-build-manifest.json` in each output directory: a compiled pack whose source was removed stays until
 `yarn build:packs` or `yarn clean` removes it. Stop the watcher before cleaning so it does not recreate output.
-Restart the watcher after adding new public assets or language files.
+New, renamed, deleted, and atomically replaced public assets, templates, language catalogs, and metadata trigger
+watch rebuilds without restarting the watcher. If a watch build fails, the previous live output and compiled packs
+stay untouched and the watcher rebuilds on the next valid edit.
 
 Run `yarn test`, `yarn lint`, and `yarn build` before submitting changes. Lint checks JavaScript, Less,
 and Handlebars syntax and markup.

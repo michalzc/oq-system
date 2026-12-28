@@ -1,7 +1,20 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { cp, mkdir, mkdtemp, open, readdir, readFile, readlink, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  open,
+  readdir,
+  readFile,
+  readlink,
+  rename,
+  rm,
+  stat,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -19,6 +32,16 @@ async function writeProjectFile(root, name, content) {
   const path = join(root, name);
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, content);
+}
+
+async function atomicWrite(path, content) {
+  const temporary = `${path}.tmp-${process.pid}`;
+  await writeFile(temporary, content);
+  await rename(temporary, path);
+}
+
+async function readBuiltJson(root, name) {
+  return JSON.parse(await readFile(join(root, 'build', name), 'utf8'));
 }
 
 async function copyProjectFiles(root) {
@@ -180,23 +203,37 @@ async function startWatcher(root) {
     return output;
   }
   const buildCount = () => [...output.matchAll(/built in /g)].length;
-  async function waitForBuild(previous = 0) {
-    const deadline = Date.now() + 15000;
-    while (buildCount() <= previous && child.exitCode === null && child.signalCode === null && Date.now() < deadline) {
+  const failureCount = () => [...output.matchAll(/Build failed with /g)].length;
+  const alive = () => child.exitCode === null && child.signalCode === null;
+  async function waitFor(predicate, message, timeout = 15000) {
+    const deadline = Date.now() + timeout;
+    await readOutput();
+    while (!predicate() && alive() && Date.now() < deadline) {
       await delay(50);
       await readOutput();
     }
-    assert.ok(buildCount() > previous, `Watch build did not finish:\n${await readOutput()}`);
+    assert.ok(predicate(), `${message}:\n${await readOutput()}`);
     // Allow the watcher to settle before making the next independent change.
     await delay(200);
     await readOutput();
+  }
+  async function waitForBuild(previous = 0) {
+    await waitFor(() => buildCount() > previous, 'Watch build did not finish');
   }
   async function change(action) {
     const previous = buildCount();
     await action();
     await waitForBuild(previous);
   }
-  return { change, waitForBuild };
+  async function fail(action) {
+    const previousBuild = buildCount();
+    const previousFailure = failureCount();
+    await action();
+    await waitFor(() => failureCount() > previousFailure, 'Watch build did not fail');
+    assert.equal(buildCount(), previousBuild, `Failed watch build unexpectedly succeeded:\n${await readOutput()}`);
+    assert.ok(alive(), `Watcher exited after a failed build:\n${await readOutput()}`);
+  }
+  return { change, waitForBuild, fail, alive };
 }
 
 describe('Vite output cleanup build', function () {
@@ -285,6 +322,139 @@ describe('Vite output cleanup build', function () {
     assert.ok((await stat(join(root, 'build', 'module', 'oq.js'))).isFile());
     assert.equal((await readLevelDB(pack, PACK_ITEM_KEY)).name, PACK_ITEM_NAME);
     assert.equal(await readFile(join(root, 'build', 'unrelated-watch.txt'), 'utf8'), 'keep');
+  });
+
+  it('Should watch YAML catalogs for creation, edit, rename, deletion and atomic replacement', async function () {
+    const root = await createFixture();
+    await buildPacks(root);
+    const pack = join(root, 'build', 'packs', 'gear');
+    const watcher = await startWatcher(root);
+    await watcher.waitForBuild();
+
+    const langDir = join(root, 'src', 'lang');
+    const builtLangDir = join(root, 'build', 'lang');
+    assert.deepEqual(await readBuiltJson(root, 'lang/en.json'), { OQ: { Test: 'Test' } });
+
+    await watcher.change(() => writeProjectFile(root, 'src/lang/new.yaml', 'OQ:\n  New: Created\n'));
+    assert.deepEqual(await readBuiltJson(root, 'lang/new.json'), { OQ: { New: 'Created' } });
+
+    await watcher.change(() => writeProjectFile(root, 'src/lang/new.yaml', 'OQ:\n  New: Edited\n'));
+    assert.deepEqual(await readBuiltJson(root, 'lang/new.json'), { OQ: { New: 'Edited' } });
+
+    await watcher.change(() => rename(join(langDir, 'new.yaml'), join(langDir, 'renamed.yaml')));
+    assert.deepEqual(await readBuiltJson(root, 'lang/renamed.json'), { OQ: { New: 'Edited' } });
+    await assert.rejects(stat(join(builtLangDir, 'new.json')), { code: 'ENOENT' });
+
+    await watcher.change(() => rm(join(langDir, 'renamed.yaml')));
+    await assert.rejects(stat(join(builtLangDir, 'renamed.json')), { code: 'ENOENT' });
+    assert.deepEqual(await readdir(builtLangDir), ['en.json']);
+
+    await watcher.change(() => atomicWrite(join(langDir, 'en.yaml'), 'OQ:\n  Test: Atomic replacement\n'));
+    assert.deepEqual(await readBuiltJson(root, 'lang/en.json'), { OQ: { Test: 'Atomic replacement' } });
+
+    const systemPath = join(root, 'src', 'system.yaml');
+    const systemSource = await readFile(systemPath, 'utf8');
+    await watcher.change(() => atomicWrite(systemPath, systemSource.replace('version: 0.0.0', 'version: 1.2.3')));
+    const manifest = await readBuiltJson(root, 'system.json');
+    assert.equal(manifest.version, '1.2.3');
+    assert.equal(manifest.id, 'oq');
+
+    await watcher.change(() => writeProjectFile(root, 'src/lang/en.yaml', 'OQ:\n  Test: After replacement\n'));
+    assert.deepEqual(await readBuiltJson(root, 'lang/en.json'), { OQ: { Test: 'After replacement' } });
+    assert.equal((await readLevelDB(pack, PACK_ITEM_KEY)).name, PACK_ITEM_NAME);
+  });
+
+  it('Should watch nested public assets and templates for creation, edit, rename and deletion', async function () {
+    const root = await createFixture();
+    await buildPacks(root);
+    const pack = join(root, 'build', 'packs', 'gear');
+    const watcher = await startWatcher(root);
+    await watcher.waitForBuild();
+
+    const cases = [
+      ['src/public/templates/new/nested/partial.hbs', 'templates/new/nested/partial.hbs', '<p>New partial</p>\n'],
+      [
+        'src/public/assets/new/nested/icon.svg',
+        'assets/new/nested/icon.svg',
+        '<svg xmlns="http://www.w3.org/2000/svg"/>\n',
+      ],
+    ];
+    for (const [sourceName, builtName, initial] of cases) {
+      await mkdir(join(root, dirname(sourceName)), { recursive: true });
+      // Let the native directory watcher register the new directories before the file appears.
+      await delay(100);
+      await watcher.change(() => writeFile(join(root, sourceName), initial));
+      assert.equal(await readFile(join(root, 'build', builtName), 'utf8'), initial);
+
+      const edited = `${initial}<!-- edited -->\n`;
+      await watcher.change(() => writeProjectFile(root, sourceName, edited));
+      assert.equal(await readFile(join(root, 'build', builtName), 'utf8'), edited);
+
+      const renamedSource = sourceName.replace('/nested/', '/nested/renamed-');
+      const renamedBuilt = builtName.replace('/nested/', '/nested/renamed-');
+      await watcher.change(() => rename(join(root, sourceName), join(root, renamedSource)));
+      assert.equal(await readFile(join(root, 'build', renamedBuilt), 'utf8'), edited);
+      await assert.rejects(stat(join(root, 'build', builtName)), { code: 'ENOENT' });
+
+      await watcher.change(() => rm(join(root, renamedSource)));
+      await assert.rejects(stat(join(root, 'build', renamedBuilt)), { code: 'ENOENT' });
+    }
+    assert.equal((await readLevelDB(pack, PACK_ITEM_KEY)).name, PACK_ITEM_NAME);
+  });
+
+  it('Should rebuild after atomic replacement of the code entry and a follow-up edit', async function () {
+    const root = await createFixture();
+    await buildPacks(root);
+    const pack = join(root, 'build', 'packs', 'gear');
+    const watcher = await startWatcher(root);
+    await watcher.waitForBuild();
+
+    const entry = join(root, 'src', 'module', 'oq.js');
+    const original = await readFile(entry, 'utf8');
+    const replacedMarker = 'watch-entry-replaced-marker';
+    await watcher.change(() => atomicWrite(entry, `${original}\nexport const watchMarker = '${replacedMarker}';\n`));
+    assert.ok((await readFile(join(root, 'build', 'module', 'oq.js'), 'utf8')).includes(replacedMarker));
+
+    const followUpMarker = 'watch-entry-follow-up-marker';
+    await watcher.change(() => writeFile(entry, `${original}\nexport const watchMarker = '${followUpMarker}';\n`));
+    const built = await readFile(join(root, 'build', 'module', 'oq.js'), 'utf8');
+    assert.ok(built.includes(followUpMarker));
+    assert.ok(!built.includes(replacedMarker));
+    assert.equal((await readLevelDB(pack, PACK_ITEM_KEY)).name, PACK_ITEM_NAME);
+  });
+
+  it('Should preserve live output and recover after failed watch builds', async function () {
+    const root = await createFixture();
+    await buildPacks(root);
+    const pack = join(root, 'build', 'packs', 'gear');
+    const watcher = await startWatcher(root);
+    await watcher.waitForBuild();
+
+    const liveBefore = await snapshot(join(root, 'build'));
+    const badCatalog = join(root, 'src', 'lang', 'bad.yaml');
+    await watcher.fail(() => writeFile(badCatalog, 'broken: [unclosed\n'));
+    assert.deepEqual(await snapshot(join(root, 'build')), liveBefore);
+    await assert.rejects(stat(join(root, 'build', 'lang', 'bad.json')), { code: 'ENOENT' });
+    assert.equal((await readLevelDB(pack, PACK_ITEM_KEY)).name, PACK_ITEM_NAME);
+    assert.ok(watcher.alive());
+
+    await watcher.change(() => writeFile(badCatalog, 'fixed: true\n'));
+    assert.deepEqual(await readBuiltJson(root, 'lang/bad.json'), { fixed: true });
+
+    await watcher.change(() => writeFile(join(root, 'src', 'lang', 'after.yaml'), 'name: After recovery\n'));
+    assert.deepEqual(await readBuiltJson(root, 'lang/after.json'), { name: 'After recovery' });
+
+    const entry = join(root, 'src', 'module', 'oq.js');
+    const originalEntry = await readFile(entry, 'utf8');
+    const beforeSyntax = await snapshot(join(root, 'build'));
+    await watcher.fail(() => writeFile(entry, 'export const broken = ;\n'));
+    assert.deepEqual(await snapshot(join(root, 'build')), beforeSyntax);
+    assert.equal((await readLevelDB(pack, PACK_ITEM_KEY)).name, PACK_ITEM_NAME);
+    assert.ok(watcher.alive());
+
+    await watcher.change(() => writeFile(entry, originalEntry));
+    assert.ok((await readFile(join(root, 'build', 'module', 'oq.js'), 'utf8')).includes('oq-build-fixture'));
+    assert.equal((await readLevelDB(pack, PACK_ITEM_KEY)).name, PACK_ITEM_NAME);
   });
 
   it('Should clean only its output directory and leave the default build untouched', async function () {
