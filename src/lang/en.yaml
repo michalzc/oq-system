@@ -212,6 +212,7 @@ OQ:
     AddChange: Add change
     AddEffect: Add effect
     ChangedByEffects: Changed by effects
+    ChooseCharacteristic: Choose a characteristic
     ChooseGroup: Choose a skill group
     ChooseSkill: Choose a skill
     ChooseStandardSkill: Choose a basic skill
@@ -277,6 +278,7 @@ OQ:
     Selector: Applies to
     Selectors:
       all: All skills
+      characteristic: Skills based on
       group: Skill group
       skill: Named skill
       standard: Standard skill
@@ -322,7 +324,7 @@ OQ:
       disabled: Disabled
       enabled: Enabled
       missingTarget: Missing target
-      noSkillChosen: No skill or group chosen
+      noSkillChosen: No skills chosen
     Target: Target
     Targets:
       ap: Armour points

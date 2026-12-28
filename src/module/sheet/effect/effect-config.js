@@ -1,5 +1,6 @@
 import { DURATION_CLOCKS, TIME_UNITS } from '../../utils/applied-effects.js';
 import {
+  CHARACTERISTICS,
   EFFECT_ROLES,
   EFFECT_TARGETS,
   effectChangesToSave,
@@ -19,9 +20,9 @@ const FormDataExtended = foundry.applications.ux.FormDataExtended;
  * changes it does not manage (made by macros or modules) are only listed, and saved back exactly as stored. A
  * template ("apply to recipient") also edits the duration its applied copies get, kept in its system data; core's
  * statuses and duration stay hidden until the conditions and clocks chunks add them. A skill test change applies to a
- * named skill among the owner's skills, a standard skill from the SRD basic skills, a skill group or all skills; a
- * template offers the last three without a named skill item. It may be conditional, with a text saying when it
- * applies. One bound to a deleted or missing skill shows a missing target until repaired.
+ * named skill among the owner's skills, a standard skill from the SRD basic skills, a skill group, the skills based on
+ * a characteristic or all skills; a template offers all but the named skill. It may be conditional, with a text saying
+ * when it applies. One bound to a deleted or missing skill shows a missing target until repaired.
  */
 export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffectConfig {
   static DEFAULT_OPTIONS = {
@@ -81,10 +82,10 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
   }
 
   /**
-   * The selector of a skill test change: its type (standard skill, named skill, skill group, all skills, narrowed to
-   * the types its role allows) and, for a standard skill, the fixed basic skills list; for a named skill, the owner's
-   * skills by name with a "missing target" option keeping a binding to a skill the owner no longer has; for a group,
-   * the skill groups. All but all skills have a blank option while none is chosen.
+   * The selector of a skill test change: its type (`SKILL_TEST_SELECTORS`, narrowed to the types its role allows)
+   * and, for a standard skill, the fixed basic skills list; for a named skill, the owner's skills by name with a
+   * "missing target" option keeping a binding to a skill the owner no longer has; for a group, the skill groups; for a
+   * characteristic, the characteristics. All but all skills have a blank option while none is chosen.
    * @param {object} change from the list entry
    */
   #selectorContext(change) {
@@ -132,6 +133,15 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
         })),
       ];
       context.valueLabel = 'OQ.Effects.SkillGroup';
+    } else if (selectorType === 'characteristic') {
+      context.valueOptions = [
+        ...choose('OQ.Effects.ChooseCharacteristic'),
+        ...CHARACTERISTICS.map((key) => ({
+          value: key,
+          label: game.i18n.localize(`OQ.Labels.CharacteristicsNames.${key}.label`),
+        })),
+      ];
+      context.valueLabel = 'OQ.Effects.Characteristic';
     }
     return context;
   }

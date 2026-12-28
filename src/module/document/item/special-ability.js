@@ -15,7 +15,8 @@ export class OQSpecialAbility extends OQBaseItem {
 
   /**
    * The effective value, from effective characteristics, and the learned value, from unmodified ones, which Master
-   * eligibility reads. Rolled abilities get the contributions of all-skills test changes only.
+   * eligibility reads. Rolled abilities get the contributions of test changes on all skills or on a
+   * characteristic their own formula references.
    */
   calculateRollValues() {
     if (this.parent && this.system.formula) {
@@ -30,7 +31,7 @@ export class OQSpecialAbility extends OQBaseItem {
           return {
             value,
             learnedValue,
-            ...skillTestContributions({}, actorData.effectChanges),
+            ...skillTestContributions({ formula: this.system.formula }, actorData.effectChanges),
           };
         }
       } catch (e) {

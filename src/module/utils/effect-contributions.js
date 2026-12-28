@@ -20,12 +20,12 @@ export const SKILL_GROUPS = Object.freeze(['resistance', 'combat', 'knowledge', 
 
 /**
  * The selectors of skill test changes: a named skill (by item ID), a standard skill (by name slug), a skill group
- * (`SKILL_GROUPS`) or all skills, which takes no value.
+ * (`SKILL_GROUPS`), the skills based on a characteristic (`CHARACTERISTICS`) or all skills, which takes no value.
  */
-export const SKILL_TEST_SELECTORS = Object.freeze(['skill', 'standard', 'group', 'all']);
+export const SKILL_TEST_SELECTORS = Object.freeze(['skill', 'standard', 'group', 'characteristic', 'all']);
 
 /** The selectors spell templates may use: a template belongs to its recipient, never to a skill item of the caster. */
-export const TEMPLATE_SKILL_TEST_SELECTORS = Object.freeze(['standard', 'group', 'all']);
+export const TEMPLATE_SKILL_TEST_SELECTORS = Object.freeze(['standard', 'group', 'characteristic', 'all']);
 
 /**
  * The SRD basic skills a standard-skill selector may name, by their name slug. Kept aligned with the basic-skills
@@ -107,8 +107,9 @@ export const EFFECT_TARGETS = Object.freeze({
 });
 
 /**
- * The targets spell templates may name. A template's skill test changes name a standard skill, a skill group or all
- * skills, never a named skill item: a template applies to its recipient, not to the caster's skill list.
+ * The targets spell templates may name. A template's skill test changes name a standard skill, a skill group, a
+ * characteristic or all skills, never a named skill item: a template applies to its recipient, not to the caster's
+ * skill list.
  */
 export const TEMPLATE_TARGETS = Object.freeze([
   'ap',
@@ -372,18 +373,20 @@ export function takesSelector(target, selectorType, role) {
 /**
  * The selector a change names, if its target takes one for the effect's role: `{type: 'skill', value}` names one skill
  * by its item ID, `{type: 'standard', value}` a standard skill by its name slug, `{type: 'group', value}` a skill
- * group, `{type: 'all', value: ''}` every skill. A named, standard or group selector with a blank value has none
- * chosen yet. Undefined without a selector of a type the target takes for the role.
+ * group, `{type: 'characteristic', value}` the skills based on a characteristic, `{type: 'all', value: ''}` every
+ * skill. Any other than all skills has nothing chosen yet while its value is blank. Undefined without a selector of a
+ * type the target takes for the role.
  */
 function changeSelector(change, role) {
   const { type, value } = change.selector ?? {};
   if (!takesSelector(change.target, type, role)) return undefined;
   if (type === 'all') return { type, value: '' };
   if (type === 'group' && !SKILL_GROUPS.includes(value)) return { type, value: '' };
+  if (type === 'characteristic' && !CHARACTERISTICS.includes(value)) return { type, value: '' };
   return { type, value: value ?? '' };
 }
 
-/** Whether a selector names its skill or group, or needs neither. */
+/** Whether a selector names its skill, group or characteristic, or needs none. */
 function isChosen(selector) {
   return selector.type === 'all' || Boolean(selector.value);
 }
@@ -520,11 +523,17 @@ export function attributeContribution(target, unmodified, changes) {
 /**
  * Whether a skill test change applies to a test. A named selector binds by item ID, so a change whose skill was deleted
  * applies to no test, not even of a same-named skill added later. A standard selector matches by the skill's name slug,
- * so it works on any recipient whose skill has that slug. A group selector matches skills of its group; the
- * all-skills selector matches every test, including rolled special abilities, which match nothing else.
+ * so it works on any recipient whose skill has that slug. A group selector matches skills of its group; a
+ * characteristic selector matches tests whose own formula references the characteristic directly; the all-skills
+ * selector matches every test. Rolled special abilities match only the last two.
  * @param {{selector?: {type: string, value: string}}} change
- * @param {{id?: string, slug?: string, group?: string}} test the tested skill's item ID, name slug and group; none for
- *   a special ability
+ * @param {EffectTest} test
+ *
+ * @typedef {object} EffectTest what effects match a test by
+ * @property {string} [id] the tested skill's item ID; absent for a special ability, as are `slug` and `group`
+ * @property {string} [slug] the skill's name slug
+ * @property {string} [group] the skill's group
+ * @property {string} [formula] the skill's or special ability's own base formula
  */
 function matchesTest({ selector }, test) {
   switch (selector?.type) {
@@ -534,6 +543,8 @@ function matchesTest({ selector }, test) {
       return Boolean(test.slug) && selector.value === test.slug;
     case 'group':
       return Boolean(test.group) && selector.value === test.group;
+    case 'characteristic':
+      return referencedCharacteristics(test.formula).includes(selector.value);
     case 'all':
       return true;
     default:
@@ -546,8 +557,7 @@ function matchesTest({ selector }, test) {
  * the matching modifiers applies, whatever their signs and independently of difficulty. When the strongest positive and
  * negative modifiers are equal and opposite, neither applies: the tie is reported for a human to resolve. Conditional
  * modifiers are left out; `withConditionalChoices` adds the chosen ones.
- * @param {{id?: string, slug?: string, group?: string}} test the tested skill's item ID, name slug and group; none for
- *   a special ability
+ * @param {EffectTest} test
  * @param {object[]} changes from `activeEffectChanges`
  * @returns {{value: number, applied?: {effectId: string, name: string, sourceName: string, value: number},
  *   tie?: Array<{effectId: string, name: string, sourceName: string, value: number}>}} `value` is the applied
@@ -595,8 +605,7 @@ function strongestModifier(modifiers) {
  * The skill multiplier of a test of one skill or special ability: the product of the matching multipliers (Demoralise
  * halves combat skills). It applies to the effective skill, rounded down, before difficulty and the magic modifier;
  * see `multipliedSkill` in `utils.js`. Conditional multipliers are left out, as in `skillTestModifier`.
- * @param {{id?: string, slug?: string, group?: string}} test the tested skill's item ID, name slug and group; none for
- *   a special ability
+ * @param {EffectTest} test
  * @param {object[]} changes from `activeEffectChanges`
  * @returns {{value: number, contributions: Array<{effectId: string, name: string, sourceName: string,
  *   value: number}>}} `value` is 1 when no multiplier matches
@@ -618,7 +627,7 @@ function combinedMultiplier(contributions) {
 /**
  * What effects contribute to one test of a skill or special ability: the magic modifier and, when any multiplier
  * matches, the skill multiplier. Skills, weapons, spells and rolled abilities keep both in their roll values.
- * @param {{id?: string, group?: string}} test see `skillTestModifier`
+ * @param {EffectTest} test
  * @param {object[]} changes from `activeEffectChanges`
  * @returns {{magicModifier: ReturnType<typeof skillTestModifier>,
  *   skillMultiplier: ReturnType<typeof skillTestMultiplier>|undefined}}
@@ -638,7 +647,7 @@ function hasRulesText(effect) {
 
 /**
  * What the dialog of one skill or weapon test shows for the person rolling to decide on.
- * @param {{id?: string, slug?: string, group?: string}} test see `skillTestModifier`; for a weapon, its skill
+ * @param {EffectTest} test for a weapon, that of its skill
  * @param {object[]} changes the actor's changes, from `activeEffectChanges`
  * @param {Iterable<object>} actorEffects the actor's own effects, plain data or documents
  * @param {Iterable<object>} [itemEffects] the tested weapon's own effects
@@ -804,7 +813,7 @@ export function formatContribution({ type, value }) {
  * What effects contribute to one test with a weapon: those of tests of its skill (`skillTestContributions`), with the
  * hit modifiers of the weapon's own "this item" definitions competing with the skill's modifiers for the single magic
  * modifier. Hit modifiers never reach the skill, other weapons using it, or combat order.
- * @param {{id?: string, slug?: string, group?: string}} test the weapon's skill's item ID, name slug and group
+ * @param {EffectTest} test that of the weapon's skill
  * @param {object[]} changes the actor's changes, from `activeEffectChanges`
  * @param {Iterable<object>} itemEffects the weapon's own effects, plain data or documents
  * @returns {ReturnType<typeof skillTestContributions>}

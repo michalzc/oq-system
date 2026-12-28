@@ -33,7 +33,7 @@ export class OQSkill extends OQBaseItem {
   /** @override */
   get testedSkill() {
     const { id, slug } = skillIdentity(this);
-    return { id, slug, group: this.system.type };
+    return { id, slug, group: this.system.type, formula: this.system.formula };
   }
 
   /**

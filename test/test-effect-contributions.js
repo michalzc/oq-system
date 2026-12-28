@@ -983,6 +983,91 @@ describe('effect-contributions.js', function () {
     });
   });
 
+  describe('characteristic-based selectors', function () {
+    const onCharacteristic = (value) => ({ type: 'characteristic', value });
+    const lore = { id: 'lore', slug: 'lore', group: 'knowledge', formula: '@int' };
+    const fixed = { id: 'fixed', slug: 'int-lore', group: 'knowledge', formula: '70' };
+    const dodge = { id: 'dodge', slug: 'dodge', group: 'resistance', formula: '@dex+10' };
+    const athletics = { id: 'ath', slug: 'athletics', group: 'resistance', formula: '@dex+@str' };
+    const persistence = { id: 'per', slug: 'persistence', group: 'resistance', formula: '@pow+10' };
+    const befuddle = effect('bef', 'Befuddle', [selectedTest(onCharacteristic('int'), -20)]);
+
+    it('applies Befuddle to INT-based skills only, not to a fixed percentage or a DEX-based skill', function () {
+      const changes = activeEffectChanges([befuddle]);
+
+      assert.deepStrictEqual(
+        [lore, fixed, dodge].map((skill) => skillTestModifier(skill, changes).value),
+        [-20, 0, 0],
+      );
+    });
+
+    it('reads only the own formula: a skill reference does not count, a cancelling or braced one does', function () {
+      const changes = activeEffectChanges([befuddle]);
+      const modifier = (formula) => skillTestModifier({ id: 's', formula }, changes).value;
+
+      assert.deepStrictEqual(
+        ['@skills.lore.value', '@int - @int + 50', '@{int} + 10', '', undefined].map(modifier),
+        [0, -20, -20, 0, 0],
+      );
+    });
+
+    it('offers the conditional choices of both characteristics on Athletics, and not those of another skill', function () {
+      const effects = [
+        effect('str', 'Strength', [conditionalTest(onCharacteristic('str'), 20, 'STR-based Athletics only')]),
+        effect('coo', 'Coordination', [conditionalTest(onCharacteristic('dex'), 10, 'DEX-based Athletics only')]),
+        effect('iro', 'Ironmind', [conditionalTest({ type: 'standard', value: 'persistence' }, 30, 'Mental magic')]),
+      ];
+      const choices = (skill) =>
+        skillTestOptions(skill, activeEffectChanges(effects), effects).choices.map(({ name }) => name);
+
+      assert.deepStrictEqual(choices(athletics), ['Strength', 'Coordination']);
+      assert.deepStrictEqual(choices(persistence), ['Ironmind']);
+    });
+
+    it('multiplies, and reaches weapon tests through the formula of their skill', function () {
+      const changes = activeEffectChanges([
+        befuddle,
+        effect('half', 'Halved', [selectedTest(onCharacteristic('int'), 0.5, 'multiply')]),
+      ]);
+
+      const { magicModifier, skillMultiplier } = weaponTestContributions(lore, changes, []);
+      assert.deepStrictEqual([magicModifier.value, skillMultiplier.value], [-20, 0.5]);
+      assert.strictEqual(weaponTestContributions(dodge, changes, []).skillMultiplier, undefined);
+    });
+
+    it('matches a rolled special ability against its own formula', function () {
+      const changes = activeEffectChanges([befuddle]);
+
+      assert.strictEqual(skillTestModifier({ formula: '@int+@pow' }, changes).value, -20);
+      assert.strictEqual(skillTestModifier({ formula: '@pow*3' }, changes).value, 0);
+    });
+
+    it('lists a chosen characteristic as bound whatever skills the owner has, and marks one not chosen', function () {
+      const state = (value) =>
+        effectListEntry(effect('e', 'E', [selectedTest(onCharacteristic(value), -20)]), undefined, { skills: [] })
+          .state;
+
+      assert.strictEqual(state('int'), 'enabled');
+      assert.strictEqual(state(''), 'noSkillChosen');
+    });
+
+    it('saves the characteristic on actor effects and templates, and drops an unknown one', function () {
+      const edited = ['int', 'luck', undefined].map((value) => ({
+        target: 'skillTest',
+        type: 'add',
+        value: -20,
+        selector: onCharacteristic(value),
+      }));
+
+      for (const role of [undefined, 'applyToRecipient']) {
+        assert.deepStrictEqual(
+          effectChangesToSave([], edited, undefined, role).map(({ selector }) => selector),
+          ['int', '', ''].map(onCharacteristic),
+        );
+      }
+    });
+  });
+
   describe('#skillTestMultiplier()', function () {
     const closeCombat = { id: 'cc', group: 'combat' };
     const dodge = { id: 'dodge', group: 'resistance' };
@@ -1395,9 +1480,14 @@ describe('effect-contributions.js', function () {
     ];
     const influenceTest = (value = 20) => selectedTest({ type: 'standard', value: 'influence' }, value);
 
-    it('offers templates standard, group and all skill selectors, never a named skill item', function () {
-      assert.deepStrictEqual(selectorTypes('skillTest', 'applyToRecipient'), ['standard', 'group', 'all']);
-      assert.deepStrictEqual(selectorTypes('skillTest'), ['skill', 'standard', 'group', 'all']);
+    it('offers templates standard, group, characteristic and all skill selectors, never a named skill item', function () {
+      assert.deepStrictEqual(selectorTypes('skillTest', 'applyToRecipient'), [
+        'standard',
+        'group',
+        'characteristic',
+        'all',
+      ]);
+      assert.deepStrictEqual(selectorTypes('skillTest'), ['skill', 'standard', 'group', 'characteristic', 'all']);
       assert.deepStrictEqual(selectorTypes('ap', 'applyToRecipient'), []);
     });
 

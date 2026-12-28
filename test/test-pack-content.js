@@ -419,6 +419,8 @@ function selectorRuleBreaks(change, role, where) {
     if (value !== '') breaks.push(`${where} gives its all-skills selector the value "${value}"`);
   } else if (type === 'group') {
     if (!SKILL_GROUPS.includes(value)) breaks.push(`${where} names the unknown skill group "${value}"`);
+  } else if (type === 'characteristic') {
+    if (!CHARACTERISTICS.includes(value)) breaks.push(`${where} names the unknown characteristic "${value}"`);
   } else if (type === 'standard') {
     if (!basicSkillSlugs.has(value)) {
       breaks.push(`${where} names standard skill "${value}", which is not a slug of a basic-skills pack skill`);
@@ -1040,6 +1042,10 @@ describe('Pack content', function () {
       assert.ok(breaks({ type: 'skill', value: 'npcInfluence' }).some((message) => /allows/.test(message)));
       assert.ok(breaks({ type: 'standard', value: 'stealth' }).some((message) => /not a slug/.test(message)));
       assert.ok(breaks({ type: 'group', value: 'custom' }).some((message) => /unknown skill group/.test(message)));
+      assert.deepEqual(breaks({ type: 'characteristic', value: 'int' }), []);
+      assert.ok(
+        breaks({ type: 'characteristic', value: '' }).some((message) => /unknown characteristic/.test(message)),
+      );
       assert.ok(breaks({ type: 'all', value: 'influence' }).some((message) => /all-skills/.test(message)));
       assert.ok(breaks('influence').some((message) => /malformed selector/.test(message)));
       assert.ok(

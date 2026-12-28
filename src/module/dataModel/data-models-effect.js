@@ -34,7 +34,8 @@ export class OQEffectDataModel extends foundry.data.ActiveEffectTypeDataModel {
           // On skill test changes: the tests the change applies to. `{type: 'skill', value}` names one skill by its
           // item ID, so it never attaches to another skill of the same name; `{type: 'standard', value}` a standard
           // skill by its name slug, matched on the recipient; `{type: 'group', value}` a skill group;
-          // `{type: 'all', value: ''}` every skill. A blank value has no skill or group chosen yet.
+          // `{type: 'characteristic', value}` the skills whose own formula references a characteristic;
+          // `{type: 'all', value: ''}` every skill. A blank value has nothing chosen yet.
           selector: new fields.SchemaField(
             {
               type: new fields.StringField({ required: true, blank: false, choices: SKILL_TEST_SELECTORS }),

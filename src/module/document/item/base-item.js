@@ -120,7 +120,7 @@ export class OQBaseItem extends Item {
   /**
    * The identity of the skill a test of this item rolls, by which effects match the test. Undefined on items whose
    * dialog offers no conditional choices or reminders, and without a skill.
-   * @returns {{id: string, slug: string, group: string}|undefined}
+   * @returns {import('../../utils/effect-contributions.js').EffectTest|undefined}
    */
   get testedSkill() {
     return undefined;

@@ -19,7 +19,8 @@ the code and the invariants the checks enforce.
 
 - `src/module/utils/effect-contributions.js` is the pure rules module: the target vocabulary (`EFFECT_TARGETS`) and
   target sets (`TEMPLATE_TARGETS`, `ACTOR_TARGETS`), selector types (`SKILL_TEST_SELECTORS`: named `skill` by item
-  ID, `standard` by name slug, `group` and `all`; templates only offer standard/group/all), and `STANDARD_SKILLS`
+  ID, `standard` by name slug, `group`, `characteristic` and `all`; templates offer all but `skill`), and
+  `STANDARD_SKILLS`
   (the 31 basic-skill names and slugs aligned with the basic-skills pack).
 - `effectListEntry` resolves list/editor state and `missingTarget`; `effectChangesToSave`/`changeSelector` normalise
   saved selectors; `activeEffectChanges` filters dormant/disabled changes; `skillTestContributions`,
@@ -30,7 +31,9 @@ the code and the invariants the checks enforce.
   data. A selection is never stored on the effect.
 - `OQBaseActor#prepareBaseData` reads actor effect changes once into `effectChanges` before items prepare. Skills
   prepare before weapons and spell casting; `OQSkill#prepareDerivedData` sets `system.slug = makeSlug(this.name)`
-  before `calculateRollValues`, and `skillIdentity()` supplies `{ id, slug }` to the test descriptor. Standard
+  before `calculateRollValues`, and `skillIdentity()` supplies `{ id, slug }` to the test descriptor (`EffectTest`), which also
+  carries the group and the skill's own `formula`. Characteristic selectors match that formula through
+  `referencedCharacteristics`; a rolled ability's descriptor has only its formula. Standard
   selectors match a recipient skill by `slug`; named selectors compare item IDs and intentionally become missing when
   copied to another actor. `OQActiveEffect#ownerSkills` includes `slug` for list resolution.
 - `OQActiveEffect` and item docs apply OpenQuest changes only through `effect-contributions.js`, never core key-path
