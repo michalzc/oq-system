@@ -14,12 +14,12 @@ hook refuses commits there.
 yarn install --frozen-lockfile
 yarn build            # build:packs then build:code, output in build/
 yarn build:quiet      # same, printing the summary on success or diagnostics on failure (agent runs)
-yarn build:code       # Vite: clean stale output (keep build/packs/), bundle JS, compile Less, system.yaml/lang YAML -> JSON, copy src/public
-yarn build:packs      # validate src/packs/ YAML against src/system.yaml, then compile into build/packs/; refuses invalid sources or open/unchecked packs
+yarn build:code       # Vite: remove stale generated output (keep build/packs/ and unrelated files), bundle JS, compile Less, system/lang YAML -> JSON, copy src/public
+yarn build:packs      # validate src/packs/ YAML against src/system.yaml (folders and embedded documents too), then compile into build/packs/; refuses invalid sources or open/unchecked packs
 yarn check:packs      # validate and compile the packs into a temporary directory: checks src/packs/ while a world runs
 yarn build:docs       # regenerate journal sources in src/packs/ from docs/packs/ HTML; not part of build, commit output
 yarn check:docs       # fail if the committed journal sources differ from what build:docs would write (CI runs it)
-yarn dev              # watch mode for code/styles/meta/public assets; cleans stale output, never rebuilds packs
+yarn dev              # watch mode for code/styles/meta/public assets; removes stale generated output, never rebuilds packs
 yarn clean            # remove build/; refuses while packs are open or unchecked (stop Foundry and the watcher first)
 yarn lint             # eslint JS + stylelint Less + eslint on Handlebars templates, --max-warnings 0
 yarn lint:fix
