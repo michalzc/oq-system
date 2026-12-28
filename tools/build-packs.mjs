@@ -1,6 +1,6 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { compilePack } from '@foundryvtt/foundryvtt-cli';
 import { destroyGeneratedPacks, inspectPacks, inspectionProblem, isLockError } from './pack-locks.mjs';
 import { validatePackSources } from './pack-sources.mjs';
@@ -50,6 +50,15 @@ try {
     packs.map((pack) => {
       const sourcePack = join(SRC, ...pack.path.split('/'));
       const destPack = join(outDir, ...pack.path.split('/'));
+      const relativeDestination = relative(resolve(outDir), resolve(destPack));
+      if (
+        relativeDestination === '' ||
+        relativeDestination === '..' ||
+        relativeDestination.startsWith(`..${sep}`) ||
+        isAbsolute(relativeDestination)
+      ) {
+        throw new Error(`Refusing to compile ${pack.path} outside output directory ${outDir}`);
+      }
       console.log(`Compiling ${sourcePack} -> ${destPack}`);
       return compilePack(sourcePack, destPack, { yaml: true, recursive: true, log: !check });
     }),

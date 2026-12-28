@@ -1,27 +1,35 @@
 import { spawn } from 'node:child_process';
-import { once } from 'node:events';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ClassicLevel } from 'classic-level';
 
 const EXIT_CODES = { idle: 0, missing: 0, 'in-use': 1, unavailable: 3 };
 
-export async function runTool(script, root, { args = [], env = {} } = {}) {
-  const child = spawn(process.execPath, [script, ...args], {
+export function runProcess(command, args, { cwd, env = {} } = {}) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, {
+      cwd,
+      env: { ...process.env, ...env },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk;
+    });
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk;
+    });
+    child.once('error', reject);
+    child.once('exit', (code) => resolve({ code, stdout, stderr }));
+  });
+}
+
+export function runTool(script, root, { args = [], env = {} } = {}) {
+  return runProcess(process.execPath, [script, ...args], {
     cwd: root,
-    env: { ...process.env, PATH: join(root, 'empty-bin'), ...env },
-    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { PATH: join(root, 'empty-bin'), ...env },
   });
-  let stdout = '';
-  let stderr = '';
-  child.stdout.on('data', (chunk) => {
-    stdout += chunk;
-  });
-  child.stderr.on('data', (chunk) => {
-    stderr += chunk;
-  });
-  const [code] = await once(child, 'exit');
-  return { code, stdout, stderr };
 }
 
 export async function fakeCli(
@@ -55,6 +63,16 @@ export async function closedPack(destination, sentinel = 'Original') {
   await database.put('sentinel', sentinel);
   await database.close();
   return destination;
+}
+
+export async function readLevelDB(destination, key) {
+  const database = new ClassicLevel(destination, { createIfMissing: false, valueEncoding: 'json' });
+  try {
+    await database.open();
+    return await database.get(key);
+  } finally {
+    await database.close();
+  }
 }
 
 export async function readSentinel(destination) {
