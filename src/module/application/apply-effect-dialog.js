@@ -236,6 +236,28 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
    */
   static async #onConfirm(event, form, formData) {
     if (this.#writing) return;
+    this.#writing = true;
+    let submit;
+    let result;
+    let applied = false;
+    try {
+      submit = form.querySelector('button[type=submit]');
+      submit?.setAttribute('disabled', '');
+      result = await this.#confirm(form, formData);
+      applied = result === 'applied';
+    } finally {
+      this.#writing = false;
+      if (!applied) submit?.removeAttribute('disabled');
+    }
+    if (result === 'applied' || result === 'close') return this.close();
+    if (result === 'render') return this.render();
+  }
+
+  /**
+   * Performs one confirmation while the writing guard is held. Returns what the handler does once the guard is
+   * released: `applied` or `close` closes the dialog, `render` re-renders it; an early refusal returns nothing.
+   */
+  async #confirm(form, formData) {
     this.formState = this.#readForm(form);
     const choice = this.#selectedChoice(formData.object.recipient ?? this.formState.recipient);
     const actor = choice && recipientActor(choice);
@@ -245,7 +267,7 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
       const recovery = await recoverActor(actor);
       if (recovery.status !== 'none' && recovery.status !== 'cleared') {
         notify('OQ.Apply.Failed', 'error');
-        return this.render();
+        return 'render';
       }
     }
     const permitted = actor && (game.user.isGM || actor.isOwner);
@@ -257,7 +279,7 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
       // A refreshed review clears stale repeat/replace/end decisions so a destructive choice is never kept unseen.
       this.formState = { ...this.formState, recipient: undefined, recipients: {} };
       ui.notifications.warn('OQ.Apply.NeedsReview', { localize: true });
-      return this.render();
+      return 'render';
     }
     const snapshot = this.snapshot;
     if (!validateSnapshot(snapshot).valid) {
@@ -267,7 +289,7 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
 
     if (plan.action === 'keep' || plan.action === 'alreadyApplied') {
       notify(plan.action === 'keep' ? 'OQ.Apply.Kept' : 'OQ.Apply.AlreadyApplied');
-      return this.close();
+      return 'close';
     }
 
     const now = clockNow();
@@ -292,37 +314,26 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
       effects,
     });
 
-    this.#writing = true;
-    const submit = form.querySelector('button[type=submit]');
-    submit?.setAttribute('disabled', '');
-    let applied = false;
-    try {
-      const outcome = await applyConfirmation({
-        port: actorPort(actor),
-        guard: sessionGuard(actor),
-        applicationId: this.applicationId,
-        messageId: this.message.id,
-        effects,
-        receipts,
-        endIds: plan.endIds,
-      });
-      if (outcome.status === 'applied') {
-        applied = true;
-        ui.notifications.info(
-          game.i18n.format('OQ.Apply.Applied', {
-            effects: effects.map(({ name }) => name).join(', '),
-            recipient: choice.name,
-          }),
-        );
-      } else {
-        notify('OQ.Apply.Failed', 'error');
-      }
-    } finally {
-      this.#writing = false;
-      if (!applied) submit?.removeAttribute('disabled');
+    const outcome = await applyConfirmation({
+      port: actorPort(actor),
+      guard: sessionGuard(actor),
+      applicationId: this.applicationId,
+      messageId: this.message.id,
+      effects,
+      receipts,
+      endIds: plan.endIds,
+    });
+    if (outcome.status === 'applied') {
+      ui.notifications.info(
+        game.i18n.format('OQ.Apply.Applied', {
+          effects: effects.map(({ name }) => name).join(', '),
+          recipient: choice.name,
+        }),
+      );
+      return 'applied';
     }
-    if (applied) return this.close();
-    return this.render();
+    notify('OQ.Apply.Failed', 'error');
+    return 'render';
   }
 }
 
