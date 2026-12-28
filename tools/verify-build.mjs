@@ -391,12 +391,20 @@ function parseArguments(argv, env) {
   return { tag };
 }
 
-function runCodeBuild(projectRoot, outDir) {
+/**
+ * Builds the project's code into another directory.
+ * @param {string} projectRoot
+ * @param {string} outDir
+ */
+export function runCodeBuild(projectRoot, outDir) {
   const viteCli = join(projectRoot, 'node_modules', 'vite', 'bin', 'vite.js');
   const env = { ...process.env };
   delete env.FOUNDRY_ADMIN_PASSWORD;
   delete env.FOUNDRY_ADMIN_USERNAME;
-  const result = spawnSync(process.execPath, [viteCli, 'build', '--outDir', outDir, '--logLevel', 'warn'], {
+  // Vite refuses a second build of a project while a watcher runs. The lock would protect nothing here: the output is a
+  // directory of its own.
+  const args = [viteCli, 'build', '--outDir', outDir, '--logLevel', 'warn', '--bypass-lock'];
+  const result = spawnSync(process.execPath, args, {
     cwd: projectRoot,
     env,
     encoding: 'utf8',

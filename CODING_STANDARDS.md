@@ -63,6 +63,9 @@ sheets do; other applications register in `document.apps`, see `foundry-dev-docs
 ApplicationV2) or reads it at the moment of use. A form that saves on change re-reads the stored state, so an edit
 made elsewhere since it rendered is neither shown stale nor overwritten.
 
+A value a dialog derives from its own inputs is redrawn when they change, so the person sees the outcome they are about
+to confirm (ticking a conditional choice shows the tie it makes before the roll).
+
 ## Writes use values without effects
 
 A document update computed from prepared data reads the values without effects (a characteristic's `base` and

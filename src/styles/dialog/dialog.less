@@ -4,7 +4,7 @@
   .dialog-header {
     margin: 0;
     padding: 10px 5px 5px;
-    background-color: @dark-color;
+    background-color: var(--oq-accent);
     background-blend-mode: multiply;
     color: @base-color;
 
@@ -50,14 +50,14 @@
     }
 
     label {
-      color: @dark-color;
+      color: var(--oq-accent);
     }
 
     // A label without a field, such as the magic modifier's, looks like the others.
     .roll-params .label {
       .label-font();
 
-      color: @dark-color;
+      color: var(--oq-accent);
     }
 
     .magic-modifier-tie {
@@ -71,11 +71,11 @@
     .conditional-choices,
     .reminders {
       margin-top: 0.5em;
-      border-color: var(--section-color, @dark-color);
+      border-color: var(--oq-accent);
       font-size: var(--font-size-14);
 
       legend {
-        color: var(--section-color, @dark-color);
+        color: var(--oq-accent);
       }
 
       .hint {
@@ -110,7 +110,7 @@
     input[type='text'],
     input[type='number'] {
       border: 0;
-      border-bottom: 1px solid @dark-color;
+      border-bottom: 1px solid var(--oq-accent);
       min-width: 0;
       width: 100%;
       text-align: center;
@@ -147,28 +147,6 @@
       input {
         min-width: 0;
         width: 100%;
-      }
-    }
-  }
-
-  .npc {
-    .dialog-header {
-      background-color: @npc-dark-color;
-    }
-
-    .dialog-body {
-      label {
-        color: @npc-dark-color;
-      }
-
-      .conditional-choices,
-      .reminders {
-        --section-color: @npc-dark-color;
-      }
-
-      input[type='text'],
-      input[type='number'] {
-        border-bottom-color: @npc-dark-color;
       }
     }
   }
@@ -236,11 +214,11 @@
     font-size: var(--font-size-14);
 
     fieldset {
-      border-color: @dark-color;
+      border-color: var(--oq-accent);
     }
 
     legend {
-      color: @dark-color;
+      color: var(--oq-accent);
     }
 
     // Core's 40px number box cuts off "-100" in the OQ font.
@@ -265,7 +243,7 @@
 
     .tag {
       padding: 0 0.3em;
-      border: 1px solid @dark-color;
+      border: 1px solid var(--oq-accent);
       border-radius: 3px;
       font-size: var(--font-size-12);
     }

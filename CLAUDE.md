@@ -33,18 +33,19 @@ npx mocha test/test-roll.js -g 'mastered'   # filter by test name
 ```
 
 Before submitting changes, run `yarn test:quiet`, `yarn lint`, `yarn build:quiet` and `yarn verify:build` (use
-`yarn test` and `yarn build` for full output), and `yarn check:docs` after editing `docs/packs/`. Foundry need not be stopped: once the world is
-left for Setup (Return to Setup), `yarn build` runs; while the dev world runs, `yarn build:code` and
-`yarn check:packs` stand in for it. A pre-commit hook refuses commits on `master`, then runs lint-staged (eslint --fix,
-stylelint, prettier, check:docs, check:docs:links). Prettier: single quotes, trailing commas, 120 columns.
+`yarn test` and `yarn build` for full output), and `yarn check:docs` after editing `docs/packs/`. Foundry need not be stopped:
+once the world is left for Setup (Return to Setup), `yarn build` runs; while the dev world runs, `yarn check:packs` and
+`yarn build:code` stand in for it; under `start-dev --watch` the watcher builds the code and Vite refuses
+`yarn build:code`, so use `start-dev reload`. A pre-commit hook refuses commits on `master`, then runs lint-staged (eslint
+--fix, stylelint, prettier, check:docs, check:docs:links). Prettier: single quotes, trailing commas, 120 columns.
 
 The optional Nix shell (`direnv allow` / `nix develop`) comes from the shared
 [`michalzc/foundry-dev`](https://github.com/michalzc/foundry-dev) flake (read its README before changing `flake.nix`).
 It provides `start-dev [--watch] [--headless]`, which builds the system and runs Foundry with the `oq-dev` world, and
-`start-dev test`, which runs the configured browser suite (`tools/foundry/apply-effect.mjs`; only `oq-dev` is
-allowed) through the shared foundry-dev runner; the [dev-world-qa](.agents/skills/dev-world-qa/SKILL.md) skill has its
-commands (`status`, `reload`, `restart-world`, `test`) and which one publishes which edit. Follow it before launching
-Foundry and for any in-world QA.
+`start-dev test`, which runs the configured browser suites (`tools/foundry/`; only `oq-dev` is allowed) through the
+shared foundry-dev runner; the [dev-world-qa](.agents/skills/dev-world-qa/SKILL.md) skill has its commands (`status`,
+`reload`, `restart-world`, `test`) and which one publishes which edit. Follow it before launching Foundry and for any
+in-world QA.
 
 The shell creates the `foundryvtt-api` symlink to the Foundry sources, the place to look up Foundry v14 APIs. It also
 links `foundry-dev-docs` to the shared foundry-dev docs from the revision pinned in `flake.lock`;
@@ -78,19 +79,21 @@ config maps, `documentTypes` in `src/system.yaml`, and `src/lang/en.yaml` (`TYPE
    Items may read only `actor.getDataForItems()` (level-1 attributes plus skills prepared so far).
 3. `prepareDerivedData` — attributes that need prepared items (e.g. armour points).
 
-OpenQuest effect changes (those with a `target`) are applied only by the pure `utils/effect-contributions.js`, never
-by core key-path application, and never written back to source; `OQBaseActor#effectAttribute` gives an attribute's
+OpenQuest effect changes (those with a `target`) are applied only by the pure `utils/effect-contributions.js`, never by
+core key-path application, and never written back to source; `OQBaseActor#effectAttribute` gives an attribute's
 effective value and its tooltip breakdown. Current HP and MP follow a maximum changed by an effect: the client that
-created, updated or deleted the effect calls `OQBaseActor#followMaximums` once; preparation never moves points.
-Effect data, selectors, applied-effect plans and the Apply dialog are mapped in
-[docs/agents/effects.md](docs/agents/effects.md): read it before changing effects, templates or application.
+created, updated or deleted the effect calls `OQBaseActor#followMaximums` once; preparation never moves points. Effect
+data, selectors, applied-effect plans, the Apply dialog and the path of a test roll from item to chat card are mapped in
+[docs/agents/effects.md](docs/agents/effects.md): read it before changing effects, templates, application or test
+dialogs and cards.
 
 Items compute `system.rollValues` / `system.damageRollValues` in their own `prepareDerivedData`.
 
 **UI** is all ApplicationV2: sheets extend `HandlebarsApplicationMixin(ActorSheetV2/ItemSheetV2)` with static
-`DEFAULT_OPTIONS.actions` handlers; dialogs live in `application/`. Templates are in `src/public/templates/`
-(preloaded in `init/preload-templates.js`). Sheets keep the light parchment theme (`theme-light` class). Vite runs with
-`keepNames: true` because Foundry persists sheet identifiers derived from class names — do not rename sheet classes.
+`DEFAULT_OPTIONS.actions` handlers; dialogs live in `application/`. Templates are in `src/public/templates/` (preloaded
+in `init/preload-templates.js`). Sheets keep the light parchment theme (`theme-light` class); styles take the PC or NPC
+colour from `var(--oq-accent)`. Vite runs with `keepNames: true` because Foundry persists sheet identifiers derived from
+class names — do not rename sheet classes.
 
 **Rolls and chat**: `utils/roll.js` (percentile test results, damage), dialogs in `application/*-roll-dialog.js`,
 chat card templates in `templates/chat/`, chat-card button handling in `chat-handlers/updates-from-chat.js`, chat
@@ -141,11 +144,6 @@ Mocha with Node `assert` / `expect.js`, run in plain Node without Foundry. Tests
 `src/module/` and stub the globals they need (e.g. `globalThis.CONFIG = { OQ: { RollConfig } }`), so logic meant to
 be tested should stay free of direct Foundry API calls at import time. Recovery code follows
 `CODING_STANDARDS.md` (Recovery keeps state until success); its tests exercise each failure path named there.
-`test/test-build-output.js` covers stale-output cleanup and Vite watch mode, including new, renamed, deleted and
-atomically replaced assets, templates, catalogs, metadata and code, plus recovery after failed builds.
-`test/test-qa-effect-suite.js` tests the `start-dev test` browser suite in `tools/foundry/apply-effect.mjs` against a
-Foundry-shaped mock, including forced failures, cleanup failure ids, recording before creation, record ownership,
-recovery after reload with `tools/qa-fixtures-remove.js` and session changes mid-suite.
 
 ## Agent skills
 

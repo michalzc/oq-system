@@ -12,30 +12,33 @@ the `oq-dev` world and Chromium on `127.0.0.1:9222`, which the `chrome-devtools`
 Gamemaster. `--watch` also runs `yarn dev`; `--headless` opens no window. Drive the world with `evaluate_script`, check
 with data reads and screenshots.
 
-## Repeatable effect suite
+## Repeatable suites
 
-The `effect` suite configured in `flake.nix` runs through the shared foundry-dev runner against a ready `oq-dev`
-session:
+The suites configured in `flake.nix` run through the shared foundry-dev runner against a ready `oq-dev` session:
 
 ```sh
 start-dev test --json
 # Outside the shell:
 nix run .#start-dev -- test --json
-# More detail, or only the suite:
-start-dev test --suite=effect --verbose
+# More detail, or one suite:
+start-dev test --suite=roll-dialog --verbose
 ```
 
-It creates a disposable actor with leather armour, loads Protection from the spell compendium and applies magnitude 2
-through a cast card's Apply effect button and dialog, checks the AP change and the stored effect and receipt source,
-then opens Fear, checks its unchecked alternative templates and a disabled Confirm, ticks Shaken, double-clicks Apply
-to check one deterministic effect and receipt are written, and removes the actor. `allowedWorlds` limits it to
-`oq-dev`. The runner compares document ids, tokens and open windows before and after; the suite records the actor id in
-the QA fixture record (`localStorage['oq-qa-fixtures:oq-dev:oq']`) before creating it and clears only its own entry
-after deletion succeeds. If fixture cleanup fails, the report names
-the leftover actor id and keeps that record, so reload and run `tools/qa-fixtures-remove.js` from the fixture recipe
-below to retry; when no record exists the error names the actor to delete manually. A forced failure still closes the
-dialog and removes the actor, with the failure reported in its section and open-window context; `--fail-fast` stops
-before any later suite writes. The manual recipes below remain for exploration and checks that are not automated.
+`roll-dialog` opens a skill's test dialog on a disposable character and NPC: conditional choices, reminders, the
+modifiers redrawn as choices are ticked, a tie, cancelling and the card. It posts no message: a hook keeps the card's
+content. Extend it for a change to test dialogs or cards instead of driving them by hand.
+
+`effect` creates a disposable actor with leather armour, loads Protection from the spell compendium and applies
+magnitude 2 through a cast card's Apply effect button and dialog, checks the AP change and the stored effect and receipt
+source, then opens Fear, checks its unchecked alternative templates and a disabled Confirm, ticks Shaken, double-clicks
+Apply to check one deterministic effect and receipt are written, and removes the actor. `allowedWorlds` limits it to
+`oq-dev`. The runner compares document ids, tokens and open windows before and after; both suites record their actor ids
+in the QA fixture record (`localStorage['oq-qa-fixtures:oq-dev:oq']`) before creating them and clear only their own
+entries after deletion succeeds. If fixture cleanup fails, the report names the leftover actor id and keeps that record,
+so reload and run `tools/qa-fixtures-remove.js` from the fixture recipe below to retry; when no record exists the error
+names the actor to delete manually. A forced failure still closes the dialog and removes the actor, with the failure
+reported in its section and open-window context; `--fail-fast` stops before any later suite writes. The manual recipes
+below remain for exploration and checks that are not automated.
 
 ## Steps
 
@@ -135,17 +138,6 @@ before any later suite writes. The manual recipes below remain for exploration a
 6. **Record** the result in the ticket's `## Comments`: date, Foundry version, world, client (GM or player), each
    scenario with its observed values, and anything not checked.
 
-## Recipe: Apply effect conflict review
-
-After step 3, use the GM tab in `oq-dev`. Read [tools/qa-apply-effect.js](../../../tools/qa-apply-effect.js)
-and pass the entire file as the `function` argument of Chrome DevTools `evaluate_script` with that tab's `pageId`.
-This works even when the browser server cannot read the checkout through `sourcePath`.
-
-Expect five entries in `passed`. The script opens two synthetic cards in one GM session to simulate a new duplicate,
-keeps Protection at 4 AP, edits a marked effect's duration during review, ends Fanaticism and checks its receipt,
-then replaces Protection after an unrelated removal and checks for 5 AP. It posts nothing to chat and closes its
-dialogs and deletes its temporary actor on success or failure. Check separate clients manually for permission changes.
-
 ## Recipe: character and NPC, linked and unlinked
 
 For acceptance rows that ask for every combination, pass the entire file
@@ -157,17 +149,6 @@ over `tokens` so that every step runs on every combination. When done, pass
 [tools/qa-fixtures-remove.js](../../../tools/qa-fixtures-remove.js): it removes only the recorded fixtures and returns
 `Removed`. If cleanup or restoring the previous scene or combat fails, it throws with the unfinished state
 recorded; reload and run it again to retry.
-
-## Recipe: is it the branch?
-
-To tell a regression from behaviour that was there before, run one probe on both builds, unchanged:
-
-1. Run it on the branch's build. Have it return a marker of the branch, such as
-   `'newMethod' in game.actors.contents[0]`.
-2. `node tools/build-ref.mjs master`, then `navigate_page` with `type: reload, ignoreCache: true`. Save no source file
-   meanwhile: the watcher would put the branch's code back. Packs stay the branch's.
-3. Run the same probe; the marker shows which build answered.
-4. `yarn build:code` and reload to restore the branch's code.
 
 ## Recipe: build an effect in the editor
 
@@ -184,18 +165,16 @@ The editor's toolbar adds about a hundred `data-action`s, so use these selectors
 For fixtures the editor is not under test for, `createEmbeddedDocuments('ActiveEffect', [{ name, system: { role,
 sourceName, changes: [{ key: '', target, type, value, phase: 'initial' }] } }])` is faster; give `role` only on item effects.
 
-## Recipe: migration QA
+## More recipes
 
-Legacy data has to be stored by the old code. While the page still runs the previous build, create the fixtures
-(actors, unlinked tokens with deltas, a locked world compendium, an exported JSON kept in `localStorage`); then
-`start-dev reload` (or `yarn build:code` and a reload) into the new build, which runs the migration. Under `--watch` the
-watcher rebuilds `build/` as soon as the migration is saved, so create the fixtures first, or open no new sheet or
-template meanwhile: templates load lazily from the new build. Check what was stored with the raw
-`modifyDocument` read above. To test a retry, pass `navigate_page` an `initScript` that waits for `window.Hooks` and
-registers a `preUpdateActor` hook returning `false` for one document while `options.diff === false`; answer the
-migration's dialog with Retry, then reload without the script.
+- [Migration QA](recipes/migration.md): a change to `src/module/migration/`, which needs data stored by the old code.
+- [Is it the branch?](recipes/is-it-the-branch.md): telling a regression from behaviour `master` already had.
+- [Apply effect conflict review](recipes/apply-effect-conflicts.md): a change to repeat, replace or end decisions in the
+  Apply dialog.
 
 ## Traps
+
+- In the Apply effect dialog, Apply stays disabled until a recipient is ticked.
 
 - On a fresh unlinked token named like its actor, effects or items created in one batch appear until reload, then
   disappear (`foundry-dev-docs/foundry-14-notes.md`, Unlinked tokens). Create them one per call, or use the fixtures

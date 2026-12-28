@@ -36,6 +36,21 @@ the code and the invariants the checks enforce.
 - `OQActiveEffect` and item docs apply OpenQuest changes only through `effect-contributions.js`, never core key-path
   application (`shouldApplyChange` skips changes with an OpenQuest target). Follow `CLAUDE.md` data preparation order.
 
+## Test rolls
+
+A skill, weapon or special ability test runs through four stops; a spell has its own dialog (`promptSpellCast`) and
+calls the last two itself:
+
+1. `OQBaseItem#rollItemTest` and `#getTestRollData` (`src/module/document/item/base-item.js`) gather the roll data: the
+   prepared roll values plus, for items with a `testedSkill`, choices and reminders.
+2. `promptTestRoll` (`src/module/application/test-roll-dialog.js`, template `applications/test-roll-dialog.hbs`) returns
+   what the person chose. A skipped dialog goes straight to the next stop.
+3. `evaluateTestRoll` (`src/module/utils/roll.js`) works out the Modified skill and the result.
+4. `postTestRoll` (same file) renders the card: `chat/parts/skill-ability-roll.hbs`, `weapon-roll.hbs` or
+   `spell-cast.hbs`, which share `magic-modifier.hbs` with the dialogs.
+
+The in-world suite `tools/foundry/roll-dialog.mjs` covers the path from dialog to card.
+
 ## Editor
 
 - `src/module/sheet/effect/effect-config.js` and `src/public/templates/effect/effect-config.hbs` render the effect
@@ -72,8 +87,8 @@ the code and the invariants the checks enforce.
   Coverage rows live in `docs/packs/documentation/spell-and-ability-coverage/`; system documentation (Magic, Actors,
   Rolls) lives under `docs/packs/documentation/system-documentation/`. Edit those sources, then run `yarn build:docs`
   and commit regenerated `src/packs/documentation/*.yml`. `GLOSSARY.md` defines terms such as **standard skill**.
-- Relevant tests: `test/test-effect-contributions.js`, `test/test-applied-effects.js`,
-  `test/test-apply-transaction.js`, `test/test-apply-effect-dialog.js` and `test/test-qa-effect-suite.js` (mock of the
-  in-world suite). The in-world suite is `tools/foundry/apply-effect.mjs`, run with `start-dev test`; it applies
-  Protection and Fear's alternative branch through the real dialog and removes its fixture. Manual recipes live in
+- Relevant tests: `test/test-effect-contributions.js`, `test/test-applied-effects.js`, `test/test-apply-transaction.js`,
+  `test/test-apply-effect-dialog.js` and `test/test-qa-effect-suite.js` (mock of the `effect` suite). The in-world
+  `effect` suite is `tools/foundry/apply-effect.mjs`, run with `start-dev test`; it applies Protection and Fear's
+  alternative branch through the real dialog and removes its fixture. Manual recipes live in
   `.agents/skills/dev-world-qa/SKILL.md`.

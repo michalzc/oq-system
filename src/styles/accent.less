@@ -1,0 +1,14 @@
+@import 'variables';
+
+// The accent of titles, labels, lines and header backgrounds: the PC palette, or the NPC one inside an NPC's sheet,
+// dialog or chat card. Styles use var(--oq-accent), so both palettes come with every new element; stylelint refuses the
+// two colours anywhere but here.
+:root {
+  --oq-accent: @dark-color;
+}
+
+.oq.sheet .npc-sheet,
+.oq.oq-dialog .npc,
+.chat-message.oq-npc {
+  --oq-accent: @npc-dark-color;
+}

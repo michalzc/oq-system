@@ -1,3 +1,5 @@
+// Stale-output cleanup and Vite watch mode: new, renamed, deleted and atomically replaced assets, templates, catalogs,
+// metadata and code, and recovery after failed builds.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -7,6 +9,7 @@ import { dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { BUILD_MANIFEST } from '../tools/vite-plugin-clean-output.mjs';
+import { runCodeBuild } from '../tools/verify-build.mjs';
 import { readLevelDB, runProcess, runTool } from './helpers/pack-tooling.js';
 import { atomicWrite, snapshotDirectory as snapshot, writeProjectFile } from './helpers/project-fixtures.js';
 
@@ -283,6 +286,21 @@ describe('Vite output cleanup build', function () {
     assert.ok((await stat(join(root, 'build', 'module', 'oq.js'))).isFile());
     assert.equal((await readLevelDB(pack, PACK_ITEM_KEY)).name, PACK_ITEM_NAME);
     assert.equal(await readFile(join(root, 'build', 'unrelated-watch.txt'), 'utf8'), 'keep');
+  });
+
+  it('Should let verify:build build into its own directory while a watcher runs', async function () {
+    const root = await createFixture();
+    const watcher = await startWatcher(root);
+    await watcher.waitForBuild();
+    const before = await snapshot(join(root, 'build'));
+    const outDir = await mkdtemp(join(tmpdir(), 'oq-verify-watch-'));
+    cleanups.push(() => rm(outDir, { recursive: true, force: true }));
+
+    runCodeBuild(root, outDir);
+
+    assert.ok((await stat(join(outDir, 'module', 'oq.js'))).isFile());
+    assert.deepEqual(await snapshot(join(root, 'build')), before);
+    assert.ok(watcher.alive());
   });
 
   it('Should watch YAML catalogs for creation, edit, rename, deletion and atomic replacement', async function () {

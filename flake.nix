@@ -49,9 +49,12 @@
             "${yarn}/bin/yarn"
             "dev"
           ];
-          # Browser suites for `start-dev test`; only oq-dev is approved because the suite writes fixtures.
+          # Browser suites for `start-dev test`; only oq-dev is approved because the suites write fixtures.
           test = {
-            suites.effect = "tools/foundry/apply-effect.mjs";
+            suites = {
+              effect = "tools/foundry/apply-effect.mjs";
+              roll-dialog = "tools/foundry/roll-dialog.mjs";
+            };
             allowedWorlds = [ "oq-dev" ];
           };
         };
