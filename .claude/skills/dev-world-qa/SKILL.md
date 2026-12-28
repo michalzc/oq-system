@@ -195,9 +195,9 @@ migration's dialog with Retry, then reload without the script.
 
 ## Traps
 
-- A fresh unlinked token named like its actor loses effects or items created in one batch until the reload (see
-  `foundry-dev-docs/foundry-14-notes.md`, Unlinked tokens). Create them one per call, or use the fixtures recipe
-  (`docs/foundry-v14-notes.md`, Unlinked tokens).
+- On a fresh unlinked token named like its actor, effects or items created in one batch appear until reload, then
+  disappear (`foundry-dev-docs/foundry-14-notes.md`, Unlinked tokens). Create them one per call, or use the fixtures
+  recipe (`docs/foundry-v14-notes.md`, Unlinked tokens).
 - "Vision unchanged" passes vacuously where tokens have no vision source, as on the default `oq-dev` scene. Test on a
   temporary scene with `tokenVision: true` and global light, with the viewing token controlled and
   `token.object.vision.active` true. Then break the behaviour on purpose (e.g. restore

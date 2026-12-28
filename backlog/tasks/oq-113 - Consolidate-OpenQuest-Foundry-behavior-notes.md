@@ -5,12 +5,12 @@ status: Done
 assignee:
   - '@opencode'
 created_date: '2026-12-27T00:13:46Z'
-updated_date: '2026-12-28T17:11:47Z'
+updated_date: '2026-12-28T17:14:53Z'
 field_updated_at:
   status: '2026-12-28T17:11:47.348Z'
   assignee: '2026-12-28T17:09:40.419Z'
   labels: '2026-12-27T16:34:41.664Z'
-  content: '2026-12-28T17:11:47.348Z'
+  content: '2026-12-28T17:14:53.580Z'
 labels: []
 milestone: m-8
 dependencies: []
@@ -67,6 +67,8 @@ Workspace .::doc-1 (December 2026 tooling review)
 
 <!-- SECTION:NOTES:BEGIN -->
 Consolidated the local Foundry 14 notes around the shared pinned notes, kept local exceptions/workarounds, corrected the array/object defaults rationale, and updated the related pointers and comments. All links/anchors and 14.371 line references checked; yarn test:quiet (712 passing), yarn lint, yarn build:quiet, yarn verify:build pass.
+
+Review fixes: corrected the QA reload wording, removed the remaining duplicated token-hook and schema-parent guidance, specified ui.notifications.error options and closeOnSubmit behavior, qualified the NumberField and range-picker conditions, and clarified the Apply effect dialog reload outcome. Links rechecked (10/10 resolve).
 <!-- SECTION:NOTES:END -->
 
 ## Comments
@@ -83,6 +85,15 @@ Verified links and source evidence (2026-12-28):
 - Local exceptions are still explained: QA unlinked-token naming and per-call creation, Apply effect dialog batch writes (OQ-59), condition palette fixed IDs/core IDs, removed BLIND/INVISIBLE mappings, description localization and remaining-sources notification.
 - 14.371 common/data/fields.mjs:269-272 calls function initial values and deep-clones object/array defaults at line 271; eslint.config.mjs rationale updated while keeping the factory convention.
 - Remaining source references checked against 14.371: fields.mjs:938, actor-delta.mjs:51, placeables/token.mjs:1797.
+
+---
+
+author: @opencode
+created: 2026-12-28T17:14:53Z
+
+---
+
+Standards and Spec review addressed: fixed reversed unlinked-token reload wording in the QA skill, removed duplicated shared guidance from docs/foundry-v14-notes.md, corrected console/form-closing and range-picker conditions, and narrowed the NumberField validation claim; all 10 doc links and anchors still resolve.
 
 ---
 <!-- COMMENTS:END -->

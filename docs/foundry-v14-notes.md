@@ -19,8 +19,7 @@ General behaviour is in the
   `fieldPath`s start with it. `get` returns a plain object; stored JSON missing a key is filled from that field's
   `initial`. Clone it before keeping it.
 - `requiresReload` is honoured only by the core settings form; `game.settings.set` never prompts.
-- `NumberField` rounds integers and clamps to `min`/`max` (150 with `max: 100` is saved as 100). Only NaN, a
-  disallowed null or an unknown `StringField` choice fails validation.
+- `NumberField` rounds integer input and clamps to `min`/`max` (150 with `max: 100` is saved as 100).
 
 ## Data model fields and migration
 
@@ -39,11 +38,12 @@ General behaviour is in the
 
 General behaviour is in the [shared ApplicationV2 notes](../foundry-dev-docs/foundry-14-notes.md#applicationv2).
 
-- To reject a form submission without a console error, call `ui.notifications.error(message)` and return instead of
-  throwing.
+- To reject a form submission without a console error, call `ui.notifications.error(message, { console: false })` and
+  return instead of throwing; returning still closes a form with `closeOnSubmit: true`.
 - `_onChangeForm(formConfig, event)` fires on every input change; override it for live updates and call `super`.
-- `{{formGroup field ...}}` renders a `NumberField` with `min`/`max` as a `<range-picker>`. Its number box is 40px wide
-  in core CSS.
+- `{{formGroup field ...}}` renders a `NumberField` as a `<range-picker>` when `min`, `max` and a step are defined
+  (integer fields default to step 1) and neither `choices` nor `type: 'number'` overrides the input; its number box is
+  40px wide in core CSS.
 - Core example of a settings menu with its own form: `client/applications/settings/menus/ui-config.mjs`.
 
 ## Tokens: bars and HUD
@@ -52,8 +52,6 @@ General behaviour is in the [shared token notes](../foundry-dev-docs/foundry-14-
 
 - The `refreshBars` rule also applies to synthetic token actors, and `Token#_drawBar`
   (`client/canvas/placeables/token.mjs:1797`) runs for every animation frame.
-- An override of `Actor#modifyTokenAttribute` should keep both the `modifyTokenAttribute` hook veto and its in-place
-  rewrite of `updates`.
 - The HUD's bar containers (`#token-hud .attribute.bar1`) are `position: static`: an absolutely positioned element
   inside one lands relative to the middle column, and outside the input the side columns cover it.
 
@@ -68,7 +66,7 @@ General behaviour and the 14.371 live verification are in the
   Traps).
 - The Apply effect dialog creates all effects of one application in one call
   (`src/module/application/apply-effect-dialog.js`). On a fresh unlinked token named like its actor, a multi-effect
-  application is subject to the same batch loss on reload (OQ-59).
+  application can show until reload and then disappear (OQ-59).
 
 ## Status effects
 
@@ -92,9 +90,8 @@ General behaviour is in the [shared Active Effect notes](../foundry-dev-docs/fou
 - `token.`-prefixed changes are split off after `shouldApplyChange` into `actor.tokenActiveEffectChanges`, so overriding
   `shouldApplyChange` to skip some changes keeps core status and token handling for the rest.
 - A system can replace the change schema of `ActiveEffectTypeDataModel` but must keep `type`, `phase` and `priority`.
-  Field instances cannot be reused across schemas: `SchemaField` throws when a field already has a `parent`
-  (`common/data/fields.mjs:938`) and fields have no `clone`. To extend core's change fields, take them from a throwaway
-  `super.defineSchema()` and clear their `parent` before adopting them.
+  To extend core's change fields, take them from a throwaway `super.defineSchema()` and clear their `parent` before
+  adopting them; field instances have no `clone`.
 - A new optional field without an `initial` (`StringField({required: false, blank: true})`) cleans to `undefined`,
   which is not serialized, so changes stored without that field are saved back without it.
 - OpenQuest's effect editor names its selects `oqChanges.N.operation` and `oqChanges.N.selector.kind` so core's
