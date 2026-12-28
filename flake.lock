@@ -5,11 +5,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1798394187,
-        "narHash": "sha256-Qe1Vl6dBxp5O/wmJ0/wJkLazYGdEER6AoIc9cA5JZzg=",
+        "lastModified": 1798416526,
+        "narHash": "sha256-gdFaJtC0/2MxqFgR9sGCcq9qeTOacBVYKAH5hLAy7q4=",
         "owner": "michalzc",
         "repo": "foundry-dev",
-        "rev": "f257dfe5426b2a68bddf17dc83863e18ff38f2e7",
+        "rev": "669dab9e82d2c9718c67c4906f7768725c0e115c",
         "type": "github"
       },
       "original": {
