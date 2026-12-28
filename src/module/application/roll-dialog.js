@@ -12,10 +12,11 @@ import { renderTemplate } from '../utils/utils.js';
  * @param {string} config.title     The window title
  * @param {string} config.template  The content template
  * @param {object} config.context   The content template context
+ * @param {(form: HTMLFormElement) => void} [config.onRender]  Called with the form once the dialog is rendered
  * @param {object} [config.button]  The label and icon of the confirm button, Roll by default
  * @returns {Promise<object|null>}  The form data, or null if the dialog was cancelled or closed
  */
-export async function openRollDialog({ title, template, context, button = {} }) {
+export async function openRollDialog({ title, template, context, onRender, button = {} }) {
   const content = document.createElement('div');
   content.innerHTML = await renderTemplate(template, {
     ...context,
@@ -42,7 +43,9 @@ export async function openRollDialog({ title, template, context, button = {} }) 
     ],
     render: (event, dialog) => {
       dialog.element.querySelector('.dialog-content [autofocus]')?.select();
-      guardFormValidity(dialog.element.querySelector('form'), dialog.element.querySelector('[data-action="roll"]'));
+      const form = dialog.element.querySelector('form');
+      guardFormValidity(form, dialog.element.querySelector('[data-action="roll"]'));
+      if (form) onRender?.(form);
     },
   });
   return result === 'cancel' ? null : result;

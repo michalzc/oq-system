@@ -557,6 +557,11 @@ export function skillTestModifier(test, changes) {
   return strongestModifier(skillTestModifiers(test, changes));
 }
 
+/** What a result lists of a change or conditional choice that contributed to it. */
+function toContribution({ effectId, name, sourceName, value }) {
+  return { effectId, name, sourceName, value };
+}
+
 /** Whether a change counts on a test without anybody choosing it. */
 function appliesUnconditionally(change, test) {
   return change.target === 'skillTest' && !change.conditional && matchesTest(change, test);
@@ -564,9 +569,7 @@ function appliesUnconditionally(change, test) {
 
 /** The matching unconditional flat skill test modifiers of a test; see `skillTestModifier`. */
 function skillTestModifiers(test, changes) {
-  return changes
-    .filter((change) => change.type === 'add' && appliesUnconditionally(change, test))
-    .map(({ effectId, name, sourceName, value }) => ({ effectId, name, sourceName, value }));
+  return changes.filter((change) => change.type === 'add' && appliesUnconditionally(change, test)).map(toContribution);
 }
 
 /**
@@ -600,9 +603,7 @@ function strongestModifier(modifiers) {
  */
 export function skillTestMultiplier(test, changes) {
   return combinedMultiplier(
-    changes
-      .filter((change) => change.type === 'multiply' && appliesUnconditionally(change, test))
-      .map(({ effectId, name, sourceName, value }) => ({ effectId, name, sourceName, value })),
+    changes.filter((change) => change.type === 'multiply' && appliesUnconditionally(change, test)).map(toContribution),
   );
 }
 
@@ -693,10 +694,7 @@ export function skillTestOptions(test, changes, actorEffects, itemEffects = []) 
  * @returns {ReturnType<typeof skillTestContributions> & {selectedChoices: ConditionalChoice[]}}
  */
 export function withConditionalChoices({ magicModifier, skillMultiplier }, selectedChoices) {
-  const chosen = (chosenType) =>
-    selectedChoices
-      .filter(({ type }) => type === chosenType)
-      .map(({ effectId, name, sourceName, value }) => ({ effectId, name, sourceName, value }));
+  const chosen = (chosenType) => selectedChoices.filter(({ type }) => type === chosenType).map(toContribution);
   // The strongest unconditional modifiers stand for all of them: a weaker one could not win or tie against them.
   const unconditional = magicModifier?.tie ?? [magicModifier?.applied].filter(Boolean);
   const multipliers = [...(skillMultiplier?.contributions ?? []), ...chosen('multiply')];

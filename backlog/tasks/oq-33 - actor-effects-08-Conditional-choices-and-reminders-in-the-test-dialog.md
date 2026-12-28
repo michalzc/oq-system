@@ -5,12 +5,12 @@ status: Done
 assignee:
   - '@michal'
 created_date: '2026-12-25T01:33:05Z'
-updated_date: '2026-12-28T22:46:49Z'
+updated_date: '2026-12-28T22:50:33Z'
 field_updated_at:
   status: '2026-12-28T22:46:49.736Z'
   assignee: '2026-12-28T22:39:20.165Z'
-  content: '2026-12-28T22:46:49.736Z'
   labels: '2026-12-28T22:46:49.736Z'
+  content: '2026-12-28T22:50:33.836Z'
 labels:
   - chunk:Fx6a
 milestone: m-3
@@ -65,6 +65,14 @@ created: 2026-12-28T22:46:49Z
 ---
 
 Manual QA 2026-12-28, Foundry 14, oq-dev, GM client (headless). Fx6a row "Skill 60, conditional +20 matching it": dialog lists it unticked, target 60; ticked, target 80 and the card lists the entry; next dialog unticked, actor data unchanged; Cancel posts nothing. Same result for a character and an NPC, linked and unlinked. Weapon test: conditional +10 and Demoralise x0.5 on 60 gives 40, with Demoralise and a reminder-only effect in Reminders and a disabled one absent. Shift-click leaves conditionals out. The editor stores flag, condition and selector. A conditional spell template shows its condition in the Apply dialog and the applied copy is offered in the test dialog. Not checked: a player client. Casting and rolled-ability dialogs (OQ-36) and quick-roll behaviour (OQ-37) are unchanged: items opt in through the testedSkill getter.
+
+---
+
+created: 2026-12-28T22:50:33Z
+
+---
+
+Review (standards and spec) of 1c3d104, fixes on top: the dialog redraws the magic modifier, tie and skill multiplier as choices are ticked (checked in oq-dev on an NPC after a reload: -20 unconditional with +20 ticked shows the tie before the roll, target 60); Rolls page advice on Other Mods corrected. Left as is: a blank condition is allowed in the editor; an open dialog keeps the choices it opened with, as it already did for the magic modifier; a weapon without a resolvable skill and an effect holding only a +0 or x1 change give no reminders.
 
 ---
 <!-- COMMENTS:END -->

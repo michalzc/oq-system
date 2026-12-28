@@ -822,11 +822,12 @@ pages:
         <p>A <em>Skill test modifier</em> change marked <strong>Conditional</strong> in the effect editor is never applied
             automatically, because only the people at the table know whether its condition holds. Strength, for example, helps
             Athletics only when STR is what counts. The dialogue of a matching skill or weapon test lists each such change
-            under <strong>Conditional</strong>, with its amount, effect, source and condition, such as <em>+20 Strength 2
-            (Strength): STR-based Athletics only</em>.</p>
+            under <strong>Conditional</strong>, with its amount, effect and source, such as <em>+20 Strength 2 (Strength)</em>,
+            and its condition below, such as <em>STR-based Athletics only</em>.</p>
         <p>Tick the ones that apply. A ticked change counts for that roll only: a modifier competes with the other magic
             modifiers under the strongest-modifier rule above, and a multiplier joins the skill multiplier. A skill of 60 with
-            a conditional +20 is rolled against 60 unticked and 80 ticked. The chat card lists every ticked change with its
+            a conditional +20 is rolled against 60 unticked and 80 ticked. The dialogue updates the magic modifier, any tie and
+            the skill multiplier as you tick. The chat card lists every ticked change with its
             amount and condition, even when a stronger modifier was applied instead.</p>
         <p>Ticking changes nothing on the effect: it is not used up, and the next dialogue lists it unticked again.
             Cancelling the dialogue changes nothing either. When a rule says the bonus is spent by the test, disable or delete
@@ -836,7 +837,8 @@ pages:
             changes at all. For a weapon this includes its own hit modifiers and reminders. Effects without rules text are left
             out.</p>
         <p>Conditional changes count only when ticked, so a shift-click roll, a spell cast and a rolled special ability leave
-            them out. Enter the amount in <strong>Other Mods</strong> of the casting or ability dialogue when one applies.</p>
+            them out. When one applies to a cast or an ability, correct <strong>Other Mods</strong> in the dialogue by hand:
+            it is added on top of the magic modifier, so enter only what the conditional change would add to the result.</p>
 
         <h3>Rule Options</h3>
         <p>The GM can run the game with rules that differ from the OpenQuest SRD. Open <em>Game Settings</em> in the

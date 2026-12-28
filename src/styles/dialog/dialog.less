@@ -42,6 +42,11 @@
       .custom-formula {
         text-align: left;
       }
+
+      // Its label and value pairs are cells of the grid.
+      .chosen-modifiers {
+        display: contents;
+      }
     }
 
     label {
@@ -66,11 +71,11 @@
     .conditional-choices,
     .reminders {
       margin-top: 0.5em;
-      border-color: @dark-color;
+      border-color: var(--section-color, @dark-color);
       font-size: var(--font-size-14);
 
       legend {
-        color: @dark-color;
+        color: var(--section-color, @dark-color);
       }
 
       .hint {
@@ -154,6 +159,11 @@
     .dialog-body {
       label {
         color: @npc-dark-color;
+      }
+
+      .conditional-choices,
+      .reminders {
+        --section-color: @npc-dark-color;
       }
 
       input[type='text'],

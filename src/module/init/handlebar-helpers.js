@@ -20,9 +20,10 @@ export function registerHelpers() {
     return new Handlebars.SafeString(icon);
   });
 
-  // A signed amount as the effect tooltips show it: +10, −30.
+  // A contribution's operation and amount as the effect tooltips show them: +10, −30, ×0.5.
   Handlebars.registerHelper('contributionAmount', (contribution) => formatContribution(contribution));
 
+  // A signed amount in the same form: +10, −30.
   Handlebars.registerHelper('signedAmount', (value) => formatContribution({ type: 'add', value }));
 
   Handlebars.registerHelper('propertyByName', function (obj, propertyName) {
