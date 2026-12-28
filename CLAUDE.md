@@ -19,6 +19,7 @@ yarn build:packs      # validate src/packs/ YAML against src/system.yaml (folder
 yarn check:packs      # validate and compile the packs into a temporary directory: checks src/packs/ while a world runs
 yarn verify:build     # isolated Vite build and pack compile in temp: checks manifest paths, template/namespace references and --tag/RELEASE_TAG release metadata; leaves build/ untouched
 yarn build:docs       # regenerate journal sources in src/packs/ from docs/packs/ HTML; not part of build, commit output
+yarn build:docs --wrap # same, wrapping docs/packs/ lines over 120 columns first
 yarn check:docs       # fail if the committed journal sources differ from what build:docs would write (CI runs it)
 yarn check:docs:links # validate Markdown links, heading anchors and Foundry source references (dev shell checks sources)
 yarn dev              # watch mode for code/styles/meta/public assets; removes stale generated output, never rebuilds packs
@@ -28,6 +29,7 @@ yarn lint:fix
 yarn test             # mocha, runs test/*.js
 yarn test:dot         # same with dot reporter
 yarn test:quiet       # test:dot through quiet-run: summary on success, diagnostics on failure (agent runs)
+yarn test:unit        # test:quiet without the build and pack tooling tests: seconds, for the edit loop
 npx mocha test/test-roll.js           # one test file
 npx mocha test/test-roll.js -g 'mastered'   # filter by test name
 ```

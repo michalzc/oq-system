@@ -1,13 +1,11 @@
 import { DURATION_CLOCKS, TIME_UNITS } from '../../utils/applied-effects.js';
 import {
-  CHARACTERISTICS,
   EFFECT_ROLES,
   EFFECT_TARGETS,
   effectChangesToSave,
   isTemplate,
   selectorTypes,
-  SKILL_GROUPS,
-  STANDARD_SKILLS,
+  SKILL_SELECTORS,
   unreadableDamageTerms,
 } from '../../utils/effect-contributions.js';
 
@@ -82,68 +80,32 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
   }
 
   /**
-   * The selector of a skill test change: its type (`SKILL_TEST_SELECTORS`, narrowed to the types its role allows)
-   * and, for a standard skill, the fixed basic skills list; for a named skill, the owner's skills by name with a
-   * "missing target" option keeping a binding to a skill the owner no longer has; for a group, the skill groups; for a
-   * characteristic, the characteristics. All but all skills have a blank option while none is chosen.
+   * The selector of a skill test change: its type (`SKILL_SELECTORS`, narrowed to the types its role allows) and the
+   * values to choose from. A blank option shows while none is chosen, and a "missing" option keeps a value naming a
+   * skill the owner no longer has or an unknown standard skill.
    * @param {object} change from the list entry
    */
   #selectorContext(change) {
-    const role = this.document._source.system.role;
-    const types = selectorTypes(change.target, role);
+    const types = selectorTypes(change.target, this.document._source.system.role);
     if (!types.length) return { hasSelector: false };
     const selectorType = types.includes(change.selector?.type) ? change.selector.type : types[0];
-    const chosen = change.selector?.value || '';
-    const choose = (key) => (chosen ? [] : [{ value: '', label: game.i18n.localize(key) }]);
+    const { valueLabel, choose, missing, options } = SKILL_SELECTORS[selectorType];
     const context = {
       hasSelector: true,
       selectorType,
-      selectorTypeOptions: Object.fromEntries(types.map((type) => [type, `OQ.Effects.Selectors.${type}`])),
-      selectedValue: chosen,
+      selectorTypeOptions: Object.fromEntries(types.map((type) => [type, SKILL_SELECTORS[type].label])),
     };
-    if (selectorType === 'skill') {
-      const skills = this.document.ownerSkills ?? [];
-      context.valueOptions = [
-        ...choose('OQ.Effects.ChooseSkill'),
-        ...(chosen && change.missingTarget
-          ? [{ value: chosen, label: game.i18n.localize('OQ.Effects.MissingSkillOption') }]
-          : []),
-        ...skills.map(({ id, name }) => ({ value: id, label: name })),
-      ];
-      context.valueLabel = 'OQ.Effects.Skill';
-    } else if (selectorType === 'standard') {
-      const standard = STANDARD_SKILLS.map(({ slug }) => ({
-        value: slug,
-        label: game.i18n.localize(`OQ.Effects.StandardSkills.${slug}`),
-      }));
-      context.valueOptions = [
-        ...choose('OQ.Effects.ChooseStandardSkill'),
-        ...(chosen && !standard.some(({ value }) => value === chosen)
-          ? [{ value: chosen, label: game.i18n.localize('OQ.Effects.MissingStandardSkillOption') }]
-          : []),
-        ...standard,
-      ];
-      context.valueLabel = 'OQ.Effects.StandardSkill';
-    } else if (selectorType === 'group') {
-      context.valueOptions = [
-        ...choose('OQ.Effects.ChooseGroup'),
-        ...SKILL_GROUPS.map((group) => ({
-          value: group,
-          label: game.i18n.localize(`OQ.SkillTypes.${group}`),
-        })),
-      ];
-      context.valueLabel = 'OQ.Effects.SkillGroup';
-    } else if (selectorType === 'characteristic') {
-      context.valueOptions = [
-        ...choose('OQ.Effects.ChooseCharacteristic'),
-        ...CHARACTERISTICS.map((key) => ({
-          value: key,
-          label: game.i18n.localize(`OQ.Labels.CharacteristicsNames.${key}.label`),
-        })),
-      ];
-      context.valueLabel = 'OQ.Effects.Characteristic';
+    if (!valueLabel) return context;
+    const chosen = change.selector?.value || '';
+    const localized = ({ value, label }) => ({ value, label: game.i18n.localize(label) });
+    const known =
+      options?.map(localized) ?? (this.document.ownerSkills ?? []).map(({ id, name }) => ({ value: id, label: name }));
+    const unlisted = [];
+    if (!chosen) unlisted.push(localized({ value: '', label: choose }));
+    else if (missing && !known.some(({ value }) => value === chosen)) {
+      unlisted.push(localized({ value: chosen, label: missing }));
     }
-    return context;
+    return { ...context, valueLabel, selectedValue: chosen, valueOptions: [...unlisted, ...known] };
   }
 
   async _preparePartContext(partId, context) {

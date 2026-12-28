@@ -19,7 +19,7 @@ the code and the invariants the checks enforce.
 ## Selectors, contributions and preparation
 
 - `src/module/utils/effect-contributions.js` is the pure rules module: the target vocabulary (`EFFECT_TARGETS`) and
-  target sets (`TEMPLATE_TARGETS`, `ACTOR_TARGETS`), selector types (`SKILL_TEST_SELECTORS`: named `skill` by item ID,
+  target sets (`TEMPLATE_TARGETS`, `ACTOR_TARGETS`), selector types (`SKILL_SELECTORS`: named `skill` by item ID,
   `standard` by name slug, `group`, `characteristic` and `all`; templates offer all but `skill`), and `STANDARD_SKILLS`
   (the 31 basic-skill names and slugs aligned with the basic-skills pack).
 - `effectListEntry` resolves list/editor state and `missingTarget`; `effectChangesToSave`/`changeSelector` normalise

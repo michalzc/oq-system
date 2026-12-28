@@ -25,8 +25,9 @@ start-dev test --suite=roll-dialog --verbose
 ```
 
 `roll-dialog` opens a skill's test dialog on a disposable character and NPC: conditional choices, reminders, the
-modifiers redrawn as choices are ticked, a tie, cancelling and the card. It posts no message: a hook keeps the card's
-content. Extend it for a change to test dialogs or cards instead of driving them by hand.
+modifiers redrawn as choices are ticked, a tie, cancelling and the card. It also quick-rolls a skill, a weapon, a spell
+and a special ability under a characteristic-based change. It posts no message: a hook keeps the card's content. Extend
+it for a change to test dialogs or cards instead of driving them by hand.
 
 `effect` creates a disposable actor with leather armour, loads Protection from the spell compendium and applies
 magnitude 2 through a cast card's Apply effect button and dialog, checks the AP change and the stored effect and receipt
@@ -142,13 +143,13 @@ below remain for exploration and checks that are not automated.
 
 For acceptance rows that ask for every combination, pass the entire file
 [tools/qa-fixtures-create.js](../../../tools/qa-fixtures-create.js) as the `function` argument. It requires a ready
-Foundry 14 GM session in `oq-dev` using the `oq` system and creates a scene with a linked and an unlinked character
-and NPC (two tokens of each unlinked actor) and an active encounter with all six tokens, views the scene and returns
-the IDs. They stay in `localStorage['oq-qa-fixtures:oq-dev:oq']`, bound to that world and system, across reloads; loop
-over `tokens` so that every step runs on every combination. When done, pass
+Foundry 14 GM session in `oq-dev` using the `oq` system and creates a scene with a linked and an unlinked character and
+NPC (two tokens of each unlinked actor), all with characteristics of 12 and full HP and MP, and an active encounter with
+all six tokens, views the scene and returns the IDs. They stay in `localStorage['oq-qa-fixtures:oq-dev:oq']`, bound to
+that world and system, across reloads; loop over `tokens` so that every step runs on every combination. When done, pass
 [tools/qa-fixtures-remove.js](../../../tools/qa-fixtures-remove.js): it removes only the recorded fixtures and returns
-`Removed`. If cleanup or restoring the previous scene or combat fails, it throws with the unfinished state
-recorded; reload and run it again to retry.
+`Removed`. If cleanup or restoring the previous scene or combat fails, it throws with the unfinished state recorded;
+reload and run it again to retry.
 
 ## Recipe: build an effect in the editor
 

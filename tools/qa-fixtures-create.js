@@ -52,10 +52,20 @@ async () => {
     { type: 'npc', actorLink: true, tokens: ['npcLinked'] },
     { type: 'npc', actorLink: false, tokens: ['npcUnlinked', 'npcUnlinkedOther'] },
   ];
+  // Average characteristics with full points, so that tests and casts work at once.
+  const stats = {
+    characteristics: Object.fromEntries(
+      ['str', 'con', 'dex', 'siz', 'int', 'pow', 'cha'].map((key) => [key, { base: 12 }]),
+    ),
+    attributes: { hp: { value: 12 }, mp: { value: 12 } },
+  };
   for (const [column, { type, actorLink, tokens }] of kinds.entries()) {
     const name = `QA ${type} ${actorLink ? 'linked' : 'unlinked'}`;
     assertSession();
-    const actor = await Actor.create({ name, type, prototypeToken: { actorLink } }, { renderSheet: false });
+    const actor = await Actor.create(
+      { name, type, prototypeToken: { actorLink }, system: structuredClone(stats) },
+      { renderSheet: false },
+    );
     ids.actors.push(actor.id);
     save();
     for (const [row, key] of tokens.entries()) {

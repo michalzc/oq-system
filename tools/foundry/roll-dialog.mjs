@@ -1,6 +1,7 @@
 // Browser suite for `start-dev test` in oq-dev: opens the test dialog of a skill on a disposable character and NPC and
-// checks conditional choices, reminders, the modifiers it redraws, cancelling and the resulting card. No card is
-// posted: a hook keeps its content and prevents the message.
+// checks conditional choices, reminders, the modifiers it redraws, cancelling and the resulting card. Then checks a
+// characteristic-based change on tests of skills, a weapon, a spell and special abilities. No card is posted: a hook
+// keeps its content and prevents the message.
 import { fixtureActors } from './fixture-actors.mjs';
 
 const SKILL = 'QA Lift';
@@ -8,9 +9,9 @@ const KINDS = ['character', 'npc'];
 
 const text = (element) => element?.textContent.replace(/\s+/g, ' ').trim() ?? '';
 
-function findDialog() {
+function findDialog(name = SKILL) {
   return [...globalThis.foundry.applications.instances.values()].find(
-    (app) => text(app.element?.querySelector('.roll-dialog h1')) === SKILL,
+    (app) => text(app.element?.querySelector('.roll-dialog h1')) === name,
   );
 }
 
@@ -24,17 +25,19 @@ export default async function rollDialog({ check, defer, until, section, note })
     return false;
   });
   defer(() => globalThis.Hooks.off('preCreateChatMessage', hook));
-  defer(() => findDialog()?.close());
+  defer(async () => {
+    for (const name of [SKILL, 'QA Athletics']) await findDialog(name)?.close();
+  });
 
   /** Opens the test dialog of the skill, hands its element to `use`, presses a button and returns the card, if any. */
   async function withDialog(skill, use, action = 'roll') {
     cards.length = 0;
     const rolled = skill.rollItemTest(false);
-    const dialog = await until(findDialog, 5000, 'the test dialog');
+    const dialog = await until(() => findDialog(skill.name), 5000, 'the test dialog');
     const result = await use(dialog.element);
     dialog.element.querySelector(`[data-action="${action}"]`).click();
     await rolled;
-    await until(() => !findDialog(), 5000, 'the test dialog to close');
+    await until(() => !findDialog(skill.name), 5000, 'the test dialog to close');
     if (cards.length > 1) throw new Error(`One test made ${cards.length} cards`);
     let card = null;
     if (cards.length) {
@@ -145,6 +148,80 @@ export default async function rollDialog({ check, defer, until, section, note })
         `${type}: a tie applies neither modifier`,
         target(tied.card) === 60 && Boolean(tied.card.querySelector('.magic-modifier-tie')),
         text(tied.card),
+      );
+    });
+
+    await section(`${type}: characteristic-based changes`, async () => {
+      const actor = await fixtures.create({ name: `QA characteristic ${type}`, type }, (id) => {
+        actorIds.add(id);
+        note(`${type} characteristic`, { actorId: id });
+      });
+      await actor.update({
+        system: {
+          characteristics: { int: { base: 12 }, pow: { base: 12 }, dex: { base: 12 }, str: { base: 12 } },
+          attributes: { mp: { value: 12 } },
+        },
+      });
+      const skill = (name, formula) => ({ name, type: 'skill', system: { formula, type: 'knowledge' } });
+      // Skills first: weapons and spells find theirs by slug when prepared.
+      const skills = await actor.createEmbeddedDocuments('Item', [
+        skill('QA Lore', '@int+50'),
+        skill('QA Fixed', '70'),
+        skill('QA Athletics', '@dex+@str+30'),
+      ]);
+      const others = await actor.createEmbeddedDocuments('Item', [
+        {
+          name: 'QA Weapon',
+          type: 'weapon',
+          system: { correspondingSkill: { skillReference: 'qa-lore' }, damage: { damageFormula: '1d6' } },
+        },
+        { name: 'QA Spell', type: 'spell', system: { type: 'personal', magnitude: 1, skillReference: 'qa-lore' } },
+        { name: 'QA INT ability', type: 'specialAbility', system: { formula: '@int+50' } },
+        { name: 'QA POW ability', type: 'specialAbility', system: { formula: '@pow+50' } },
+      ]);
+      const change = (characteristic, value, more) => ({
+        key: '',
+        target: 'skillTest',
+        type: 'add',
+        value,
+        selector: { type: 'characteristic', value: characteristic },
+        phase: 'initial',
+        ...more,
+      });
+      await actor.createEmbeddedDocuments('ActiveEffect', [
+        { name: 'Befuddle', system: { sourceName: 'QA', changes: [change('int', -20)] } },
+        { name: 'Strength', system: { changes: [change('str', 20, { conditional: true, condition: 'STR' })] } },
+        { name: 'Coordination', system: { changes: [change('dex', 10, { conditional: true, condition: 'DEX' })] } },
+      ]);
+
+      // INT 12 + 50 with Befuddle's -20, or the value untouched.
+      const expected = {
+        'QA Lore': 42,
+        'QA Fixed': 70,
+        'QA Athletics': 54,
+        'QA Weapon': 42,
+        'QA Spell': 42,
+        'QA INT ability': 42,
+        'QA POW ability': 62,
+      };
+      for (const item of [...skills, ...others]) {
+        cards.length = 0;
+        await item.rollItemTest(true);
+        const card = globalThis.document.createElement('div');
+        card.innerHTML = cards[0] ?? '';
+        const wanted = expected[item.name];
+        check(`${type}: ${item.name} rolls against ${wanted}`, target(card) === wanted, text(card) || 'no card');
+      }
+
+      const athletics = await withDialog(
+        skills[2],
+        (element) => ({ choices: [...element.querySelectorAll('.conditional-choice')].map(text).sort() }),
+        'cancel',
+      );
+      check(
+        `${type}: a skill based on two characteristics offers the choices of both`,
+        athletics.choices.join('; ') === '+10 Coordination DEX; +20 Strength STR',
+        athletics.choices.join('; '),
       );
     });
   }

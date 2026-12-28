@@ -19,15 +19,6 @@ export const CHARACTERISTICS = Object.freeze(['str', 'con', 'dex', 'siz', 'int',
 export const SKILL_GROUPS = Object.freeze(['resistance', 'combat', 'knowledge', 'practical', 'magic']);
 
 /**
- * The selectors of skill test changes: a named skill (by item ID), a standard skill (by name slug), a skill group
- * (`SKILL_GROUPS`), the skills based on a characteristic (`CHARACTERISTICS`) or all skills, which takes no value.
- */
-export const SKILL_TEST_SELECTORS = Object.freeze(['skill', 'standard', 'group', 'characteristic', 'all']);
-
-/** The selectors spell templates may use: a template belongs to its recipient, never to a skill item of the caster. */
-export const TEMPLATE_SKILL_TEST_SELECTORS = Object.freeze(SKILL_TEST_SELECTORS.filter((type) => type !== 'skill'));
-
-/**
  * The SRD basic skills a standard-skill selector may name, by their name slug. Kept aligned with the basic-skills
  * pack; the editor offers them as a fixed list.
  */
@@ -64,6 +55,67 @@ export const STANDARD_SKILLS = Object.freeze([
   Object.freeze({ slug: 'trade', name: 'Trade' }),
   Object.freeze({ slug: 'unarmed-combat', name: 'Unarmed Combat' }),
 ]);
+
+/**
+ * The selectors of skill test changes, by type, in the order the editor offers them.
+ * @type {Readonly<Object<string, SkillSelector>>}
+ *
+ * @typedef {object} SkillSelector
+ * @property {string} label localization key of the type
+ * @property {(value: string, test: EffectTest) => boolean} matches whether a selector with the value applies to a test
+ * @property {string} [valueLabel] localization key naming what is chosen; absent when the type takes no value
+ * @property {string} [choose] localization key of the blank option shown while nothing is chosen
+ * @property {Array<{value: string, label: string}>} [options] the values to choose from, with localization keys; absent
+ *   when they are the owner's skills
+ * @property {'id'|'slug'} [skillKey] the field of a skill the value names. Such a value is kept when it names nothing
+ *   known, and the owner may be missing the skill; any other unknown value counts as nothing chosen
+ * @property {string} [missing] localization key of the option that keeps a value naming nothing known
+ */
+export const SKILL_SELECTORS = Object.freeze({
+  // One skill item. Binds by item ID, so a change whose skill was deleted applies to no test, not even of a same-named
+  // skill added later.
+  skill: Object.freeze({
+    label: 'OQ.Effects.Selectors.skill',
+    valueLabel: 'OQ.Effects.Skill',
+    choose: 'OQ.Effects.ChooseSkill',
+    missing: 'OQ.Effects.MissingSkillOption',
+    skillKey: 'id',
+    matches: (value, test) => Boolean(test.id) && value === test.id,
+  }),
+  // A standard skill by its name slug, so it works on any recipient whose skill has that slug.
+  standard: Object.freeze({
+    label: 'OQ.Effects.Selectors.standard',
+    valueLabel: 'OQ.Effects.StandardSkill',
+    choose: 'OQ.Effects.ChooseStandardSkill',
+    missing: 'OQ.Effects.MissingStandardSkillOption',
+    skillKey: 'slug',
+    options: STANDARD_SKILLS.map(({ slug }) => ({ value: slug, label: `OQ.Effects.StandardSkills.${slug}` })),
+    matches: (value, test) => Boolean(test.slug) && value === test.slug,
+  }),
+  group: Object.freeze({
+    label: 'OQ.Effects.Selectors.group',
+    valueLabel: 'OQ.Effects.SkillGroup',
+    choose: 'OQ.Effects.ChooseGroup',
+    options: SKILL_GROUPS.map((group) => ({ value: group, label: `OQ.SkillTypes.${group}` })),
+    matches: (value, test) => Boolean(test.group) && value === test.group,
+  }),
+  // Tests whose own formula references the characteristic directly, those of rolled special abilities included.
+  characteristic: Object.freeze({
+    label: 'OQ.Effects.Selectors.characteristic',
+    valueLabel: 'OQ.Effects.Characteristic',
+    choose: 'OQ.Effects.ChooseCharacteristic',
+    options: CHARACTERISTICS.map((key) => ({ value: key, label: `OQ.Labels.CharacteristicsNames.${key}.label` })),
+    matches: (value, test) => referencedCharacteristics(test.formula).includes(value),
+  }),
+  // Every test, those of rolled special abilities included.
+  all: Object.freeze({ label: 'OQ.Effects.Selectors.all', matches: () => true }),
+});
+
+/** The types of `SKILL_SELECTORS`. */
+export const SKILL_TEST_SELECTORS = Object.freeze(Object.keys(SKILL_SELECTORS));
+
+/** The selectors spell templates may use: a template belongs to its recipient, never to a skill item of the caster. */
+export const TEMPLATE_SKILL_TEST_SELECTORS = Object.freeze(SKILL_TEST_SELECTORS.filter((type) => type !== 'skill'));
 
 /**
  * The curated change vocabulary: every target an OpenQuest change may name, with the operations it allows, whether a
@@ -371,24 +423,21 @@ export function takesSelector(target, selectorType, role) {
 }
 
 /**
- * The selector a change names, if its target takes one for the effect's role: `{type: 'skill', value}` names one skill
- * by its item ID, `{type: 'standard', value}` a standard skill by its name slug, `{type: 'group', value}` a skill
- * group, `{type: 'characteristic', value}` the skills based on a characteristic, `{type: 'all', value: ''}` every
- * skill. Any other than all skills has nothing chosen yet while its value is blank. Undefined without a selector of a
- * type the target takes for the role.
+ * The selector a change names (`SKILL_SELECTORS`), if its target takes one for the effect's role. Its value is blank
+ * while nothing is chosen yet, and for a type that takes none. Undefined without a selector of a type the target takes
+ * for the role.
  */
 function changeSelector(change, role) {
   const { type, value } = change.selector ?? {};
   if (!takesSelector(change.target, type, role)) return undefined;
-  if (type === 'all') return { type, value: '' };
-  if (type === 'group' && !SKILL_GROUPS.includes(value)) return { type, value: '' };
-  if (type === 'characteristic' && !CHARACTERISTICS.includes(value)) return { type, value: '' };
-  return { type, value: value ?? '' };
+  const { valueLabel, skillKey, options } = SKILL_SELECTORS[type];
+  const known = valueLabel && (skillKey || options.some((option) => option.value === value));
+  return { type, value: (known && value) || '' };
 }
 
-/** Whether a selector names its skill, group or characteristic, or needs none. */
+/** Whether a selector has its value chosen, or takes none. */
 function isChosen(selector) {
-  return selector.type === 'all' || Boolean(selector.value);
+  return !SKILL_SELECTORS[selector.type].valueLabel || Boolean(selector.value);
 }
 
 /** The given fields of a change, plus its selector, if its target takes one and one is chosen. */
@@ -416,9 +465,9 @@ function withSkillTarget(change, skills, fields, role) {
   if (!skills || !(EFFECT_TARGETS[change.target]?.selectors?.length > 0)) return fields;
   const selector = changeSelector(change, role);
   if (!selector || !isChosen(selector)) return { ...fields, noSkillChosen: true };
-  const lookup = selector.type === 'skill' ? 'id' : selector.type === 'standard' ? 'slug' : undefined;
-  if (!lookup) return fields;
-  const skill = skills.find((candidate) => candidate[lookup] === selector.value);
+  const { skillKey } = SKILL_SELECTORS[selector.type];
+  if (!skillKey) return fields;
+  const skill = skills.find((candidate) => candidate[skillKey] === selector.value);
   return skill ? { ...fields, skillName: skill.name } : { ...fields, missingTarget: true };
 }
 
@@ -522,11 +571,7 @@ export function attributeContribution(target, unmodified, changes) {
 }
 
 /**
- * Whether a skill test change applies to a test. A named selector binds by item ID, so a change whose skill was deleted
- * applies to no test, not even of a same-named skill added later. A standard selector matches by the skill's name slug,
- * so it works on any recipient whose skill has that slug. A group selector matches skills of its group; a
- * characteristic selector matches tests whose own formula references the characteristic directly; the all-skills
- * selector matches every test. Rolled special abilities match only the last two.
+ * Whether a skill test change applies to a test, by its selector's rule in `SKILL_SELECTORS`.
  * @param {{selector?: {type: string, value: string}}} change
  * @param {EffectTest} test
  *
@@ -537,20 +582,7 @@ export function attributeContribution(target, unmodified, changes) {
  * @property {string} [formula] the skill's or special ability's own base formula
  */
 function matchesTest({ selector }, test) {
-  switch (selector?.type) {
-    case 'skill':
-      return Boolean(test.id) && selector.value === test.id;
-    case 'standard':
-      return Boolean(test.slug) && selector.value === test.slug;
-    case 'group':
-      return Boolean(test.group) && selector.value === test.group;
-    case 'characteristic':
-      return referencedCharacteristics(test.formula).includes(selector.value);
-    case 'all':
-      return true;
-    default:
-      return false;
-  }
+  return SKILL_SELECTORS[selector?.type]?.matches(selector.value, test) ?? false;
 }
 
 /**

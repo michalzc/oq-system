@@ -15,7 +15,7 @@ import {
   CHARACTERISTICS,
   EFFECT_ROLES,
   EFFECT_TARGETS,
-  SKILL_GROUPS,
+  SKILL_SELECTORS,
   SKILL_TEST_SELECTORS,
   STANDARD_SKILLS,
   activeEffectChanges,
@@ -417,16 +417,17 @@ function selectorRuleBreaks(change, role, where) {
   }
   if (type === 'all') {
     if (value !== '') breaks.push(`${where} gives its all-skills selector the value "${value}"`);
-  } else if (type === 'group') {
-    if (!SKILL_GROUPS.includes(value)) breaks.push(`${where} names the unknown skill group "${value}"`);
-  } else if (type === 'characteristic') {
-    if (!CHARACTERISTICS.includes(value)) breaks.push(`${where} names the unknown characteristic "${value}"`);
   } else if (type === 'standard') {
     if (!basicSkillSlugs.has(value)) {
       breaks.push(`${where} names standard skill "${value}", which is not a slug of a basic-skills pack skill`);
     }
   } else if (type === 'skill' && !value) {
     breaks.push(`${where} has a named-skill selector with no skill`);
+  } else if (
+    SKILL_SELECTORS[type]?.options &&
+    !SKILL_SELECTORS[type].options.some((option) => option.value === value)
+  ) {
+    breaks.push(`${where} names the unknown ${type} "${value}"`);
   }
   return breaks;
 }
@@ -1041,7 +1042,7 @@ describe('Pack content', function () {
       assert.deepEqual(breaks({ type: 'standard', value: 'influence' }), []);
       assert.ok(breaks({ type: 'skill', value: 'npcInfluence' }).some((message) => /allows/.test(message)));
       assert.ok(breaks({ type: 'standard', value: 'stealth' }).some((message) => /not a slug/.test(message)));
-      assert.ok(breaks({ type: 'group', value: 'custom' }).some((message) => /unknown skill group/.test(message)));
+      assert.ok(breaks({ type: 'group', value: 'custom' }).some((message) => /unknown group/.test(message)));
       assert.deepEqual(breaks({ type: 'characteristic', value: 'int' }), []);
       assert.ok(
         breaks({ type: 'characteristic', value: '' }).some((message) => /unknown characteristic/.test(message)),
