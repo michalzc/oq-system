@@ -1,11 +1,13 @@
 import { defineConfig } from 'vite';
+import { cleanOutput } from './tools/vite-plugin-clean-output.mjs';
 import { systemMeta } from './tools/vite-plugin-system-meta.mjs';
 
 export default defineConfig({
   publicDir: 'src/public',
-  plugins: [systemMeta()],
+  plugins: [systemMeta(), cleanOutput()],
   build: {
     outDir: 'build/',
+    // cleanOutput removes stale output itself, sparing compiled packs.
     emptyOutDir: false,
     minify: true,
     sourcemap: true,
