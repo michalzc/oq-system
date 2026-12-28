@@ -45,6 +45,11 @@ persists pending cleanup or restoration across a failure and clears it only afte
 only when the operation actually displaced it. Tests cover a failure partway through, a failed restoration after
 reload, and the session changing mid-operation.
 
+A build or cleanup step treats its output as state: it validates every fallible input and protected path before
+deleting or overwriting anything, and when generation can still fail after cleanup it stages the output or restores
+the previous files. Tests trigger a failure after cleanup or copying begins (not only during input parsing) and check
+that the previous output, compiled packs and unrelated files are untouched.
+
 ## Shown state stays current
 
 A sheet, dialog or HUD element that shows document state either re-renders when that state changes (document
@@ -63,6 +68,11 @@ lint rule; this rule covers the JavaScript that builds updates (action handlers,
 
 A test or invariant that filters its input before checking (by role, type or pack) fails on the cases it excludes, or a
 comment says why they cannot occur. A check that returns early for an unexpected shape lets exactly that shape through.
+
+A verifier inspects the artifact the build produces (the built manifest, emitted JSON, the bundle), not the source it
+was derived from; a source that stays valid cannot cover a build that drops fields or writes a different value.
+Missing or empty collections and malformed shapes are failures, and only a validated remote URL is exempt from the
+filesystem checks.
 
 ## Fallbacks mirror their contract
 

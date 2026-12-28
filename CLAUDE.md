@@ -163,6 +163,11 @@ labels. See `docs/agents/triage-labels.md`.
 
 Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root, created lazily. See `docs/agents/domain.md`.
 
+### Shared tooling
+
+For workspace tooling tickets (build verification, pack checks, Vite watch, release metadata), start from
+`docs/agents/tooling.md`: it points at the workspace review and the sibling implementations to reuse.
+
 <!-- BACKLOG.MD GUIDELINES START -->
 <!-- backlog.md-instructions-version: 2.0.0 -->
 ## Backlog.md
