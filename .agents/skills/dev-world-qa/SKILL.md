@@ -180,6 +180,8 @@ sourceName, changes: [{ key: '', target, type, value, phase: 'initial' }] } }])`
 - On a fresh unlinked token named like its actor, effects or items created in one batch appear until reload, then
   disappear (`foundry-dev-docs/foundry-14-notes.md`, Unlinked tokens). Create them one per call, or use the fixtures
   recipe (`docs/foundry-v14-notes.md`, Unlinked tokens).
+- Documents created in one batch come back, and sit in their collection, in any order. Look them up by name, and sort
+  before comparing lists.
 - "Vision unchanged" passes vacuously where tokens have no vision source, as on the default `oq-dev` scene. Test on a
   temporary scene with `tokenVision: true` and global light, with the viewing token controlled and
   `token.object.vision.active` true. Then break the behaviour on purpose (e.g. restore

@@ -164,12 +164,12 @@ export default async function rollDialog({ check, defer, until, section, note })
       });
       const skill = (name, formula) => ({ name, type: 'skill', system: { formula, type: 'knowledge' } });
       // Skills first: weapons and spells find theirs by slug when prepared.
-      const skills = await actor.createEmbeddedDocuments('Item', [
+      await actor.createEmbeddedDocuments('Item', [
         skill('QA Lore', '@int+50'),
         skill('QA Fixed', '70'),
         skill('QA Athletics', '@dex+@str+30'),
       ]);
-      const others = await actor.createEmbeddedDocuments('Item', [
+      await actor.createEmbeddedDocuments('Item', [
         {
           name: 'QA Weapon',
           type: 'weapon',
@@ -204,17 +204,18 @@ export default async function rollDialog({ check, defer, until, section, note })
         'QA INT ability': 42,
         'QA POW ability': 62,
       };
-      for (const item of [...skills, ...others]) {
+      // By name: documents created in one batch come back in any order.
+      const itemNamed = (name) => actor.items.getName(name);
+      for (const [name, wanted] of Object.entries(expected)) {
         cards.length = 0;
-        await item.rollItemTest(true);
+        await itemNamed(name).rollItemTest(true);
         const card = globalThis.document.createElement('div');
         card.innerHTML = cards[0] ?? '';
-        const wanted = expected[item.name];
-        check(`${type}: ${item.name} rolls against ${wanted}`, target(card) === wanted, text(card) || 'no card');
+        check(`${type}: ${name} rolls against ${wanted}`, target(card) === wanted, text(card) || 'no card');
       }
 
       const athletics = await withDialog(
-        skills[2],
+        itemNamed('QA Athletics'),
         (element) => ({ choices: [...element.querySelectorAll('.conditional-choice')].map(text).sort() }),
         'cancel',
       );
