@@ -133,16 +133,22 @@ To use the build in Foundry VTT 14, stop Foundry, then copy or symlink `build/` 
 in your Foundry data directory and start Foundry. With a symlink, run `yarn dev` to rebuild code and assets
 when sources change, and refresh the browser after each rebuild.
 
-- `yarn build:packs`: replace generated compendia in `build/packs/` from `src/packs/`. Refuses, removing nothing,
-  while Foundry holds a generated compendium open or when open packs cannot be checked.
-- `yarn build:code`: bundle JavaScript, compile Less, convert metadata to JSON, and copy public assets to `build/`.
+- `yarn build:packs`: validate `src/system.yaml` pack paths (`packs/<name>` inside `src/packs/`) and the YAML sources
+  under `src/packs/` (recursively, including folder and embedded documents and their keys, ids and collections), then
+  replace generated compendia in `build/packs/`. Refuses, changing nothing, on invalid sources or while Foundry holds
+  a generated compendium open or when open packs cannot be checked.
+- `yarn build:code`: remove stale output tracked by the previous build manifest while preserving `build/packs/` and
+  unrelated files, bundle JavaScript, compile Less, convert metadata to JSON, and copy public assets to `build/`.
+  Refuses any output directory that would overwrite the project root, compiled packs, or protected source directories
+  (including through symlink aliases), changing nothing.
 - `yarn build`: run both steps in order.
-- `yarn check:packs`: compile every pack into a temporary directory and remove it, leaving `build/` untouched: safe
-  while a world runs.
+- `yarn check:packs`: validate the sources and compile every pack into a temporary directory and remove it, leaving
+  `build/` untouched: safe while a world runs.
 - `yarn build:docs`: regenerate the journal sources in `src/packs/` from the HTML in `docs/packs/`; see
   [docs/packs/README.md](docs/packs/README.md). Not part of `yarn build`: run it after editing the docs and commit the
   result.
-- `yarn dev` (alias `yarn build:watch`): rebuild code, Less styles, YAML metadata, and public assets on change.
+- `yarn dev` (alias `yarn build:watch`): rebuild code, Less styles, YAML metadata, and public assets on change, removing
+  stale generated output while preserving `build/packs/` and unrelated files.
 - `yarn clean`: remove generated `build/` and legacy `dist/` output. Refuses, removing nothing, while Foundry holds
   a generated compendium open or when open packs cannot be checked: return the world to Setup or stop `start-dev`,
   then retry. Do not use `start-dev restart-world` first, because it reopens the packs.
@@ -153,10 +159,10 @@ before refusing, and an unavailable check refuses instead of assuming packs are 
 
 Code builds and watch mode preserve existing compendium databases. After changing `src/packs/`, leave
 the world for Setup (Return to Setup), run `yarn build:packs`, then launch the world again; Foundry itself can keep
-running. A browser refresh does not reopen Foundry's databases. Stop the watcher before cleaning so it does not
-recreate output.
-Code builds do not remove obsolete output files; use `yarn clean && yarn build` for a fresh distribution after
-removing or renaming sources.
+running. A browser refresh does not reopen Foundry's databases. Code builds and watch mode remove obsolete generated
+code, metadata, and copied public assets while preserving `build/packs/` and unrelated files, tracking generated
+files in `.oq-build-manifest.json` in each output directory: a compiled pack whose source was removed stays until
+`yarn build:packs` or `yarn clean` removes it. Stop the watcher before cleaning so it does not recreate output.
 Restart the watcher after adding new public assets or language files.
 
 Run `yarn test`, `yarn lint`, and `yarn build` before submitting changes. Lint checks JavaScript, Less,
