@@ -133,12 +133,14 @@ To use the build in Foundry VTT 14, stop Foundry, then copy or symlink `build/` 
 in your Foundry data directory and start Foundry. With a symlink, run `yarn dev` to rebuild code and assets
 when sources change, and refresh the browser after each rebuild.
 
-- `yarn build:packs`: replace generated compendia in `build/packs/` from `src/packs/`. Refuses, removing nothing,
-  while Foundry holds a generated compendium open or when open packs cannot be checked.
+- `yarn build:packs`: validate `src/system.yaml` pack paths and the YAML sources under `src/packs/` (recursively,
+  including folder documents and their keys, ids and collections), then replace generated compendia in `build/packs/`.
+  Refuses, changing nothing, on invalid sources or while Foundry holds a generated compendium open or when open packs
+  cannot be checked.
 - `yarn build:code`: bundle JavaScript, compile Less, convert metadata to JSON, and copy public assets to `build/`.
 - `yarn build`: run both steps in order.
-- `yarn check:packs`: compile every pack into a temporary directory and remove it, leaving `build/` untouched: safe
-  while a world runs.
+- `yarn check:packs`: validate the sources and compile every pack into a temporary directory and remove it, leaving
+  `build/` untouched: safe while a world runs.
 - `yarn build:docs`: regenerate the journal sources in `src/packs/` from the HTML in `docs/packs/`; see
   [docs/packs/README.md](docs/packs/README.md). Not part of `yarn build`: run it after editing the docs and commit the
   result.

@@ -4,9 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ClassicLevel } from 'classic-level';
+import { validatePackSources } from '../tools/pack-sources.mjs';
 import { cliCalls, closedPack, fakeCli, readSentinel, runTool } from './helpers/pack-tooling.js';
 
 const BUILD_PACKS = fileURLToPath(new URL('../tools/build-packs.mjs', import.meta.url));
+const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ITEM_KEY = '!items!packTestItem0001';
 
 describe('tools/build-packs.mjs', function () {
@@ -16,11 +18,20 @@ describe('tools/build-packs.mjs', function () {
     await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
   });
 
+  async function writeManifest(root, packs = [{ path: 'packs/gear', type: 'Item' }]) {
+    const lines = ['packs:'];
+    for (const pack of packs) {
+      lines.push(`  - name: ${pack.name ?? pack.path}`, `    path: ${pack.path}`, `    type: ${pack.type}`);
+    }
+    await writeFile(join(root, 'src', 'system.yaml'), `${lines.join('\n')}\n`);
+  }
+
   async function temporaryProject() {
     const root = await mkdtemp(join(tmpdir(), 'oq-build-packs-'));
     roots.push(root);
     const source = join(root, 'src', 'packs', 'gear');
     await mkdir(source, { recursive: true });
+    await writeManifest(root);
     await writeFile(
       join(source, 'item.yaml'),
       `_id: packTestItem0001\n_key: '${ITEM_KEY}'\nname: Test Item\ntype: gear\n`,
@@ -32,11 +43,11 @@ describe('tools/build-packs.mjs', function () {
     return runTool(BUILD_PACKS, root, { args, env });
   }
 
-  async function readItem(destination) {
+  async function readItem(destination, key = ITEM_KEY) {
     const database = new ClassicLevel(destination, { valueEncoding: 'json' });
     try {
       await database.open();
-      return await database.get(ITEM_KEY);
+      return await database.get(key);
     } finally {
       await database.close();
     }
@@ -181,6 +192,193 @@ describe('tools/build-packs.mjs', function () {
     } finally {
       await held.close();
     }
+  });
+
+  it('Should reject a source without _key before changing existing output', async function () {
+    const root = await temporaryProject();
+    const pack = await closedPack(join(root, 'build', 'packs', 'gear'), 'Existing');
+    const buildFile = join(root, 'build', 'system.json');
+    await writeFile(buildFile, 'generated');
+    await writeFile(join(root, 'src', 'packs', 'gear', 'item.yaml'), `_id: packTestItem0001\nname: Omitted\n`);
+
+    const result = await runBuild(root);
+
+    assert.equal(result.code, 1, result.stderr);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /src\/packs\/gear\/item\.yaml: missing _key/);
+    assert.equal(await readSentinel(pack), 'Existing');
+    assert.equal(await readFile(buildFile, 'utf8'), 'generated');
+  });
+
+  it('Should compile valid folders and nested YAML documents', async function () {
+    const root = await temporaryProject();
+    const source = join(root, 'src', 'packs', 'gear');
+    await writeFile(
+      join(source, 'folder.yaml'),
+      `_id: folderTest000001\n_key: '!folders!folderTest000001'\nname: Gear Folder\ntype: Item\n`,
+    );
+    await mkdir(join(source, 'nested'), { recursive: true });
+    await writeFile(
+      join(source, 'nested', 'nested.yaml'),
+      `_id: nestedTestItem0001\n_key: '!items!nestedTestItem0001'\nname: Nested Item\ntype: gear\n`,
+    );
+
+    const result = await runBuild(root);
+
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(result.stderr, '');
+    const destination = join(root, 'build', 'packs', 'gear');
+    assert.equal((await readItem(destination)).name, 'Test Item');
+    assert.equal((await readItem(destination, '!items!nestedTestItem0001')).name, 'Nested Item');
+    assert.equal((await readItem(destination, '!folders!folderTest000001')).name, 'Gear Folder');
+  });
+
+  it('Should validate nested YAML files recursively', async function () {
+    const root = await temporaryProject();
+    const nested = join(root, 'src', 'packs', 'gear', 'nested');
+    await mkdir(nested, { recursive: true });
+    await writeFile(join(nested, 'broken.yaml'), `_id: brokenTest000001\nname: Missing Key\n`);
+
+    const result = await runBuild(root, ['--check']);
+
+    assert.equal(result.code, 1, result.stderr);
+    assert.match(result.stderr, /src\/packs\/gear\/nested\/broken\.yaml: missing _key/);
+  });
+
+  it('Should reject a malformed _key with its source location', async function () {
+    const root = await temporaryProject();
+    await writeFile(
+      join(root, 'src', 'packs', 'gear', 'item.yaml'),
+      `_id: packTestItem0001\n_key: 'items!packTestItem0001'\nname: Test Item\n`,
+    );
+
+    const result = await runBuild(root);
+
+    assert.equal(result.code, 1, result.stderr);
+    assert.match(result.stderr, /src\/packs\/gear\/item\.yaml: malformed _key/);
+  });
+
+  it('Should reject a document missing _id with its source location', async function () {
+    const root = await temporaryProject();
+    await writeFile(join(root, 'src', 'packs', 'gear', 'item.yaml'), `_key: '${ITEM_KEY}'\nname: Test Item\n`);
+
+    const result = await runBuild(root);
+
+    assert.equal(result.code, 1, result.stderr);
+    assert.match(result.stderr, /src\/packs\/gear\/item\.yaml: missing _id/);
+  });
+
+  it('Should reject a _key whose document id differs from _id', async function () {
+    const root = await temporaryProject();
+    await writeFile(
+      join(root, 'src', 'packs', 'gear', 'item.yaml'),
+      `_id: packTestItem0001\n_key: '!items!otherItem000001'\nname: Test Item\n`,
+    );
+
+    const result = await runBuild(root);
+
+    assert.equal(result.code, 1, result.stderr);
+    assert.match(result.stderr, /src\/packs\/gear\/item\.yaml: _key .* does not match _id/);
+  });
+
+  it('Should reject a _key collection that does not match the pack type', async function () {
+    const root = await temporaryProject();
+    await writeFile(
+      join(root, 'src', 'packs', 'gear', 'item.yaml'),
+      `_id: packTestItem0001\n_key: '!journal!packTestItem0001'\nname: Test Item\n`,
+    );
+
+    const result = await runBuild(root);
+
+    assert.equal(result.code, 1, result.stderr);
+    assert.match(
+      result.stderr,
+      /src\/packs\/gear\/item\.yaml: _key .* has collection 'journal'; expected 'items' or 'folders'/,
+    );
+  });
+
+  it('Should reject a manifest pack path without a source directory', async function () {
+    const root = await temporaryProject();
+    await rm(join(root, 'src', 'packs', 'gear'), { recursive: true, force: true });
+
+    const result = await runBuild(root);
+
+    assert.equal(result.code, 1, result.stderr);
+    assert.match(result.stderr, /src\/system\.yaml: packs\/gear has no source directory/);
+  });
+
+  it('Should reject a source directory the manifest does not declare', async function () {
+    const root = await temporaryProject();
+    const extra = join(root, 'src', 'packs', 'extra');
+    await mkdir(extra, { recursive: true });
+    await writeFile(
+      join(extra, 'item.yaml'),
+      `_id: extraTestItem0001\n_key: '!items!extraTestItem0001'\nname: Extra Item\n`,
+    );
+
+    const result = await runBuild(root);
+
+    assert.equal(result.code, 1, result.stderr);
+    assert.match(result.stderr, /src\/packs\/extra: not declared in src\/system\.yaml/);
+  });
+
+  it('Should reject invalid YAML and non-mapping YAML documents with their source location', async function () {
+    const root = await temporaryProject();
+    const file = join(root, 'src', 'packs', 'gear', 'item.yaml');
+    const cases = [
+      ['_id: [unterminated\n', /src\/packs\/gear\/item\.yaml: invalid YAML: .*\(line 2, column \d+\)/],
+      ['', /src\/packs\/gear\/item\.yaml: invalid YAML: expected a document mapping/],
+      ['- one\n- two\n', /src\/packs\/gear\/item\.yaml: invalid YAML: expected a document mapping/],
+    ];
+    for (const [source, expected] of cases) {
+      await writeFile(file, source);
+      const result = await runBuild(root, ['--check']);
+
+      assert.equal(result.code, 1, result.stderr);
+      assert.match(result.stderr, expected);
+    }
+  });
+
+  it('Should reject duplicate _key values across a pack and its nested files', async function () {
+    const root = await temporaryProject();
+    const nested = join(root, 'src', 'packs', 'gear', 'nested');
+    await mkdir(nested, { recursive: true });
+    await writeFile(join(nested, 'copy.yaml'), `_id: packTestItem0001\n_key: '${ITEM_KEY}'\nname: Duplicate Item\n`);
+
+    const result = await runBuild(root);
+
+    assert.equal(result.code, 1, result.stderr);
+    assert.match(
+      result.stderr,
+      /src\/packs\/gear\/nested\/copy\.yaml: duplicate _key '!items!packTestItem0001' \(already in src\/packs\/gear\/item\.yaml\)/,
+    );
+  });
+
+  it('Should reject malformed sources in check mode without touching output', async function () {
+    const root = await temporaryProject();
+    const pack = await closedPack(join(root, 'build', 'packs', 'gear'), 'Live');
+    const buildFile = join(root, 'build', 'system.json');
+    await writeFile(buildFile, 'generated');
+    await writeFile(join(root, 'src', 'packs', 'gear', 'item.yaml'), `_id: packTestItem0001\nname: Omitted\n`);
+
+    const result = await runBuild(root, ['--check']);
+
+    assert.equal(result.code, 1, result.stderr);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /src\/packs\/gear\/item\.yaml: missing _key/);
+    assert.equal(await readSentinel(pack), 'Live');
+    assert.equal(await readFile(buildFile, 'utf8'), 'generated');
+  });
+
+  it('Should accept and compile the checked-in OpenQuest pack sources', async function () {
+    const { problems } = await validatePackSources(REPO_ROOT);
+    assert.deepEqual(problems, []);
+
+    const result = await runTool(BUILD_PACKS, REPO_ROOT, { args: ['--check'] });
+
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(result.stderr, '');
+    assert.match(result.stdout, /All 5 packs compile\./);
   });
 
   it('Should leave live output untouched during isolated pack verification', async function () {
