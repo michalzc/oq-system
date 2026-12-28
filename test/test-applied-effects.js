@@ -243,8 +243,8 @@ describe('applied-effects', function () {
         assert.deepStrictEqual(templateChoices(snapshot(first, second)), {
           alternatives: true,
           choices: [
-            { index: 0, key: first.key, name: 'Shaken', selected: false },
-            { index: 1, key: second.key, name: 'Flee', selected: false },
+            { index: 0, name: 'Shaken', selected: false },
+            { index: 1, name: 'Flee', selected: false },
           ],
         });
       });
@@ -252,7 +252,7 @@ describe('applied-effects', function () {
       it('treats the only template as chosen, with no choice to make', function () {
         assert.deepStrictEqual(templateChoices(snapshot(first)), {
           alternatives: false,
-          choices: [{ index: 0, key: first.key, name: 'Shaken', selected: true }],
+          choices: [{ index: 0, name: 'Shaken', selected: true }],
         });
       });
     });

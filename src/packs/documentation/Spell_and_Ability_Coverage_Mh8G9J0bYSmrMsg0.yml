@@ -770,7 +770,7 @@ pages:
         <td>@UUID[Compendium.oq.oq-system-spells.Item.pXl21cEIqPk4aNWr]{Madness}</td>
         <td>Assisted</td>
         <td>Shaken gives −20 to all skill tests; one template for each lasting branch of the Madness Effects table on the applied effect from Apply effect on the card; no clock, since the durations come from the table.</td>
-        <td>Resolve the Persistence test and read the Madness Effects table in Spells Results. Apply the branch that matches the result: Madness: Shaken, Madness: Random actions, Madness: Catatonia or Madness: Critical immunity; these are alternatives, so tick only the branch that applies. On a fumble roll 1D4 and lower the victim’s INT permanently by hand; the catatonia lasts 20 minus POW minutes (minimum one combat round). For random actions roll 1D6 each round as the table says. Delete the effect when the table’s duration runs out.</td>
+        <td>Resolve the Persistence test and read the Madness Effects table in Spells Results. Apply the branch that matches the result: Madness: Shaken, Madness: Random actions, Madness: Catatonia or Madness: Critical immunity; these are alternatives, so tick only the branch that applies. On a fumble roll 1D4 and lower the victim’s INT permanently by hand; the catatonia lasts 20 minus POW minutes (minimum one combat round). For random actions, roll 1D6 on the table; rolling once each round of the period is the system’s interpretation. Delete the effect when the table’s duration runs out.</td>
         </tr>
         <tr>
         <td>@UUID[Compendium.oq.oq-system-spells.Item.rPeODzETP0RADKM7]{Mindblast}</td>

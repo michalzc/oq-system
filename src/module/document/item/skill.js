@@ -1,5 +1,5 @@
 import { OQBaseItem } from './base-item.js';
-import { makeSlug, minMaxValue } from '../../utils/utils.js';
+import { makeSlug, minMaxValue, skillIdentity } from '../../utils/utils.js';
 import { skillTestContributions, skillValues } from '../../utils/effect-contributions.js';
 
 export class OQSkill extends OQBaseItem {
@@ -51,15 +51,13 @@ export class OQSkill extends OQBaseItem {
         CONFIG.OQ.Rules,
       );
       const valueWithMod = mod && minMaxValue(values.value + mod);
+      const { id, slug } = skillIdentity(this);
 
       return {
         ...values,
         mod: finalMod,
         valueWithMod,
-        ...skillTestContributions(
-          { id: this.id, group: this.system.type, slug: this.system.slug ?? makeSlug(this.name) },
-          actorData.effectChanges,
-        ),
+        ...skillTestContributions({ id, group: this.system.type, slug }, actorData.effectChanges),
       };
     } else {
       return {};

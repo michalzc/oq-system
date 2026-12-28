@@ -48,6 +48,16 @@ export const mostSignificantModifier = (left, right) =>
 
 export const makeSlug = (name) => name.slugify().replace(/\(/g, '').replace(/\)/g, '');
 
+/**
+ * A skill's identity for effect matching and display: its item id, name and name slug, falling back to the name slug
+ * when preparation has not set `system.slug` yet.
+ * @param {{id?: string, name: string, system?: {slug?: string}}} skill
+ * @returns {{id: string|undefined, name: string, slug: string}}
+ */
+export function skillIdentity(skill) {
+  return { id: skill.id, name: skill.name, slug: skill.system?.slug ?? makeSlug(skill.name) };
+}
+
 export function flattenItemsFromFolder(folder) {
   return _.concat(
     folder.contents ?? [],

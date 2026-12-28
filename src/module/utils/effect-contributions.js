@@ -395,15 +395,10 @@ function withSkillTarget(change, skills, fields, role) {
   if (!skills || !(EFFECT_TARGETS[change.target]?.selectors?.length > 0)) return fields;
   const selector = changeSelector(change, role);
   if (!selector || !isChosen(selector)) return { ...fields, noSkillChosen: true };
-  if (selector.type === 'skill') {
-    const skill = skills.find(({ id }) => id === selector.value);
-    return skill ? { ...fields, skillName: skill.name } : { ...fields, missingTarget: true };
-  }
-  if (selector.type === 'standard') {
-    const skill = skills.find(({ slug }) => slug === selector.value);
-    return skill ? { ...fields, skillName: skill.name } : { ...fields, missingTarget: true };
-  }
-  return fields;
+  const lookup = selector.type === 'skill' ? 'id' : selector.type === 'standard' ? 'slug' : undefined;
+  if (!lookup) return fields;
+  const skill = skills.find((candidate) => candidate[lookup] === selector.value);
+  return skill ? { ...fields, skillName: skill.name } : { ...fields, missingTarget: true };
 }
 
 /** The given fields of a change, plus its per-magnitude mark, if set (spell templates only). */

@@ -36,7 +36,7 @@ effects:
     disabled: false
     transfer: false
     description: |-
-      <p>For 1D6 rounds the victim is covered in noxious gas, suffering −20% to all Influence tests and other social interactions.</p>
+      <p>Resist (Resilience) at the cast: the target makes a Resilience test in resistance. On a failure, for 1D6 rounds the victim is covered in noxious gas, suffering −20% to all Influence tests and other social interactions.</p>
       <p>Each round the victim must pass a Resilience test or take 1D4 damage; a fumbled Resilience test leaves the victim unconscious for the remaining duration. The duration is rolled: track it by hand, and delete the effect when it ends.</p>
     system:
       role: applyToRecipient

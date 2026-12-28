@@ -33,7 +33,7 @@ effects:
     disabled: false
     transfer: false
     description: |-
-      <p>All of the target’s combat skills are halved for tests, rounded down, and the target may not cast offensive spells.</p>
+      <p>Resist (Persistence) at the cast: the target makes a Persistence test in resistance. On a failure, all of the target’s combat skills are halved for tests, rounded down, and the target may not cast offensive spells.</p>
       <p>If the spell takes effect before combat begins, the target tries to avoid fighting and either runs or surrenders. Fanaticism automatically cancels Demoralise, and Demoralise automatically cancels Fanaticism. Delete the effect when the spell ends or is cancelled.</p>
     system:
       role: applyToRecipient

@@ -8,18 +8,23 @@ import {
   applicationReceipts,
   proposedTiming,
   recipientChoices,
-  receiptsToAdd,
   selectedTemplates,
   templateChoices,
   validateSnapshot,
-  writeOutcome,
 } from '../utils/applied-effects.js';
+import {
+  applyConfirmation,
+  confirmationAllowed,
+  PENDING_APPLICATION_FLAG,
+  recoverPendingApplication,
+} from '../utils/apply-transaction.js';
 import { EFFECT_TARGETS, formatContribution } from '../utils/effect-contributions.js';
 
 /**
- * The review dialog of Apply effect: a thin caller of `utils/applied-effects.js`. It shows what a card's cast snapshot
- * gives a recipient, offers the user's targeted tokens and Self, and on confirmation creates the applied effects on
- * the chosen recipient. It reads only the snapshot, never the cast item, and never rolls or spends anything.
+ * The review dialog of Apply effect: a thin caller of `utils/applied-effects.js` and `utils/apply-transaction.js`. It
+ * shows what a card's cast snapshot gives a recipient, offers the user's targeted tokens and Self, and on confirmation
+ * creates the applied effects on the chosen recipient. It reads only the snapshot, never the cast item, and never
+ * rolls or spends anything.
  *
  * One open dialog is one confirmation, with one application id: a double submission, or a retry of a recipient it
  * already wrote, derives the same effect ids and so cannot create a second effect. A recipient with an earlier
@@ -72,7 +77,8 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
     this.choices = [];
     /**
      * What the user has chosen so far: the recipient key, the indices of ticked templates (when alternatives exist)
-     * and each recipient's repeat and existing-effect decisions. Kept across a re-render after a template choice.
+     * and each recipient's repeat and existing-effect decisions, keyed by recipient key so live target changes never
+     * move a decision to another recipient. Kept across a re-render after a template choice.
      */
     this.formState = { recipient: undefined, templates: [], recipients: {} };
     /** This confirmation. */
@@ -89,29 +95,31 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const snapshot = this.snapshot;
-    const { choices, selected } = recipientChoices({
+    const { choices, selected: selectedRecipient } = recipientChoices({
       targets: targetedCandidates(),
       self: speakerCandidate(snapshot.speaker),
       isGM: game.user.isGM,
     });
     this.choices = choices;
     const state = this.formState;
-    state.recipient ??= selected;
-    const { alternatives } = templateChoices(snapshot);
+    state.recipient ??= selectedRecipient;
+    const { alternatives, choices: templateOptions } = templateChoices(snapshot);
     const now = clockNow();
     const entries = await Promise.all(
-      snapshot.templates.map(async (entry, index) => ({
-        ...(await entryContext(entry, now)),
+      templateOptions.map(async ({ index, name, selected }) => ({
+        ...(await entryContext(snapshot.templates[index], now)),
+        name,
         index,
-        selected: state.templates.includes(index),
+        selected: selected || state.templates.includes(index),
       })),
     );
     const recipients = await Promise.all(
       choices.map(async (choice, index) => {
         const actor = choice.permitted && recipientActor(choice);
+        if (actor) await recoverActor(actor);
         choice.review = actor ? this.#plan(actor, state.templates) : null;
         const review = choice.review;
-        const chosen = state.recipients[index] ?? {};
+        const chosen = state.recipients[choice.key] ?? {};
         return {
           ...choice,
           index,
@@ -183,15 +191,14 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
         if (!field) continue;
         decisions[effect.id] = effect.duplicate ? field.value : field.checked && 'end';
       }
-      recipients[index] = { repeat, decisions };
+      recipients[choice.key] = { repeat, decisions };
     }
     return { recipient, templates, recipients };
   }
 
   #decision(choice, state) {
     const selection = selectedTemplates(this.snapshot, state.templates);
-    const index = this.choices.indexOf(choice);
-    const chosen = state.recipients[index] ?? {};
+    const chosen = state.recipients[choice.key] ?? {};
     const repeat = Boolean(chosen.repeat);
     const decisions = {};
     for (const { id, duplicate } of choice.review.existing) {
@@ -222,8 +229,9 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
   }
 
   /**
-   * Writes the confirmation to the chosen recipient, once its permission is checked again: the applied effects with ids
-   * derived from this confirmation, then their receipts. Nothing is written to the card.
+   * Writes the confirmation to the chosen recipient through the transactional recovery module: every write rechecks
+   * the session guard, and the saved pending record is kept until the write or its rollback succeeds. Nothing is
+   * written to the card.
    * @this {ApplyEffectDialog}
    */
   static async #onConfirm(event, form, formData) {
@@ -232,12 +240,22 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
     const choice = this.#selectedChoice(formData.object.recipient ?? this.formState.recipient);
     const actor = choice && recipientActor(choice);
     if (!choice?.review) return;
+    const notify = (key, level = 'info') => ui.notifications[level](game.i18n.format(key, { recipient: choice.name }));
+    if (actor) {
+      const recovery = await recoverActor(actor);
+      if (recovery.status !== 'none' && recovery.status !== 'cleared') {
+        notify('OQ.Apply.Failed', 'error');
+        return this.render();
+      }
+    }
     const permitted = actor && (game.user.isGM || actor.isOwner);
     const plan = this.#decision(choice, this.formState);
     if (!plan.complete) return;
     if (
       revalidateApplication(plan, permitted && this.#plan(actor, plan.selection.indices), permitted) === 'needsReview'
     ) {
+      // A refreshed review clears stale repeat/replace/end decisions so a destructive choice is never kept unseen.
+      this.formState = { ...this.formState, recipient: undefined, recipients: {} };
       ui.notifications.warn('OQ.Apply.NeedsReview', { localize: true });
       return this.render();
     }
@@ -246,48 +264,18 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
       ui.notifications.error('OQ.Apply.InvalidSnapshot', { localize: true });
       return;
     }
-    const notify = (key, level = 'info') => ui.notifications[level](game.i18n.format(key, { recipient: choice.name }));
 
     if (plan.action === 'keep' || plan.action === 'alreadyApplied') {
       notify(plan.action === 'keep' ? 'OQ.Apply.Kept' : 'OQ.Apply.AlreadyApplied');
       return this.close();
     }
 
-    this.#writing = true;
-    const submit = form.querySelector('button[type=submit]');
-    submit?.setAttribute('disabled', '');
-    let applied;
-    try {
-      if (plan.endIds.length) {
-        await actor.deleteEmbeddedDocuments('ActiveEffect', plan.endIds);
-        if (plan.endIds.some((id) => actor.effects.has(id))) {
-          notify('OQ.Apply.Failed', 'error');
-          return this.render();
-        }
-      }
-      applied = await this.#write(actor, choice, plan.selection.entries);
-    } finally {
-      this.#writing = false;
-      if (!applied) submit?.removeAttribute('disabled');
-    }
-    if (applied) return this.close();
-  }
-
-  /**
-   * Creates the effects and their receipts, and reports the outcome.
-   * @param {object} actor the recipient
-   * @param {object} choice the recipient choice
-   * @param {object[]} entries the templates chosen for this confirmation
-   * @returns {Promise<boolean>} whether every effect was written
-   */
-  async #write(actor, choice, entries) {
-    const snapshot = this.snapshot;
     const now = clockNow();
     const sourceName = game.i18n.format('OQ.Apply.SourceName', {
       source: snapshot.sourceName,
       caster: this.message.alias,
     });
-    const effects = entries.map((entry) => ({
+    const effects = plan.selection.entries.map((entry) => ({
       _id: appliedEffectId(this.applicationId, choice.key, entry.key),
       ...appliedEffectData(snapshot, entry, {
         sourceName,
@@ -296,35 +284,45 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
         start: proposedTiming(entry.duration, now).start,
       }),
     }));
-    try {
-      await actor.createEmbeddedDocuments('ActiveEffect', effects, { keepId: true });
-    } catch (error) {
-      // Another submission of this confirmation may have written them already; the outcome below tells.
-      console.warn('OQ | Apply effect', error);
-    }
-    const plannedEffectIds = effects.map(({ _id }) => _id);
-    const outcome = writeOutcome({ plannedEffectIds, effectIdsNow: actor.effects.map(({ id }) => id) });
-    if (outcome === 'failed') {
-      ui.notifications.error(game.i18n.format('OQ.Apply.Failed', { recipient: choice.name }));
-      return false;
-    }
-    const written = applicationReceipts({
+    const receipts = applicationReceipts({
       applicationId: this.applicationId,
       messageId: this.message.id,
       sourceName: snapshot.sourceName,
       confirmedTime: now.worldTime,
       effects,
     });
-    // Only the new keys: receipts written meanwhile by others stay as they are.
-    const added = receiptsToAdd(actor.system.applicationReceipts ?? {}, written);
-    if (Object.keys(added).length) await actor.update({ system: { applicationReceipts: added } });
-    ui.notifications.info(
-      game.i18n.format('OQ.Apply.Applied', {
-        effects: effects.map(({ name }) => name).join(', '),
-        recipient: choice.name,
-      }),
-    );
-    return true;
+
+    this.#writing = true;
+    const submit = form.querySelector('button[type=submit]');
+    submit?.setAttribute('disabled', '');
+    let applied = false;
+    try {
+      const outcome = await applyConfirmation({
+        port: actorPort(actor),
+        guard: sessionGuard(actor),
+        applicationId: this.applicationId,
+        messageId: this.message.id,
+        effects,
+        receipts,
+        endIds: plan.endIds,
+      });
+      if (outcome.status === 'applied') {
+        applied = true;
+        ui.notifications.info(
+          game.i18n.format('OQ.Apply.Applied', {
+            effects: effects.map(({ name }) => name).join(', '),
+            recipient: choice.name,
+          }),
+        );
+      } else {
+        notify('OQ.Apply.Failed', 'error');
+      }
+    } finally {
+      this.#writing = false;
+      if (!applied) submit?.removeAttribute('disabled');
+    }
+    if (applied) return this.close();
+    return this.render();
   }
 }
 
@@ -385,6 +383,63 @@ function recipientActor({ key, tokenUuid, actorUuid }) {
   return foundry.utils.fromUuidSync(actorUuid);
 }
 
+/** Rechecks Foundry readiness, the current user session and the current GM or owner role before every write. */
+function sessionGuard(actor) {
+  const expectedUserId = game.user?.id;
+  return () =>
+    confirmationAllowed({
+      ready: game.ready,
+      userId: game.user?.id,
+      expectedUserId,
+      isGM: Boolean(game.user?.isGM),
+      isOwner: Boolean(actor.isOwner),
+    });
+}
+
+/** The recipient actor's plain effect data, including `_id`, for transaction snapshots and rollback. */
+function plainEffects(actor) {
+  return actor.effects.map((effect) => {
+    const data = typeof effect.toObject === 'function' ? effect.toObject() : effect;
+    return { ...data, _id: effect.id ?? data._id };
+  });
+}
+
+/** The recipient's document operations used by the confirmation transaction. */
+function actorPort(actor) {
+  return {
+    pending: () => actor.getFlag(CONFIG.OQ.SYSTEM_ID, PENDING_APPLICATION_FLAG) ?? undefined,
+    effects: () => plainEffects(actor),
+    receipts: () => actor.system.applicationReceipts ?? {},
+    async writePending(record) {
+      await actor.setFlag(CONFIG.OQ.SYSTEM_ID, PENDING_APPLICATION_FLAG, record);
+    },
+    async clearPending() {
+      await actor.unsetFlag(CONFIG.OQ.SYSTEM_ID, PENDING_APPLICATION_FLAG);
+    },
+    async createEffects(effects) {
+      await actor.createEmbeddedDocuments('ActiveEffect', effects, { keepId: true });
+    },
+    async deleteEffects(ids) {
+      await actor.deleteEmbeddedDocuments('ActiveEffect', ids);
+    },
+    async updateReceipts(changes) {
+      const patch = Object.fromEntries(
+        Object.entries(changes).map(([id, value]) => [
+          id,
+          value === null ? new foundry.data.operators.ForcedDeletion() : value,
+        ]),
+      );
+      await actor.update({ system: { applicationReceipts: patch } });
+    },
+  };
+}
+
+async function recoverActor(actor) {
+  const port = actorPort(actor);
+  if (!port.pending()) return { status: 'none' };
+  return recoverPendingApplication({ port, guard: sessionGuard(actor) });
+}
+
 function enrichRules(text) {
   return foundry.applications.ux.TextEditor.implementation.enrichHTML(text ?? '');
 }
@@ -393,7 +448,6 @@ function enrichRules(text) {
 async function entryContext(entry, now) {
   const timing = proposedTiming(entry.duration, now);
   return {
-    name: entry.name,
     img: entry.img,
     changes: entry.changes.map((change) => ({
       target: game.i18n.localize(EFFECT_TARGETS[change.target]?.label ?? change.target),

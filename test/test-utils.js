@@ -1,6 +1,7 @@
-import { minMaxValue, renameLegacyField } from '../src/module/utils/utils.js';
+import { makeSlug, minMaxValue, renameLegacyField, skillIdentity } from '../src/module/utils/utils.js';
 import { SrdRules } from '../src/module/consts/rules-config.js';
 import expect from 'expect.js';
+import { withFoundrySlugify } from './helpers/foundry.js';
 
 describe('utils.js', function () {
   describe('#renameLegacyField()', function () {
@@ -32,6 +33,41 @@ describe('utils.js', function () {
       const source = { type: 'melee' };
       renameLegacyField(source, 'weaponType', 'type');
       expect(source).to.eql({ type: 'melee' });
+    });
+  });
+
+  describe('#makeSlug()', function () {
+    it('Should use Foundry slugify and drop parentheses', function () {
+      withFoundrySlugify(() => {
+        expect(makeSlug('Close Combat')).to.be('close-combat');
+        expect(makeSlug('Culture (Other)')).to.be('culture-other');
+        expect(makeSlug('Lore (Area of Knowledge)')).to.be('lore-area-of-knowledge');
+      });
+    });
+  });
+
+  describe('#skillIdentity()', function () {
+    it('Should return id, name and the prepared slug when present', function () {
+      expect(skillIdentity({ id: 'skill1', name: 'Close Combat', system: { slug: 'close-combat' } })).to.eql({
+        id: 'skill1',
+        name: 'Close Combat',
+        slug: 'close-combat',
+      });
+    });
+
+    it('Should derive the slug from the name when preparation has not set it', function () {
+      withFoundrySlugify(() => {
+        expect(skillIdentity({ id: 'skill2', name: 'Culture (Other)', system: {} })).to.eql({
+          id: 'skill2',
+          name: 'Culture (Other)',
+          slug: 'culture-other',
+        });
+        expect(skillIdentity({ id: 'skill3', name: 'Close Combat' })).to.eql({
+          id: 'skill3',
+          name: 'Close Combat',
+          slug: 'close-combat',
+        });
+      });
     });
   });
 

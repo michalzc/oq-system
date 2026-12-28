@@ -940,6 +940,40 @@ describe('effect-contributions.js', function () {
       assert.strictEqual(skillTestModifier(copiedSkill, activeEffectChanges([structuredClone(standard)])).value, 20);
       assert.strictEqual(skillTestModifier(copiedSkill, activeEffectChanges([structuredClone(named)])).value, 0);
     });
+
+    it('resolves a copied passive-shaped item effect on the new actor by skill slug, not item id', function () {
+      // Owner passive collection belongs to Itm2/OQ-40; this is the item effect data it will supply as a change.
+      const passive = {
+        _id: 'passive000000001',
+        name: 'Wolf Form',
+        img: 'systems/oq/assets/icons/themed/ink-swirl.svg',
+        disabled: false,
+        transfer: true,
+        description: '',
+        flags: {},
+        system: {
+          sourceName: '',
+          changes: [selectedTest({ type: 'standard', value: 'close-combat' }, 20)],
+        },
+      };
+      const originalSkill = { id: 'actorASkill', group: 'combat', slug: 'close-combat' };
+      const copiedSkill = { id: 'actorBSkill', group: 'combat', slug: 'close-combat' };
+      const namedPassive = structuredClone(passive);
+      namedPassive.system.changes = [skillTest('actorASkill', 20)];
+
+      assert.strictEqual(skillTestModifier(originalSkill, activeEffectChanges([passive])).value, 20);
+      assert.strictEqual(skillTestModifier(copiedSkill, activeEffectChanges([structuredClone(passive)])).value, 20);
+      assert.strictEqual(skillTestModifier(copiedSkill, activeEffectChanges([namedPassive])).value, 0);
+      const copiedEntry = effectListEntry(structuredClone(passive), ['skillTest'], {
+        skills: [{ id: copiedSkill.id, name: 'Close Combat', slug: copiedSkill.slug }],
+      });
+      assert.strictEqual(copiedEntry.state, 'enabled');
+      assert.strictEqual(copiedEntry.changes[0].skillName, 'Close Combat');
+      const namedEntry = effectListEntry(namedPassive, ['skillTest'], {
+        skills: [{ id: copiedSkill.id, name: 'Close Combat', slug: copiedSkill.slug }],
+      });
+      assert.strictEqual(namedEntry.state, 'missingTarget');
+    });
   });
 
   describe('#skillTestMultiplier()', function () {

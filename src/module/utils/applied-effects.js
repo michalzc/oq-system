@@ -147,7 +147,7 @@ export function validateSnapshot(snapshot) {
  * only template is always applied. A snapshot with several templates is a set of alternatives, each listed for an
  * explicit choice and none preselected.
  * @param {{templates: object[]}} snapshot a valid cast snapshot
- * @returns {{alternatives: boolean, choices: Array<{index: number, key: string, name: string, selected: boolean}>}}
+ * @returns {{alternatives: boolean, choices: Array<{index: number, name: string, selected: boolean}>}}
  */
 export function templateChoices(snapshot) {
   const alternatives = snapshot.templates.length > 1;
@@ -155,7 +155,6 @@ export function templateChoices(snapshot) {
     alternatives,
     choices: snapshot.templates.map((entry, index) => ({
       index,
-      key: entry.key,
       name: entry.name,
       selected: !alternatives,
     })),

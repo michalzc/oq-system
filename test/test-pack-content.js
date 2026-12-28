@@ -6,6 +6,7 @@ import {
   DURATION_CLOCKS,
   TIME_UNITS,
   appliedEffectData,
+  applicationPlan,
   castSnapshot,
   validateSnapshot,
 } from '../src/module/utils/applied-effects.js';
@@ -26,7 +27,8 @@ import {
   selectorTypes,
   skillTestContributions,
 } from '../src/module/utils/effect-contributions.js';
-import { multipliedSkill } from '../src/module/utils/utils.js';
+import { makeSlug, multipliedSkill } from '../src/module/utils/utils.js';
+import { withFoundrySlugify } from './helpers/foundry.js';
 
 // Checks that the pack sources and the Spell and Ability Coverage journal agree. The journal is generated from
 // docs/packs/ by `yarn build:docs`; this test reads the generated source, which is what the system ships.
@@ -332,10 +334,17 @@ const items = ITEM_PACKS.flatMap(loadPack).filter((doc) => doc._key?.startsWith(
 const templatesOf = (item) => (item.effects ?? []).filter(isTemplate);
 const itemNamed = (name) => items.find((candidate) => candidate.name === name);
 
-// The skills in the basic-skills pack, with the name slug the system stores when it prepares a skill.
-const basicSkills = items.filter((item) => item.type === 'skill');
-const skillNameSlug = (name) => name.toLowerCase().replace(/[()]/g, '').replace(/\s+/g, '-');
-const basicSkillSlugs = new Set(basicSkills.map((skill) => skillNameSlug(skill.name)));
+// The skills in the basic-skills pack, with the name slug the system stores when it prepares a skill. The pack is
+// read directly, so a skill moved to another pack cannot keep the standard-skill check satisfied.
+const basicSkillDocuments = loadPack('basic-skills');
+const basicSkills = basicSkillDocuments.filter((doc) => doc._key?.startsWith('!items!'));
+const skillNameSlug = (name) => withFoundrySlugify(() => makeSlug(name));
+const basicSkillSlugs = new Set(
+  basicSkills.map((skill) => {
+    assert.equal(skill.type, 'skill', `${skill.name} in the basic-skills pack has unexpected type ${skill.type}`);
+    return skillNameSlug(skill.name);
+  }),
+);
 
 // Ids of the released effect templates: applied effects record a template's key (its item's compendium UUID plus the
 // template id), so a changed id orphans every applied copy. By template id: its item's id and name.
@@ -481,9 +490,9 @@ function packCast(item, magnitude) {
 }
 
 /** The applied effects a confirmation of the chosen entries of a cast snapshot would create. */
-function appliedEffects(snapshot, entries) {
+function appliedEffects(snapshot, entries, prefix = 'applied') {
   return entries.map((entry, index) => ({
-    _id: `applied${index}`,
+    _id: `${prefix}${index}`,
     ...appliedEffectData(snapshot, entry, {
       sourceName: snapshot.sourceName,
       messageId: 'message',
@@ -636,16 +645,25 @@ const WORKED_EXAMPLES = [
     treatment: 'Automated',
   },
   {
-    name: 'Demoralise halves Close Combat from 65 to 32 and leaves Dodge alone',
+    name: 'Demoralise ends active Fanaticism in review and halves Close Combat from 65 to 32',
     item: 'Demoralise',
     magnitude: 2,
+    existing: [{ item: 'Fanaticism', magnitude: 2 }],
+    decisions: { Fanaticism: 'end' },
+    conflicts: ['Fanaticism'],
+    ended: ['Fanaticism'],
+    beforeSkills: { 'close-combat': 85, dodge: 40, persistence: 90, 'unarmed-combat': 60 },
     actor: fixtureActor({
       skills: [
         { name: 'Close Combat', group: 'combat', value: 65 },
         { name: 'Dodge', group: 'resistance', value: 40 },
+        { name: 'Persistence', group: 'resistance', value: 40 },
+        { name: 'Unarmed Combat', group: 'combat', value: 40 },
       ],
     }),
-    expected: { skills: { 'close-combat': 32, dodge: 40 } },
+    expected: {
+      skills: { 'close-combat': 32, dodge: 40, persistence: 40, 'unarmed-combat': 20 },
+    },
     treatment: 'Assisted',
   },
   {
@@ -694,10 +712,23 @@ const WORKED_EXAMPLES = [
 
 /**
  * Runs a worked example through the game's pure modules: the snapshot its card records, the applied effects a
- * confirmation creates, and the actor values with them.
- * @returns {{before: object, after: object}}
+ * confirmation creates, the actor values with them, and any conflict review and end decision through
+ * `applicationPlan`.
+ * @returns {{before: object, after: object, plan: object}}
  */
-function runWorkedExample({ name, item: itemName, magnitude, choices, entered = {}, actor }) {
+function runWorkedExample({
+  name,
+  item: itemName,
+  magnitude,
+  choices,
+  entered = {},
+  actor,
+  existing = [],
+  decisions = {},
+  conflicts,
+  ended,
+  beforeSkills,
+}) {
   const label = `Worked example "${name}"`;
   const item = itemNamed(itemName);
   assert.ok(item, `${label}: no pack item ${itemName}`);
@@ -716,7 +747,57 @@ function runWorkedExample({ name, item: itemName, magnitude, choices, entered = 
   }
   // No template takes a value entered at application yet: Sp3 adds them.
   assert.deepEqual(Object.keys(entered), [], `${label}: ${itemName} takes no entered values`);
-  return { before: actorValues(actor, []), after: actorValues(actor, appliedEffects(snapshot, entries)) };
+  const existingEffects = existing.flatMap((spec, index) => {
+    const existingItem = itemNamed(spec.item);
+    assert.ok(existingItem, `${label}: no pack item ${spec.item}`);
+    const cast = packCast(existingItem, spec.magnitude ?? magnitude);
+    assert.ok(cast, `${label}: ${spec.item} has no effect template`);
+    assert.deepEqual(validateSnapshot(cast), { valid: true }, `${label}: the card could not apply ${spec.item}`);
+    const existingEntries = spec.choices
+      ? spec.choices.map((choice) => {
+          const entry = cast.templates.find((candidate) => candidate.name === choice);
+          assert.ok(entry, `${label}: ${spec.item} has no template ${choice}`);
+          return entry;
+        })
+      : cast.templates;
+    if (!spec.choices) assert.equal(existingEntries.length, 1, `${label}: name the choices of ${spec.item}`);
+    return appliedEffects(cast, existingEntries, `existing${index}-`);
+  });
+  const decisionById = {};
+  for (const [effectName, decision] of Object.entries(decisions)) {
+    const matching = existingEffects.filter((effect) => effect.name === effectName);
+    assert.equal(matching.length, 1, `${label}: ${effectName} is not one active applied effect`);
+    decisionById[matching[0]._id] = decision;
+  }
+  const plan = applicationPlan({
+    receipts: {},
+    effects: existingEffects,
+    messageId: 'message',
+    applicationId: 'application',
+    newApplication: false,
+    templates: entries,
+    decisions: decisionById,
+  });
+  if (conflicts) {
+    assert.deepEqual(
+      plan.existing.map(({ name: effectName }) => effectName),
+      conflicts,
+      `${label}: conflict review`,
+    );
+  }
+  if (ended) {
+    const endedIds = existingEffects.filter((effect) => ended.includes(effect.name)).map(({ _id }) => _id);
+    assert.equal(plan.complete, true, `${label}: plan should be complete`);
+    assert.deepEqual(plan.endIds, endedIds, `${label}: ended effects`);
+  }
+  const before = actorValues(actor, existingEffects);
+  if (beforeSkills) assert.deepEqual(before.skills, beforeSkills, `${label}: active effects before applying`);
+  const remaining = existingEffects.filter((effect) => !plan.endIds.includes(effect._id));
+  return {
+    before,
+    after: actorValues(actor, [...remaining, ...appliedEffects(snapshot, entries)]),
+    plan,
+  };
 }
 
 describe('Pack content', function () {
@@ -883,6 +964,19 @@ describe('Pack content', function () {
       assert.deepEqual(breaks, [], breaks.join('\n'));
     });
 
+    it('Should contain only skills and legitimate folders in the basic-skills pack', function () {
+      for (const doc of basicSkillDocuments) {
+        if (doc._key?.startsWith('!folders!')) {
+          assert.equal(doc._key, `!folders!${doc._id}`, `${doc.name} is not a valid folder document`);
+          assert.equal(doc.type, 'Item', `${doc.name} folder has unexpected type ${doc.type}`);
+          continue;
+        }
+        assert.ok(doc._key?.startsWith('!items!'), `${doc.name} has the unexpected key ${doc._key}`);
+        assert.equal(doc.type, 'skill', `${doc.name} in the basic-skills pack has unexpected type ${doc.type}`);
+      }
+      assert.ok(basicSkills.length > 0, 'the basic-skills pack has no skills');
+    });
+
     it('Should offer the SRD basic skills as a fixed standard-skill list matching the basic-skills pack', function () {
       const packSkills = basicSkills
         .map(({ name }) => ({ slug: skillNameSlug(name), name }))
@@ -936,6 +1030,14 @@ describe('Pack content', function () {
       assert.match(rules('Fanaticism'), /Berserk/);
       assert.match(rules('Demoralise'), /Fanaticism/);
       assert.match(rules('Berserk'), /Fanaticism/);
+    });
+
+    it('Should state the initial resistance in the Demoralise and Stink Bomb templates', function () {
+      const rules = (name) => templatesOf(itemNamed(name))[0]?.description ?? '';
+      assert.match(rules('Demoralise'), /Resist \(Persistence\)/);
+      assert.match(rules('Demoralise'), /at the cast/);
+      assert.match(rules('Stink Bomb'), /Resist \(Resilience\)/);
+      assert.match(rules('Stink Bomb'), /at the cast/);
     });
 
     it('Should keep every released template id', function () {
