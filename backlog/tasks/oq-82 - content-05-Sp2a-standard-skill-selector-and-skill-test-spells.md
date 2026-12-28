@@ -1,12 +1,15 @@
 ---
 id: OQ-82
 title: 'content 05: Sp2a: standard-skill selector and skill test spells'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@opencode'
 created_date: '2026-12-25T01:34:33Z'
-updated_date: '2026-12-25T01:35:30Z'
+updated_date: '2026-12-28T20:24:36Z'
 field_updated_at:
   content: '2026-12-25T01:35:30.463Z'
+  status: '2026-12-28T20:24:36.337Z'
+  assignee: '2026-12-28T20:24:36.337Z'
 labels:
   - chunk:Sp2
   - ready-for-agent
@@ -21,6 +24,9 @@ ordinal: 82000
 workflow_history:
   - at: '2026-12-25T01:34:35Z'
     status: To Do
+  - at: '2026-12-28T20:24:36Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

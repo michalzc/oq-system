@@ -1,12 +1,15 @@
 ---
 id: OQ-83
 title: 'content 06: Sp2b: alternative templates, Fear and Madness'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@opencode'
 created_date: '2026-12-25T01:34:35Z'
-updated_date: '2026-12-25T01:35:30Z'
+updated_date: '2026-12-28T20:24:38Z'
 field_updated_at:
   content: '2026-12-25T01:35:30.634Z'
+  status: '2026-12-28T20:24:38.187Z'
+  assignee: '2026-12-28T20:24:38.187Z'
 labels:
   - chunk:Sp2
   - ready-for-agent
@@ -20,6 +23,9 @@ ordinal: 83000
 workflow_history:
   - at: '2026-12-25T01:34:37Z'
     status: To Do
+  - at: '2026-12-28T20:24:38Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
