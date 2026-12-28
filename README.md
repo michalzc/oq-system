@@ -137,7 +137,8 @@ when sources change, and refresh the browser after each rebuild.
   including folder documents and their keys, ids and collections), then replace generated compendia in `build/packs/`.
   Refuses, changing nothing, on invalid sources or while Foundry holds a generated compendium open or when open packs
   cannot be checked.
-- `yarn build:code`: bundle JavaScript, compile Less, convert metadata to JSON, and copy public assets to `build/`.
+- `yarn build:code`: remove stale generated output while preserving `build/packs/`, bundle JavaScript, compile Less,
+  convert metadata to JSON, and copy public assets to `build/`.
 - `yarn build`: run both steps in order.
 - `yarn check:packs`: validate the sources and compile every pack into a temporary directory and remove it, leaving
   `build/` untouched: safe while a world runs.
@@ -155,10 +156,9 @@ before refusing, and an unavailable check refuses instead of assuming packs are 
 
 Code builds and watch mode preserve existing compendium databases. After changing `src/packs/`, leave
 the world for Setup (Return to Setup), run `yarn build:packs`, then launch the world again; Foundry itself can keep
-running. A browser refresh does not reopen Foundry's databases. Stop the watcher before cleaning so it does not
-recreate output.
-Code builds do not remove obsolete output files; use `yarn clean && yarn build` for a fresh distribution after
-removing or renaming sources.
+running. A browser refresh does not reopen Foundry's databases. Code builds and watch mode remove obsolete generated
+code, metadata, and copied public assets, but preserve `build/packs/`: a compiled pack whose source was removed stays
+until `yarn clean` removes it. Stop the watcher before cleaning so it does not recreate output.
 Restart the watcher after adding new public assets or language files.
 
 Run `yarn test`, `yarn lint`, and `yarn build` before submitting changes. Lint checks JavaScript, Less,
