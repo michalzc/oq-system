@@ -28,10 +28,20 @@
     with Protection in their spell list gains no armour points from it. Only an applied copy of the template, on the
     recipient of a cast, takes effect.</p>
 <p>A template offers the same changes as an actor effect: armour points, movement rate, the characteristics, the Hit
-    Points and Magic Points maximums and combat order, but not skill test modifiers. Each change has a <strong>Per
+    Points and Magic Points maximums, combat order and skill test modifiers. Each change has a <strong>Per
     magnitude</strong> box. Ticked, the value counts once per point of the magnitude the spell is cast at: +1 armour
     point per magnitude gives +3 armour points at magnitude 3. Unticked, the value is the same at every
     magnitude.</p>
+<p>A template's <strong>Skill test modifier</strong> change applies to a <em>Standard skill</em>, a <em>Skill
+    group</em> or <em>All skills</em>, never to a named skill item: the template belongs to its recipient, not to the
+    caster's skill list. A standard skill names one of the SRD basic skills by the same name slug the system uses to
+    find a spell's casting skill, such as <code>influence</code> or <code>close-combat</code>, and the editor offers
+    those basic skills as a fixed list. On the recipient, the change matches the skill with that slug, whoever built
+    the actor: a hand-built NPC whose skill is simply named <em>Influence</em> matches <code>influence</code> too. A
+    recipient without that skill shows <em>Missing target</em> on the applied effect and gains nothing from it.
+    Because the selector names the slug rather than a skill item, the template and its applied copies keep working
+    when copied to another actor. A named skill selector stays bound to one skill item and is for actor effects
+    only.</p>
 <p>The template's <strong>Duration</strong> says how long an applied copy lasts. The template itself never runs
     out.</p>
 <ul>
@@ -42,6 +52,13 @@
 </ul>
 <p>For example, the SRD's Protection ships with this template: an effect named <em>Protection</em> with one change,
     armour points, add 1, per magnitude ticked; the spell's rules text; and a duration of 10 minutes of world time.</p>
+<p>A spell may carry several templates as <strong>alternatives</strong>: the applier chooses which apply. For example,
+    Fear and Madness ship with one template for each lasting branch of their effects tables. The Shaken branch
+    subtracts 20 from all skill tests; the other lasting branches are reminders. One-off consequences (Fear's fumble
+    hit point loss and Madness's permanent INT loss) are manual instructions in the rules text, never applied
+    automatically. When a cast's record holds more than one template, the review dialogue lists each one with a
+    checkbox, none ticked, and requires at least one before confirming. Each ticked template becomes its own applied
+    effect. A spell with one template works as before, with no checkbox.</p>
 <p>A disabled template is left out of new casts.</p>
 
 <h2>Applying an effect</h2>
@@ -61,8 +78,10 @@
 <p>Clicking <strong>Apply effect</strong> opens a review dialogue. It lists the recipients you can choose: the tokens
     you have targeted and <em>Self</em>, the caster. A targeted token you may apply to is selected. Below, each effect
     shows its changes (Protection at magnitude 3: armour points +3), its rules text, its duration, when it starts (now)
-    and when it ends. <strong>Apply</strong> gives the chosen recipient its own copy of each effect, named after the
-    template, with <em>Protection, cast by</em> the caster as its source; cancelling the dialogue changes nothing. The
+    and when it ends. For a spell with alternatives such as Fear or Madness, tick the branch or branches to apply; none
+    is ticked at first and Apply needs at least one. <strong>Apply</strong> gives the chosen recipient its own copy of
+    each chosen effect, named after the template, with <em>Protection, cast by</em> the caster as its source;
+    cancelling the dialogue changes nothing. The
     applied effect is an ordinary effect in the recipient's Effects list: disable or delete it there. It keeps no link
     to the spell, so it stays when the spell changes or is gone.</p>
 <p>Permissions:</p>
@@ -83,15 +102,18 @@
     submitting the same dialogue twice, also applies once. Receipts belong to the recipient, so its owner sees them
     without being able to edit the caster's card. A copy of an actor, or an exported and imported one, keeps its
     receipts along with its own effects. Receipts never bring an ended effect back.</p>
-<p>Review the recipient's applied effects and their rules before applying a new cast. A matching template or name
-    flags a <strong>Possible duplicate</strong>, even from another caster. Choose for each match. <strong>Keep
-    existing</strong> leaves the recipient unchanged, including durations and any effects marked to end.
-    <strong>Replace</strong> ends the old effect before applying the new one. <strong>Apply alongside</strong>
-    leaves both in place. Check the rules before combining effects.</p>
+<p>Review the recipient's applied effects and their rules before applying a new cast. A template or name matching one
+    you ticked flags a <strong>Possible duplicate</strong>, even from another caster. Choose for each match.
+    <strong>Keep existing</strong> leaves the recipient unchanged, including durations and any effects marked to end.
+    <strong>Replace</strong> ends the old effect and applies the new one in the same confirmation. <strong>Apply
+    alongside</strong> leaves both in place. Check the rules before combining effects.</p>
 <p>For other effects, tick <strong>End when applying</strong> to end them in the same confirmation. For example,
     mark Fanaticism when applying Demoralise. When you confirm, the dialogue checks for new applied
     effects, changes to possible duplicates or effects you marked to end, changes to earlier applications from this
     card, and loss of permission. If you see a warning, review the refreshed dialogue before trying again.</p>
+<p>A confirmation writes its effects and receipts before ending any old effects. If a write fails or the session
+    changes partway through, it removes the new effects and restores the old ones; a restoration interrupted too is
+    saved on the recipient and retried when the dialogue is opened again.</p>
 <p>Durations are recorded but don't run out yet: end an effect by deleting it when its time is up. A duration in
     rounds applied outside combat has no end round.</p>
 <h3>Applying an effect by hand</h3>

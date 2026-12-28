@@ -38,4 +38,41 @@ img: systems/oq/assets/icons/themed/ink-swirl.svg
 name: Glow
 type: spell
 _key: '!items!d9SqAdCwDo8tiX3O'
-effects: []
+effects:
+  - _id: iI2ORl381FRiGcA9
+    _key: '!items.effects!d9SqAdCwDo8tiX3O.iI2ORl381FRiGcA9'
+    name: Glow
+    img: systems/oq/assets/icons/themed/ink-swirl.svg
+    type: base
+    disabled: false
+    transfer: false
+    description: |-
+      <p>At base the spell lights a 1-metre radius as a candle; each additional point of magnitude adds one metre. Brightness rises to a flaming brand at magnitude 3, a camp-fire at 5 and a bonfire at 10.</p>
+      <p>Cast on a living being’s eyes it gains Resist (Dodge): on a failed Dodge test, all attack, parry and Dodge tests suffer −5% per point of magnitude. Other skills relying on vision suffer the same penalty by hand in Other Mods. Delete the effect when the spell ends or is dispelled.</p>
+    system:
+      role: applyToRecipient
+      sourceName: ''
+      changes:
+        - key: ''
+          target: skillTest
+          type: add
+          value: -5
+          selector:
+            type: group
+            value: combat
+          perMagnitude: true
+          phase: initial
+        - key: ''
+          target: skillTest
+          type: add
+          value: -5
+          selector:
+            type: standard
+            value: dodge
+          perMagnitude: true
+          phase: initial
+      templateDuration:
+        clock: none
+        unit: minutes
+        base: 0
+        perMagnitude: 0

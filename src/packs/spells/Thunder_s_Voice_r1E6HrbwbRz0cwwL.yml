@@ -15,4 +15,31 @@ img: systems/oq/assets/icons/themed/divided-spiral.svg
 name: Thunder’s Voice
 type: spell
 _key: '!items!r1E6HrbwbRz0cwwL'
-effects: []
+effects:
+  - _id: Q9LfsEn6NMKFq6jO
+    _key: '!items.effects!r1E6HrbwbRz0cwwL.Q9LfsEn6NMKFq6jO'
+    name: Thunder’s Voice
+    img: systems/oq/assets/icons/themed/divided-spiral.svg
+    type: base
+    disabled: false
+    transfer: false
+    description: |-
+      <p>The caster’s voice of command adds +20% to Influence tests and can be heard at up to 200 metres.</p>
+      <p>The bonus lasts until the spell ends.</p>
+    system:
+      role: applyToRecipient
+      sourceName: ''
+      changes:
+        - key: ''
+          target: skillTest
+          type: add
+          value: 20
+          selector:
+            type: standard
+            value: influence
+          phase: initial
+      templateDuration:
+        clock: none
+        unit: minutes
+        base: 0
+        perMagnitude: 0

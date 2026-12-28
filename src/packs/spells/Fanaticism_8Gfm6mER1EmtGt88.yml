@@ -20,4 +20,47 @@ img: systems/oq/assets/icons/themed/magic-swirl.svg
 _id: 8Gfm6mER1EmtGt88
 folder: PmL84WZU2luOrJSw
 _key: '!items!8Gfm6mER1EmtGt88'
-effects: []
+effects:
+  - _id: h2329z5BFIRZEn1w
+    _key: '!items.effects!8Gfm6mER1EmtGt88.h2329z5BFIRZEn1w'
+    name: Fanaticism
+    img: systems/oq/assets/icons/themed/magic-swirl.svg
+    type: base
+    disabled: false
+    transfer: false
+    description: |-
+      <p>The target’s Close Combat and Unarmed Combat skills increase by +20% and Persistence tests gain +50%.</p>
+      <p>The recipient may not attempt to cast spells. Demoralise cancels Fanaticism and Fanaticism cancels Demoralise; Berserk supersedes Fanaticism. Delete the effect when the spell ends or is cancelled.</p>
+    system:
+      role: applyToRecipient
+      sourceName: ''
+      changes:
+        - key: ''
+          target: skillTest
+          type: add
+          value: 20
+          selector:
+            type: standard
+            value: close-combat
+          phase: initial
+        - key: ''
+          target: skillTest
+          type: add
+          value: 20
+          selector:
+            type: standard
+            value: unarmed-combat
+          phase: initial
+        - key: ''
+          target: skillTest
+          type: add
+          value: 50
+          selector:
+            type: standard
+            value: persistence
+          phase: initial
+      templateDuration:
+        clock: none
+        unit: minutes
+        base: 0
+        perMagnitude: 0

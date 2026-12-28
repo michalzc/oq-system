@@ -31,7 +31,8 @@ export class OQEffectDataModel extends foundry.data.ActiveEffectTypeDataModel {
           // The rule's floor for the effective value (Slow: 1m), on targets that allow one. Absent when not set.
           minimum: new fields.NumberField({ required: false, nullable: true }),
           // On skill test changes: the tests the change applies to. `{type: 'skill', value}` names one skill by its
-          // item ID, so it never attaches to another skill of the same name; `{type: 'group', value}` a skill group;
+          // item ID, so it never attaches to another skill of the same name; `{type: 'standard', value}` a standard
+          // skill by its name slug, matched on the recipient; `{type: 'group', value}` a skill group;
           // `{type: 'all', value: ''}` every skill. A blank value has no skill or group chosen yet.
           selector: new fields.SchemaField(
             {

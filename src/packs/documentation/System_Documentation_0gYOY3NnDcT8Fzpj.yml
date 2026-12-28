@@ -265,8 +265,14 @@ pages:
                 too: see <em>Effects on maximums</em> below.
                 <strong>Combat order</strong> only adds: see <em>Recipe: Coordination</em> below.
                 A <strong>Skill test modifier</strong> row changes tests without changing the skill itself. Its
-                <strong>Applies to</strong> list chooses the tests: a <em>Named skill</em>, picked in the list next to it; a
-                <em>Skill group</em>, such as Combat; or <em>All skills</em>, which also covers rolled special abilities. It
+                <strong>Applies to</strong> list chooses the tests: a <em>Standard skill</em>, one of the SRD basic skills,
+                matched by the skill's name slug on whoever owns the effect; a <em>Named skill</em>, picked in the list next
+                to it and bound to that very skill item; a <em>Skill group</em>, such as Combat; or <em>All skills</em>, which
+                also covers rolled special abilities. A standard skill matches any skill with the same name slug, so it works
+                on a hand-built NPC with an ordinary skill name and keeps working when copied to another actor. A standard
+                skill the owner does not have, a named skill the owner no longer has, or a row with no skill or group chosen
+                shows <em>Missing target</em> or <em>No skill or group chosen</em> and changes nothing. Templates offer
+                <em>Standard skill</em>, <em>Skill group</em> and <em>All skills</em>, without <em>Named skill</em>. It
                 either adds its value (see <em>Recipe: Enhance Skill</em>) or multiplies the skill for the test (see
                 <em>Recipe: Demoralise</em>). Changing <strong>Applies to</strong> saves the effect and clears the chosen
                 skill or group.
@@ -380,8 +386,9 @@ pages:
         <p>The change is bound to that very skill, not to its name. If the skill is deleted, the effect shows
             <em>Missing target</em> in the effects list and in the editor and changes nothing, even when a skill of the same
             name is added later. To repair it, open the editor and choose the skill again in the list next to
-            <strong>Applies to</strong>. A change whose skill or group was never chosen shows <em>No skill or group
-            chosen</em> and changes nothing either.</p>
+            <strong>Applies to</strong>. Choose <em>Standard skill</em> instead when the change should follow the skill's
+            name slug on any owner, such as on a template or a hand-built NPC. A change whose skill or group was never chosen
+            shows <em>No skill or group chosen</em> and changes nothing either.</p>
 
         <h3>Recipe: Demoralise</h3>
         <p>The target of Demoralise has all combat skills halved. Create an effect named <em>Demoralise</em> with source
@@ -396,8 +403,9 @@ pages:
             modifier: see <em>Rolls</em>.</p>
         <p>Effects that add to a whole group or to every skill work the same way with <em>Add</em>. Choose the group only
             when the rule covers every skill in it. Fanaticism's +20% covers close combat and unarmed combat skills, not
-            ranged combat or Dodge, so record it as one <em>Named skill</em> change per skill, plus +50 on
-            <em>Persistence</em>, and put its ban on casting spells in the rules text.</p>
+            ranged combat or Dodge, so record it as one <em>Standard skill</em> change per skill (or a <em>Named skill</em>
+            change for a particular skill item), plus +50 on <em>Persistence</em>, and put its ban on casting spells in the
+            rules text. The Fanaticism spell's own template uses standard skills this way, so it works on any recipient.</p>
 
         <h3>Recipe: Coordination</h3>
         <p>Coordination adds 10% per point of magnitude to the target's combat order and to Dodge or DEX based Athletics
@@ -606,10 +614,20 @@ pages:
             with Protection in their spell list gains no armour points from it. Only an applied copy of the template, on the
             recipient of a cast, takes effect.</p>
         <p>A template offers the same changes as an actor effect: armour points, movement rate, the characteristics, the Hit
-            Points and Magic Points maximums and combat order, but not skill test modifiers. Each change has a <strong>Per
+            Points and Magic Points maximums, combat order and skill test modifiers. Each change has a <strong>Per
             magnitude</strong> box. Ticked, the value counts once per point of the magnitude the spell is cast at: +1 armour
             point per magnitude gives +3 armour points at magnitude 3. Unticked, the value is the same at every
             magnitude.</p>
+        <p>A template's <strong>Skill test modifier</strong> change applies to a <em>Standard skill</em>, a <em>Skill
+            group</em> or <em>All skills</em>, never to a named skill item: the template belongs to its recipient, not to the
+            caster's skill list. A standard skill names one of the SRD basic skills by the same name slug the system uses to
+            find a spell's casting skill, such as <code>influence</code> or <code>close-combat</code>, and the editor offers
+            those basic skills as a fixed list. On the recipient, the change matches the skill with that slug, whoever built
+            the actor: a hand-built NPC whose skill is simply named <em>Influence</em> matches <code>influence</code> too. A
+            recipient without that skill shows <em>Missing target</em> on the applied effect and gains nothing from it.
+            Because the selector names the slug rather than a skill item, the template and its applied copies keep working
+            when copied to another actor. A named skill selector stays bound to one skill item and is for actor effects
+            only.</p>
         <p>The template's <strong>Duration</strong> says how long an applied copy lasts. The template itself never runs
             out.</p>
         <ul>
@@ -620,6 +638,13 @@ pages:
         </ul>
         <p>For example, the SRD's Protection ships with this template: an effect named <em>Protection</em> with one change,
             armour points, add 1, per magnitude ticked; the spell's rules text; and a duration of 10 minutes of world time.</p>
+        <p>A spell may carry several templates as <strong>alternatives</strong>: the applier chooses which apply. For example,
+            Fear and Madness ship with one template for each lasting branch of their effects tables. The Shaken branch
+            subtracts 20 from all skill tests; the other lasting branches are reminders. One-off consequences (Fear's fumble
+            hit point loss and Madness's permanent INT loss) are manual instructions in the rules text, never applied
+            automatically. When a cast's record holds more than one template, the review dialogue lists each one with a
+            checkbox, none ticked, and requires at least one before confirming. Each ticked template becomes its own applied
+            effect. A spell with one template works as before, with no checkbox.</p>
         <p>A disabled template is left out of new casts.</p>
 
         <h2>Applying an effect</h2>
@@ -639,8 +664,10 @@ pages:
         <p>Clicking <strong>Apply effect</strong> opens a review dialogue. It lists the recipients you can choose: the tokens
             you have targeted and <em>Self</em>, the caster. A targeted token you may apply to is selected. Below, each effect
             shows its changes (Protection at magnitude 3: armour points +3), its rules text, its duration, when it starts (now)
-            and when it ends. <strong>Apply</strong> gives the chosen recipient its own copy of each effect, named after the
-            template, with <em>Protection, cast by</em> the caster as its source; cancelling the dialogue changes nothing. The
+            and when it ends. For a spell with alternatives such as Fear or Madness, tick the branch or branches to apply; none
+            is ticked at first and Apply needs at least one. <strong>Apply</strong> gives the chosen recipient its own copy of
+            each chosen effect, named after the template, with <em>Protection, cast by</em> the caster as its source;
+            cancelling the dialogue changes nothing. The
             applied effect is an ordinary effect in the recipient's Effects list: disable or delete it there. It keeps no link
             to the spell, so it stays when the spell changes or is gone.</p>
         <p>Permissions:</p>
@@ -661,15 +688,18 @@ pages:
             submitting the same dialogue twice, also applies once. Receipts belong to the recipient, so its owner sees them
             without being able to edit the caster's card. A copy of an actor, or an exported and imported one, keeps its
             receipts along with its own effects. Receipts never bring an ended effect back.</p>
-        <p>Review the recipient's applied effects and their rules before applying a new cast. A matching template or name
-            flags a <strong>Possible duplicate</strong>, even from another caster. Choose for each match. <strong>Keep
-            existing</strong> leaves the recipient unchanged, including durations and any effects marked to end.
-            <strong>Replace</strong> ends the old effect before applying the new one. <strong>Apply alongside</strong>
-            leaves both in place. Check the rules before combining effects.</p>
+        <p>Review the recipient's applied effects and their rules before applying a new cast. A template or name matching one
+            you ticked flags a <strong>Possible duplicate</strong>, even from another caster. Choose for each match.
+            <strong>Keep existing</strong> leaves the recipient unchanged, including durations and any effects marked to end.
+            <strong>Replace</strong> ends the old effect and applies the new one in the same confirmation. <strong>Apply
+            alongside</strong> leaves both in place. Check the rules before combining effects.</p>
         <p>For other effects, tick <strong>End when applying</strong> to end them in the same confirmation. For example,
             mark Fanaticism when applying Demoralise. When you confirm, the dialogue checks for new applied
             effects, changes to possible duplicates or effects you marked to end, changes to earlier applications from this
             card, and loss of permission. If you see a warning, review the refreshed dialogue before trying again.</p>
+        <p>A confirmation writes its effects and receipts before ending any old effects. If a write fails or the session
+            changes partway through, it removes the new effects and restores the old ones; a restoration interrupted too is
+            saved on the recipient and retried when the dialogue is opened again.</p>
         <p>Durations are recorded but don't run out yet: end an effect by deleting it when its time is up. A duration in
             rounds applied outside combat has no end round.</p>
         <h3>Applying an effect by hand</h3>
@@ -777,8 +807,9 @@ pages:
             65 under Demoralise is rolled against 32; at Easy (+50%) against 82. Several multipliers multiply together. The
             roll dialogue and the chat card show each multiplier with its effect and source, as <em>Skill multiplied by</em>.
             Like the magic modifier, it changes neither the skill on the sheet nor combat order.</p>
-        <p>Changes on a <em>Skill group</em> or <em>All skills</em> count for weapon and casting tests through their skill.
-            Rolled special abilities get only the changes on <em>All skills</em>.</p>
+        <p>Changes on a <em>Standard skill</em>, <em>Named skill</em>, <em>Skill group</em> or <em>All skills</em> count for
+            weapon and casting tests through their skill. A standard skill matches the skill's name slug; a named skill is
+            bound to that one skill item. Rolled special abilities get only the changes on <em>All skills</em>.</p>
 
         <h3>Rule Options</h3>
         <p>The GM can run the game with rules that differ from the OpenQuest SRD. Open <em>Game Settings</em> in the

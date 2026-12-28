@@ -1,5 +1,6 @@
 import { endedReceiptTime } from '../utils/applied-effects.js';
 import { effectListEntry, effectTargets, isOpenQuestChange, roleTransfer } from '../utils/effect-contributions.js';
+import { skillIdentity } from '../utils/utils.js';
 
 /**
  * The actor whose own effects a parent holds: the parent itself or, for an unlinked token, the synthetic actor of the
@@ -139,14 +140,14 @@ export class OQActiveEffect extends foundry.documents.ActiveEffect {
   }
 
   /**
-   * The skills of the actor owning this effect, by name, which a named skill selector may bind to. Undefined on an item
-   * effect.
-   * @returns {Array<{id: string, name: string}>|undefined}
+   * The skills of the actor owning this effect, by name, which named and standard skill selectors may resolve against.
+   * Undefined on an item effect.
+   * @returns {Array<{id: string, name: string, slug: string}>|undefined}
    */
   get ownerSkills() {
     return owningActor(this.parent)
       ?.items.filter((item) => item.type === 'skill')
-      .map(({ id, name }) => ({ id, name }))
+      .map(skillIdentity)
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 }

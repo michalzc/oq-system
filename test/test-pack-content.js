@@ -6,6 +6,7 @@ import {
   DURATION_CLOCKS,
   TIME_UNITS,
   appliedEffectData,
+  applicationPlan,
   castSnapshot,
   validateSnapshot,
 } from '../src/module/utils/applied-effects.js';
@@ -14,12 +15,20 @@ import {
   CHARACTERISTICS,
   EFFECT_ROLES,
   EFFECT_TARGETS,
+  SKILL_GROUPS,
+  SKILL_TEST_SELECTORS,
+  STANDARD_SKILLS,
   activeEffectChanges,
   attributeContribution,
   effectiveCharacteristics,
+  effectListEntry,
   isTemplate,
   normalMaximums,
+  selectorTypes,
+  skillTestContributions,
 } from '../src/module/utils/effect-contributions.js';
+import { makeSlug, multipliedSkill } from '../src/module/utils/utils.js';
+import { withFoundrySlugify } from './helpers/foundry.js';
 
 // Checks that the pack sources and the Spell and Ability Coverage journal agree. The journal is generated from
 // docs/packs/ by `yarn build:docs`; this test reads the generated source, which is what the system ships.
@@ -325,16 +334,88 @@ const items = ITEM_PACKS.flatMap(loadPack).filter((doc) => doc._key?.startsWith(
 const templatesOf = (item) => (item.effects ?? []).filter(isTemplate);
 const itemNamed = (name) => items.find((candidate) => candidate.name === name);
 
+// The skills in the basic-skills pack, with the name slug the system stores when it prepares a skill. The pack is
+// read directly, so a skill moved to another pack cannot keep the standard-skill check satisfied.
+const basicSkillDocuments = loadPack('basic-skills');
+const basicSkills = basicSkillDocuments.filter((doc) => doc._key?.startsWith('!items!'));
+const skillNameSlug = (name) => withFoundrySlugify(() => makeSlug(name));
+const basicSkillSlugs = new Set(
+  basicSkills.map((skill) => {
+    assert.equal(skill.type, 'skill', `${skill.name} in the basic-skills pack has unexpected type ${skill.type}`);
+    return skillNameSlug(skill.name);
+  }),
+);
+
 // Ids of the released effect templates: applied effects record a template's key (its item's compendium UUID plus the
 // template id), so a changed id orphans every applied copy. By template id: its item's id and name.
 const RELEASED_TEMPLATES = {
   JQMDBtdJBZBhSZFV: ['g6dVEuxsN0egrt3O', 'Protection'],
   WzpopcygyhAMFu0Q: ['lj0twPzomiKt38zt', 'Shield'],
+  Q9LfsEn6NMKFq6jO: ['r1E6HrbwbRz0cwwL', 'Thunder’s Voice'],
+  fqqFLHBpN25tmvPF: ['SF096BXtZL46OCiU', 'Radiant Appearance'],
+  oggfCEyLq1u92xyJ: ['sgLb81cI2dsJmiOm', 'Stink Bomb'],
+  h2329z5BFIRZEn1w: ['8Gfm6mER1EmtGt88', 'Fanaticism'],
+  i8vfAjBjAnFM1Vaf: ['eoV2leIgJPw2iyQK', 'Berserk'],
+  GB9TKe0N9ZKA7PX9: ['41oB62JwTINNK0lR', 'Demoralise'],
+  iI2ORl381FRiGcA9: ['d9SqAdCwDo8tiX3O', 'Glow'],
+  xpBeaVuESdKPF3MS: ['gzeRlysv5hgRjKET', 'Fear'],
+  rVuMCXpNpnJkALet: ['gzeRlysv5hgRjKET', 'Fear'],
+  N3eN2BWV9YdMLvbs: ['gzeRlysv5hgRjKET', 'Fear'],
+  BEoCzNZxyYDndOih: ['gzeRlysv5hgRjKET', 'Fear'],
+  DMWQXZPmBW7yVDNM: ['pXl21cEIqPk4aNWr', 'Madness'],
+  pY3lM9agKu3SLxcU: ['pXl21cEIqPk4aNWr', 'Madness'],
+  '7wKyYHK8PXClwt0f': ['pXl21cEIqPk4aNWr', 'Madness'],
+  dVJKPulUof8HsuEd: ['pXl21cEIqPk4aNWr', 'Madness'],
 };
 
 // The fields an OpenQuest change may carry. A batch adding a template capability extension (a selector, a step, a
 // value entered at application) adds its field here with the module support that reads it.
 const CHANGE_FIELDS = ['key', 'target', 'type', 'value', 'minimum', 'selector', 'perMagnitude', 'phase', 'priority'];
+
+/** The broken selector rules of one change, as messages naming the item and the effect. */
+function selectorRuleBreaks(change, role, where) {
+  const breaks = [];
+  const selector = change.selector;
+  const targetTakesSelector = (EFFECT_TARGETS[change.target]?.selectors?.length ?? 0) > 0;
+  if (!targetTakesSelector) {
+    if (selector !== undefined) breaks.push(`${where} has a selector on ${change.target}, which takes none`);
+    return breaks;
+  }
+  if (selector === undefined) {
+    breaks.push(`${where} has a ${change.target} change with no selector`);
+    return breaks;
+  }
+  if (typeof selector !== 'object' || selector === null || Array.isArray(selector)) {
+    breaks.push(`${where} has a malformed selector on ${change.target}`);
+    return breaks;
+  }
+  const unknown = Object.keys(selector).filter((field) => !['type', 'value'].includes(field));
+  if (unknown.length) breaks.push(`${where} has a selector with unknown fields ${unknown}`);
+  const { type, value } = selector;
+  if (!SKILL_TEST_SELECTORS.includes(type)) {
+    breaks.push(`${where} has the unknown selector type "${type}"`);
+  } else if (!selectorTypes(change.target, role).includes(type)) {
+    breaks.push(
+      `${where} has selector type "${type}" on a ${role} effect, which allows ${selectorTypes(change.target, role)}`,
+    );
+  }
+  if (typeof value !== 'string') {
+    breaks.push(`${where} has a non-string selector value`);
+    return breaks;
+  }
+  if (type === 'all') {
+    if (value !== '') breaks.push(`${where} gives its all-skills selector the value "${value}"`);
+  } else if (type === 'group') {
+    if (!SKILL_GROUPS.includes(value)) breaks.push(`${where} names the unknown skill group "${value}"`);
+  } else if (type === 'standard') {
+    if (!basicSkillSlugs.has(value)) {
+      breaks.push(`${where} names standard skill "${value}", which is not a slug of a basic-skills pack skill`);
+    }
+  } else if (type === 'skill' && !value) {
+    breaks.push(`${where} has a named-skill selector with no skill`);
+  }
+  return breaks;
+}
 
 /**
  * The broken template rules of one item effect, as messages naming the item and the effect. An effect with a role must
@@ -370,6 +451,7 @@ function templateRuleBreaks(item, effect) {
       breaks.push(`${where} sets a minimum on ${change.target}, which allows none`);
     }
     if (change.perMagnitude && item.type !== 'spell') breaks.push(`${where} has a value per magnitude on a non-spell`);
+    breaks.push(...selectorRuleBreaks(change, effect.system.role, where));
   }
   if (!role.dormant) return breaks;
   const duration = effect.system.templateDuration;
@@ -408,9 +490,9 @@ function packCast(item, magnitude) {
 }
 
 /** The applied effects a confirmation of the chosen entries of a cast snapshot would create. */
-function appliedEffects(snapshot, entries) {
+function appliedEffects(snapshot, entries, prefix = 'applied') {
   return entries.map((entry, index) => ({
-    _id: `applied${index}`,
+    _id: `${prefix}${index}`,
     ...appliedEffectData(snapshot, entry, {
       sourceName: snapshot.sourceName,
       messageId: 'message',
@@ -454,29 +536,56 @@ function coverageRowsByItem() {
 /**
  * A fixture actor: what an actor's preparation reads before effects. Characteristics are unmodified values (base plus
  * native modifier); `ap` is armour points from worn armour and the attribute's own base and modifier; `mr` likewise.
+ * A skill in `skills` is `{ id?, name, slug?, group, value }`: its slug is derived from its name when omitted, as on a
+ * hand-built NPC.
  */
-const fixtureActor = ({ characteristics = {}, ...rest } = {}) => ({
+const fixtureActor = ({ characteristics = {}, skills = [], ...rest } = {}) => ({
   characteristics: { str: 12, con: 12, dex: 12, siz: 12, int: 12, pow: 12, cha: 12, ...characteristics },
   mods: { hp: 0, mp: 0 },
   ap: 0,
   mr: 15,
+  skills,
   ...rest,
 });
 
+/** The fixture actor's skills with the name slug the system prepares. */
+function actorSkills(actor) {
+  return (actor.skills ?? []).map(({ id, name, slug, group, value }) => {
+    const preparedSlug = slug ?? skillNameSlug(name);
+    return { id: id ?? `skill-${preparedSlug}`, name, slug: preparedSlug, group, value };
+  });
+}
+
 /**
  * The actor values effects change, as the actor's preparation calculates them (`OQBaseActor`): effective
- * characteristics, the HP and MP normal maximums, armour points and movement rate.
+ * characteristics, the HP and MP normal maximums, armour points, movement rate, each skill's test value and the names
+ * of applied effects whose standard or named skill target is missing.
  */
 function actorValues(actor, effects) {
   const changes = activeEffectChanges(effects, ACTOR_TARGETS);
   const characteristics = effectiveCharacteristics(actor.characteristics, changes);
   const { hp, mp } = normalMaximums(characteristics, actor.mods, changes);
+  const skills = actorSkills(actor);
+  const missingTargets = effects.flatMap((effect) => {
+    const entry = effectListEntry(effect, ACTOR_TARGETS, { skills });
+    return entry.state === 'missingTarget' ? [entry.name] : [];
+  });
   return {
     ...Object.fromEntries(CHARACTERISTICS.map((key) => [key, characteristics[key].value])),
     hpMax: hp.value,
     mpMax: mp.value,
     ap: attributeContribution('ap', actor.ap, changes).value,
     mr: attributeContribution('mr', actor.mr, changes).value,
+    skills: Object.fromEntries(
+      skills.map((skill) => {
+        const { magicModifier, skillMultiplier } = skillTestContributions(
+          { id: skill.id, group: skill.group, slug: skill.slug },
+          changes,
+        );
+        return [skill.slug, multipliedSkill(skill.value, skillMultiplier) + magicModifier.value];
+      }),
+    ),
+    missingTargets,
   };
 }
 
@@ -503,14 +612,123 @@ const WORKED_EXAMPLES = [
     expected: { ap: 2 },
     treatment: 'Assisted',
   },
+  {
+    name: 'Fanaticism adds +20 to Close and Unarmed Combat and +50 to Persistence',
+    item: 'Fanaticism',
+    magnitude: 2,
+    actor: fixtureActor({
+      skills: [
+        { name: 'Persistence', group: 'resistance', value: 40 },
+        { name: 'Close Combat', group: 'combat', value: 50 },
+        { name: 'Unarmed Combat', group: 'combat', value: 40 },
+      ],
+    }),
+    expected: {
+      skills: { persistence: 90, 'close-combat': 70, 'unarmed-combat': 60 },
+    },
+    treatment: 'Assisted',
+  },
+  {
+    name: 'Thunder’s Voice adds +20 to a hand-built NPC’s Influence skill',
+    item: 'Thunder’s Voice',
+    magnitude: 2,
+    actor: fixtureActor({ skills: [{ name: 'Influence', group: 'practical', value: 40 }] }),
+    expected: { skills: { influence: 60 } },
+    treatment: 'Automated',
+  },
+  {
+    name: 'Thunder’s Voice on an NPC without Influence shows a missing target and changes nothing',
+    item: 'Thunder’s Voice',
+    magnitude: 2,
+    actor: fixtureActor({ skills: [{ name: 'Dodge', group: 'resistance', value: 30 }] }),
+    expected: { missingTargets: ['Thunder’s Voice'] },
+    treatment: 'Automated',
+  },
+  {
+    name: 'Demoralise ends active Fanaticism in review and halves Close Combat from 65 to 32',
+    item: 'Demoralise',
+    magnitude: 2,
+    existing: [{ item: 'Fanaticism', magnitude: 2 }],
+    decisions: { Fanaticism: 'end' },
+    conflicts: ['Fanaticism'],
+    ended: ['Fanaticism'],
+    beforeSkills: { 'close-combat': 85, dodge: 40, persistence: 90, 'unarmed-combat': 60 },
+    actor: fixtureActor({
+      skills: [
+        { name: 'Close Combat', group: 'combat', value: 65 },
+        { name: 'Dodge', group: 'resistance', value: 40 },
+        { name: 'Persistence', group: 'resistance', value: 40 },
+        { name: 'Unarmed Combat', group: 'combat', value: 40 },
+      ],
+    }),
+    expected: {
+      skills: { 'close-combat': 32, dodge: 40, persistence: 40, 'unarmed-combat': 20 },
+    },
+    treatment: 'Assisted',
+  },
+  {
+    name: 'Fear: Shaken gives −20 to all skill tests',
+    item: 'Fear',
+    magnitude: 1,
+    choices: ['Fear: Shaken'],
+    actor: fixtureActor({
+      skills: [
+        { name: 'Close Combat', group: 'combat', value: 50 },
+        { name: 'Influence', group: 'practical', value: 40 },
+        { name: 'Persistence', group: 'resistance', value: 60 },
+      ],
+    }),
+    expected: { skills: { 'close-combat': 30, influence: 20, persistence: 40 } },
+    treatment: 'Assisted',
+  },
+  {
+    name: 'Fear: Coma is a reminder and leaves HP untouched',
+    item: 'Fear',
+    magnitude: 1,
+    choices: ['Fear: Coma'],
+    actor: fixtureActor(),
+    expected: {},
+    treatment: 'Assisted',
+  },
+  {
+    name: 'Madness: Shaken gives −20 to all skill tests',
+    item: 'Madness',
+    magnitude: 1,
+    choices: ['Madness: Shaken'],
+    actor: fixtureActor({ skills: [{ name: 'Influence', group: 'practical', value: 40 }] }),
+    expected: { skills: { influence: 20 } },
+    treatment: 'Assisted',
+  },
+  {
+    name: 'Madness: Catatonia is a reminder and leaves INT untouched',
+    item: 'Madness',
+    magnitude: 1,
+    choices: ['Madness: Catatonia'],
+    actor: fixtureActor(),
+    expected: {},
+    treatment: 'Assisted',
+  },
 ];
 
 /**
  * Runs a worked example through the game's pure modules: the snapshot its card records, the applied effects a
- * confirmation creates, and the actor values with them.
- * @returns {{before: object, after: object}}
+ * confirmation creates, the actor values with them, and any conflict review and end decision through
+ * `applicationPlan`.
+ * @returns {{before: object, after: object, plan: object}}
  */
-function runWorkedExample({ name, item: itemName, magnitude, choices, entered = {}, actor }) {
+function runWorkedExample({
+  name,
+  item: itemName,
+  magnitude,
+  choices,
+  entered = {},
+  actor,
+  existing = [],
+  decisions = {},
+  conflicts,
+  ended,
+  beforeSkills,
+}) {
   const label = `Worked example "${name}"`;
   const item = itemNamed(itemName);
   assert.ok(item, `${label}: no pack item ${itemName}`);
@@ -529,7 +747,57 @@ function runWorkedExample({ name, item: itemName, magnitude, choices, entered = 
   }
   // No template takes a value entered at application yet: Sp3 adds them.
   assert.deepEqual(Object.keys(entered), [], `${label}: ${itemName} takes no entered values`);
-  return { before: actorValues(actor, []), after: actorValues(actor, appliedEffects(snapshot, entries)) };
+  const existingEffects = existing.flatMap((spec, index) => {
+    const existingItem = itemNamed(spec.item);
+    assert.ok(existingItem, `${label}: no pack item ${spec.item}`);
+    const cast = packCast(existingItem, spec.magnitude ?? magnitude);
+    assert.ok(cast, `${label}: ${spec.item} has no effect template`);
+    assert.deepEqual(validateSnapshot(cast), { valid: true }, `${label}: the card could not apply ${spec.item}`);
+    const existingEntries = spec.choices
+      ? spec.choices.map((choice) => {
+          const entry = cast.templates.find((candidate) => candidate.name === choice);
+          assert.ok(entry, `${label}: ${spec.item} has no template ${choice}`);
+          return entry;
+        })
+      : cast.templates;
+    if (!spec.choices) assert.equal(existingEntries.length, 1, `${label}: name the choices of ${spec.item}`);
+    return appliedEffects(cast, existingEntries, `existing${index}-`);
+  });
+  const decisionById = {};
+  for (const [effectName, decision] of Object.entries(decisions)) {
+    const matching = existingEffects.filter((effect) => effect.name === effectName);
+    assert.equal(matching.length, 1, `${label}: ${effectName} is not one active applied effect`);
+    decisionById[matching[0]._id] = decision;
+  }
+  const plan = applicationPlan({
+    receipts: {},
+    effects: existingEffects,
+    messageId: 'message',
+    applicationId: 'application',
+    newApplication: false,
+    templates: entries,
+    decisions: decisionById,
+  });
+  if (conflicts) {
+    assert.deepEqual(
+      plan.existing.map(({ name: effectName }) => effectName),
+      conflicts,
+      `${label}: conflict review`,
+    );
+  }
+  if (ended) {
+    const endedIds = existingEffects.filter((effect) => ended.includes(effect.name)).map(({ _id }) => _id);
+    assert.equal(plan.complete, true, `${label}: plan should be complete`);
+    assert.deepEqual(plan.endIds, endedIds, `${label}: ended effects`);
+  }
+  const before = actorValues(actor, existingEffects);
+  if (beforeSkills) assert.deepEqual(before.skills, beforeSkills, `${label}: active effects before applying`);
+  const remaining = existingEffects.filter((effect) => !plan.endIds.includes(effect._id));
+  return {
+    before,
+    after: actorValues(actor, [...remaining, ...appliedEffects(snapshot, entries)]),
+    plan,
+  };
 }
 
 describe('Pack content', function () {
@@ -696,6 +964,82 @@ describe('Pack content', function () {
       assert.deepEqual(breaks, [], breaks.join('\n'));
     });
 
+    it('Should contain only skills and legitimate folders in the basic-skills pack', function () {
+      for (const doc of basicSkillDocuments) {
+        if (doc._key?.startsWith('!folders!')) {
+          assert.equal(doc._key, `!folders!${doc._id}`, `${doc.name} is not a valid folder document`);
+          assert.equal(doc.type, 'Item', `${doc.name} folder has unexpected type ${doc.type}`);
+          continue;
+        }
+        assert.ok(doc._key?.startsWith('!items!'), `${doc.name} has the unexpected key ${doc._key}`);
+        assert.equal(doc.type, 'skill', `${doc.name} in the basic-skills pack has unexpected type ${doc.type}`);
+      }
+      assert.ok(basicSkills.length > 0, 'the basic-skills pack has no skills');
+    });
+
+    it('Should offer the SRD basic skills as a fixed standard-skill list matching the basic-skills pack', function () {
+      const packSkills = basicSkills
+        .map(({ name }) => ({ slug: skillNameSlug(name), name }))
+        .sort((a, b) => a.slug.localeCompare(b.slug));
+      const fixed = [...STANDARD_SKILLS].sort((a, b) => a.slug.localeCompare(b.slug));
+      assert.deepEqual(fixed, packSkills, 'STANDARD_SKILLS must match the basic-skills pack');
+      for (const { slug, name } of STANDARD_SKILLS) {
+        assert.equal(
+          en.OQ.Effects.StandardSkills[slug],
+          name,
+          `OQ.Effects.StandardSkills.${slug} should name the basic skill ${name}`,
+        );
+      }
+    });
+
+    it('Should reject malformed, unknown or template-forbidden selectors', function () {
+      const item = { name: 'Probe', _id: 'probe00000000001', type: 'spell', effects: [] };
+      const probe = (change) => ({
+        _id: 'tmplProbe0000001',
+        _key: '!items.effects!probe00000000001.tmplProbe0000001',
+        name: 'Probe',
+        img: 'systems/oq/assets/icons/themed/magic-swirl.svg',
+        type: 'base',
+        disabled: false,
+        transfer: false,
+        description: '<p>Rules text.</p>',
+        system: {
+          role: 'applyToRecipient',
+          sourceName: '',
+          changes: [{ key: '', target: 'skillTest', type: 'add', value: 5, phase: 'initial', ...change }],
+          templateDuration: { clock: 'none', unit: 'minutes', base: 0, perMagnitude: 0 },
+        },
+      });
+      const breaks = (selector) => templateRuleBreaks(item, probe({ selector }));
+      assert.deepEqual(breaks({ type: 'standard', value: 'influence' }), []);
+      assert.ok(breaks({ type: 'skill', value: 'npcInfluence' }).some((message) => /allows/.test(message)));
+      assert.ok(breaks({ type: 'standard', value: 'stealth' }).some((message) => /not a slug/.test(message)));
+      assert.ok(breaks({ type: 'group', value: 'custom' }).some((message) => /unknown skill group/.test(message)));
+      assert.ok(breaks({ type: 'all', value: 'influence' }).some((message) => /all-skills/.test(message)));
+      assert.ok(breaks('influence').some((message) => /malformed selector/.test(message)));
+      assert.ok(
+        breaks({ type: 'group', value: 'combat', extra: true }).some((message) => /unknown fields/.test(message)),
+      );
+      assert.ok(breaks({ type: 'standard', value: 20 }).some((message) => /non-string/.test(message)));
+      assert.ok(templateRuleBreaks(item, probe({})).some((message) => /no selector/.test(message)));
+    });
+
+    it('Should name the conflicting spells in the rules text of Fanaticism, Berserk and Demoralise', function () {
+      const rules = (name) => templatesOf(itemNamed(name))[0]?.description ?? '';
+      assert.match(rules('Fanaticism'), /Demoralise/);
+      assert.match(rules('Fanaticism'), /Berserk/);
+      assert.match(rules('Demoralise'), /Fanaticism/);
+      assert.match(rules('Berserk'), /Fanaticism/);
+    });
+
+    it('Should state the initial resistance in the Demoralise and Stink Bomb templates', function () {
+      const rules = (name) => templatesOf(itemNamed(name))[0]?.description ?? '';
+      assert.match(rules('Demoralise'), /Resist \(Persistence\)/);
+      assert.match(rules('Demoralise'), /at the cast/);
+      assert.match(rules('Stink Bomb'), /Resist \(Resilience\)/);
+      assert.match(rules('Stink Bomb'), /at the cast/);
+    });
+
     it('Should keep every released template id', function () {
       for (const [id, [itemId, name]] of Object.entries(RELEASED_TEMPLATES)) {
         const item = items.find((candidate) => candidate._id === itemId);
@@ -728,6 +1072,48 @@ describe('Pack content', function () {
           );
           const file = new URL(`../src/public/${template.img.slice(SYSTEM_PATH.length)}`, import.meta.url);
           assert.ok(existsSync(file), `${where} has icon ${template.img}, which does not exist`);
+        }
+      }
+    });
+
+    it('Should keep Fear and Madness one-off consequences as reminder text, with Shaken as the only numeric branch', function () {
+      const branches = {
+        Fear: {
+          names: ['Fear: Shaken', 'Fear: Fleeing', 'Fear: Coma', 'Fear: Critical immunity'],
+          manual: { 'Fear: Coma': [/half original hit points/, /by hand/i] },
+        },
+        Madness: {
+          names: ['Madness: Shaken', 'Madness: Random actions', 'Madness: Catatonia', 'Madness: Critical immunity'],
+          manual: { 'Madness: Catatonia': [/1D4 INT/, /by hand/i] },
+        },
+      };
+      for (const [name, { names, manual }] of Object.entries(branches)) {
+        const item = itemNamed(name);
+        const templates = templatesOf(item);
+        assert.deepEqual(
+          templates.map((template) => template.name),
+          names,
+          `${name} should carry one template per lasting branch`,
+        );
+        const numeric = templates.filter((template) => isNumericTemplate(item, template));
+        assert.deepEqual(
+          numeric.map((template) => template.name),
+          [`${name}: Shaken`],
+          `${name} should make only Shaken numeric`,
+        );
+        assert.deepEqual(numeric[0].system.changes, [
+          {
+            key: '',
+            target: 'skillTest',
+            type: 'add',
+            value: -20,
+            selector: { type: 'all', value: '' },
+            phase: 'initial',
+          },
+        ]);
+        for (const [branch, patterns] of Object.entries(manual)) {
+          const description = templates.find((template) => template.name === branch)?.description ?? '';
+          for (const pattern of patterns) assert.match(description, pattern, `${branch} rules text`);
         }
       }
     });

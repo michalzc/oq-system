@@ -4,9 +4,9 @@ import {
   EFFECT_TARGETS,
   effectChangesToSave,
   isTemplate,
+  selectorTypes,
   SKILL_GROUPS,
-  SKILL_TEST_SELECTORS,
-  takesSelector,
+  STANDARD_SKILLS,
   unreadableDamageTerms,
 } from '../../utils/effect-contributions.js';
 
@@ -19,7 +19,8 @@ const FormDataExtended = foundry.applications.ux.FormDataExtended;
  * does not manage (made by macros or modules) are only listed, and saved back exactly as stored. A template ("apply to
  * recipient") also edits the duration its applied copies get, kept in its system data; core's statuses and duration
  * stay hidden until the conditions and clocks chunks add them. A skill test change applies to a named skill among the
- * owner's skills, a skill group or all skills; one bound to a deleted skill shows a missing target until rebound.
+ * owner's skills, a standard skill from the SRD basic skills, a skill group or all skills; a template offers the last
+ * three without a named skill item. One bound to a deleted or missing skill shows a missing target until repaired.
  */
 export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffectConfig {
   static DEFAULT_OPTIONS = {
@@ -79,23 +80,23 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
   }
 
   /**
-   * The selector of a skill test change: its type (named skill, skill group, all skills) and, for a named skill, the
-   * owner's skills by name, with a "missing target" option keeping a binding to a skill the owner no longer has, so it
-   * survives saves until someone rebinds it; for a group, the skill groups. Both have a blank option while none is
-   * chosen.
+   * The selector of a skill test change: its type (standard skill, named skill, skill group, all skills, narrowed to
+   * the types its role allows) and, for a standard skill, the fixed basic skills list; for a named skill, the owner's
+   * skills by name with a "missing target" option keeping a binding to a skill the owner no longer has; for a group,
+   * the skill groups. All but all skills have a blank option while none is chosen.
    * @param {object} change from the list entry
    */
   #selectorContext(change) {
-    if (!takesSelector(change.target, 'skill')) return { hasSelector: false };
-    const selectorType = change.selector?.type ?? 'skill';
+    const role = this.document._source.system.role;
+    const types = selectorTypes(change.target, role);
+    if (!types.length) return { hasSelector: false };
+    const selectorType = types.includes(change.selector?.type) ? change.selector.type : types[0];
     const chosen = change.selector?.value || '';
     const choose = (key) => (chosen ? [] : [{ value: '', label: game.i18n.localize(key) }]);
     const context = {
       hasSelector: true,
       selectorType,
-      selectorTypeOptions: Object.fromEntries(
-        SKILL_TEST_SELECTORS.map((type) => [type, `OQ.Effects.Selectors.${type}`]),
-      ),
+      selectorTypeOptions: Object.fromEntries(types.map((type) => [type, `OQ.Effects.Selectors.${type}`])),
       selectedValue: chosen,
     };
     if (selectorType === 'skill') {
@@ -108,10 +109,26 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
         ...skills.map(({ id, name }) => ({ value: id, label: name })),
       ];
       context.valueLabel = 'OQ.Effects.Skill';
+    } else if (selectorType === 'standard') {
+      const standard = STANDARD_SKILLS.map(({ slug }) => ({
+        value: slug,
+        label: game.i18n.localize(`OQ.Effects.StandardSkills.${slug}`),
+      }));
+      context.valueOptions = [
+        ...choose('OQ.Effects.ChooseStandardSkill'),
+        ...(chosen && !standard.some(({ value }) => value === chosen)
+          ? [{ value: chosen, label: game.i18n.localize('OQ.Effects.MissingStandardSkillOption') }]
+          : []),
+        ...standard,
+      ];
+      context.valueLabel = 'OQ.Effects.StandardSkill';
     } else if (selectorType === 'group') {
       context.valueOptions = [
         ...choose('OQ.Effects.ChooseGroup'),
-        ...SKILL_GROUPS.map((group) => ({ value: group, label: game.i18n.localize(`OQ.SkillTypes.${group}`) })),
+        ...SKILL_GROUPS.map((group) => ({
+          value: group,
+          label: game.i18n.localize(`OQ.SkillTypes.${group}`),
+        })),
       ];
       context.valueLabel = 'OQ.Effects.SkillGroup';
     }
@@ -178,7 +195,12 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
     if (unreadable.length) {
       throw new Error(game.i18n.format('OQ.Effects.InvalidDamageTerms', { terms: unreadable.join(', ') }));
     }
-    data.system.changes = effectChangesToSave(this.document._source.system.changes, edited, this.document.targets);
+    data.system.changes = effectChangesToSave(
+      this.document._source.system.changes,
+      edited,
+      this.document.targets,
+      this.document._source.system.role,
+    );
     return data;
   }
 
@@ -191,7 +213,12 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
     const targets = this.document.targets;
     const [target] = targets;
     const { types, formula } = EFFECT_TARGETS[target];
-    const added = effectChangesToSave([], [{ target, type: types[0], value: formula ? '' : 0 }], targets);
+    const added = effectChangesToSave(
+      [],
+      [{ target, type: types[0], value: formula ? '' : 0 }],
+      targets,
+      this.document._source.system.role,
+    );
     return this.submit({ updateData: { system: { changes: [...system.changes, ...added] } } });
   }
 

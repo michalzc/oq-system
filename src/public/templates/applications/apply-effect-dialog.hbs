@@ -27,7 +27,7 @@
               {{/each}}
             </ul>
             <label class="new-application">
-              <input type="checkbox" name="newApplication.{{recipient.index}}">
+              <input type="checkbox" name="newApplication.{{recipient.index}}" {{checked recipient.repeat}}>
               {{ localize 'OQ.Apply.NewApplication' }}
             </label>
             <p class="hint">{{ localize 'OQ.Apply.NewApplicationHint' }}</p>
@@ -42,11 +42,11 @@
                 <strong class="warning">{{localize 'OQ.Apply.Duplicate'}}</strong>
                 <select name="decision.{{recipient.index}}.{{effect.id}}">
                   <option value="">{{localize 'OQ.Apply.Choose'}}</option>
-                  {{selectOptions @root.duplicateChoices localize=true}}
+                  {{selectOptions @root.duplicateChoices selected=effect.decision localize=true}}
                 </select>
               </label>
             {{else}}
-              <label><input type="checkbox" name="decision.{{recipient.index}}.{{effect.id}}"> {{localize 'OQ.Apply.End'}}</label>
+              <label><input type="checkbox" name="decision.{{recipient.index}}.{{effect.id}}" {{checked effect.end}}> {{localize 'OQ.Apply.End'}}</label>
             {{/if}}
           </fieldset>
         {{/each}}
@@ -56,9 +56,23 @@
       <p class="hint">{{ localize 'OQ.Apply.RecipientHint' }}</p>
     </fieldset>
 
+    {{#if alternatives}}
+      <p class="hint">{{ localize 'OQ.Apply.AlternativesHint' }}</p>
+    {{/if}}
     {{#each entries as |entry|}}
       <fieldset class="applied-entry">
-        <legend><img class="entry-icon" src="{{entry.img}}" alt=""> {{entry.name}}</legend>
+        <legend>
+          {{#if @root.alternatives}}
+            <input type="checkbox" name="template.{{entry.index}}" id="{{@root.rootId}}-template-{{entry.index}}"
+                   {{checked entry.selected}}>
+          {{/if}}
+          <img class="entry-icon" src="{{entry.img}}" alt="">
+          {{#if @root.alternatives}}
+            <label for="{{@root.rootId}}-template-{{entry.index}}">{{entry.name}}</label>
+          {{else}}
+            {{entry.name}}
+          {{/if}}
+        </legend>
         {{#if entry.changes.length}}
           <ul class="changes">
             {{#each entry.changes as |change|}}

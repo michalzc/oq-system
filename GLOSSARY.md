@@ -20,6 +20,11 @@ A skill after temporary effects, difficulty and any situational modifiers are ap
 rolled against. Temporary effects do not change the character's learned skill.
 _Avoid_: total value, final skill
 
+**Standard skill**:
+An SRD basic skill targeted by its name slug (such as `influence` or `close-combat`) rather than by a particular skill
+item. A standard-skill change matches any skill on the recipient with that slug, so it works on templates, on
+hand-built NPCs and after copying to another actor; without such a skill it is a missing target and changes nothing.
+
 **Test modifier**:
 A bonus or penalty applied when resolving a skill test without changing the character's learned skill.
 
@@ -48,6 +53,10 @@ the effect eligible; its numeric contribution applies only when that person choo
 A reusable definition of an ongoing benefit or restriction that a spell or ability can place on a recipient.
 Recorded as an item effect with the role *Apply to recipient*; dormant on its item, it changes nothing until a cast
 is applied.
+
+**Alternative templates**:
+Several effect templates on one item that are alternatives the applier chooses among, each chosen template becoming
+its own applied effect; none is preselected, and a one-template item has no choice to make.
 
 **Cast snapshot**:
 The record a successful cast's chat card keeps of what was cast: source, caster, magnitude and each effect template

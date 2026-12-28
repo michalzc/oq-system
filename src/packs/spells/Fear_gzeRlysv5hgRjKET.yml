@@ -26,4 +26,92 @@ img: systems/oq/assets/icons/themed/divided-spiral.svg
 name: Fear
 type: spell
 _key: '!items!gzeRlysv5hgRjKET'
-effects: []
+effects:
+  - _id: xpBeaVuESdKPF3MS
+    _key: '!items.effects!gzeRlysv5hgRjKET.xpBeaVuESdKPF3MS'
+    name: 'Fear: Shaken'
+    img: systems/oq/assets/icons/themed/divided-spiral.svg
+    type: base
+    disabled: false
+    transfer: false
+    description: |-
+      <p>The target succeeded its Persistence test and is shaken and disturbed, suffering a −20% penalty to all skill tests for combat rounds equal to 20 minus its POW (minimum of one combat round).</p>
+      <p>Fear does not affect unconscious targets, those without an INT characteristic or those that are currently under the influence of a Fear spell.</p>
+      <p>Delete the effect when those rounds run out.</p>
+    system:
+      role: applyToRecipient
+      sourceName: ''
+      changes:
+        - key: ''
+          target: skillTest
+          type: add
+          value: -20
+          selector:
+            type: all
+            value: ''
+          phase: initial
+      templateDuration:
+        clock: none
+        unit: minutes
+        base: 0
+        perMagnitude: 0
+  - _id: rVuMCXpNpnJkALet
+    _key: '!items.effects!gzeRlysv5hgRjKET.rVuMCXpNpnJkALet'
+    name: 'Fear: Fleeing'
+    img: systems/oq/assets/icons/themed/divided-spiral.svg
+    type: base
+    disabled: false
+    transfer: false
+    description: |-
+      <p>The target failed its Persistence test and flees in screaming terror for combat rounds equal to 20 minus its POW (minimum of one combat round).</p>
+      <p>The victim will not engage in combat unless forced to and will use the Run combat action whenever possible (unless a faster mode of egress is available). Delete the effect when those rounds run out.</p>
+      <p>Fear does not affect unconscious targets, those without an INT characteristic or those that are currently under the influence of a Fear spell.</p>
+    system:
+      role: applyToRecipient
+      sourceName: ''
+      changes: []
+      templateDuration:
+        clock: none
+        unit: minutes
+        base: 0
+        perMagnitude: 0
+  - _id: N3eN2BWV9YdMLvbs
+    _key: '!items.effects!gzeRlysv5hgRjKET.N3eN2BWV9YdMLvbs'
+    name: 'Fear: Coma'
+    img: systems/oq/assets/icons/themed/divided-spiral.svg
+    type: base
+    disabled: false
+    transfer: false
+    description: |-
+      <p>The target fumbled its Persistence test: its heart falters and it falls into a coma for 1D12 hours.</p>
+      <p>Manual: the victim instantly loses half original hit points damage; apply that damage by hand. Roll 1D12 for the hours of coma and delete the effect when it ends.</p>
+      <p>Fear does not affect unconscious targets, those without an INT characteristic or those that are currently under the influence of a Fear spell.</p>
+    system:
+      role: applyToRecipient
+      sourceName: ''
+      changes: []
+      templateDuration:
+        clock: none
+        unit: minutes
+        base: 0
+        perMagnitude: 0
+  - _id: BEoCzNZxyYDndOih
+    _key: '!items.effects!gzeRlysv5hgRjKET.BEoCzNZxyYDndOih'
+    name: 'Fear: Critical immunity'
+    img: systems/oq/assets/icons/themed/divided-spiral.svg
+    type: base
+    disabled: false
+    transfer: false
+    description: |-
+      <p>The target critically succeeded its Persistence test: it is unaffected by Fear and cannot be affected by further Fear spells for combat rounds equal to its POW.</p>
+      <p>Fear does not affect unconscious targets, those without an INT characteristic or those that are currently under the influence of a Fear spell.</p>
+      <p>Delete the effect when those rounds run out.</p>
+    system:
+      role: applyToRecipient
+      sourceName: ''
+      changes: []
+      templateDuration:
+        clock: none
+        unit: minutes
+        base: 0
+        perMagnitude: 0

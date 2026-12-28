@@ -27,4 +27,31 @@ img: systems/oq/assets/icons/themed/divided-spiral.svg
 name: Stink Bomb
 type: spell
 _key: '!items!sgLb81cI2dsJmiOm'
-effects: []
+effects:
+  - _id: oggfCEyLq1u92xyJ
+    _key: '!items.effects!sgLb81cI2dsJmiOm.oggfCEyLq1u92xyJ'
+    name: Stink Bomb
+    img: systems/oq/assets/icons/themed/divided-spiral.svg
+    type: base
+    disabled: false
+    transfer: false
+    description: |-
+      <p>Resist (Resilience) at the cast: the target makes a Resilience test in resistance. On a failure, for 1D6 rounds the victim is covered in noxious gas, suffering −20% to all Influence tests and other social interactions.</p>
+      <p>Each round the victim must pass a Resilience test or take 1D4 damage; a fumbled Resilience test leaves the victim unconscious for the remaining duration. The duration is rolled: track it by hand, and delete the effect when it ends.</p>
+    system:
+      role: applyToRecipient
+      sourceName: ''
+      changes:
+        - key: ''
+          target: skillTest
+          type: add
+          value: -20
+          selector:
+            type: standard
+            value: influence
+          phase: initial
+      templateDuration:
+        clock: none
+        unit: minutes
+        base: 0
+        perMagnitude: 0

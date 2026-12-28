@@ -27,4 +27,101 @@ img: systems/oq/assets/icons/themed/divided-spiral.svg
 name: Madness
 type: spell
 _key: '!items!pXl21cEIqPk4aNWr'
-effects: []
+effects:
+  - _id: DMWQXZPmBW7yVDNM
+    _key: '!items.effects!pXl21cEIqPk4aNWr.DMWQXZPmBW7yVDNM'
+    name: 'Madness: Shaken'
+    img: systems/oq/assets/icons/themed/divided-spiral.svg
+    type: base
+    disabled: false
+    transfer: false
+    description: |-
+      <p>The target succeeded its Persistence test and is shaken and disturbed, suffering a −20% penalty to all skill tests for combat rounds equal to 20 minus its POW (minimum of one combat round).</p>
+      <p>Madness does not affect unconscious targets, those without an INT characteristic or those already under the effect of a Madness spell.</p>
+      <p>Delete the effect when those rounds run out.</p>
+    system:
+      role: applyToRecipient
+      sourceName: ''
+      changes:
+        - key: ''
+          target: skillTest
+          type: add
+          value: -20
+          selector:
+            type: all
+            value: ''
+          phase: initial
+      templateDuration:
+        clock: none
+        unit: minutes
+        base: 0
+        perMagnitude: 0
+  - _id: pY3lM9agKu3SLxcU
+    _key: '!items.effects!pXl21cEIqPk4aNWr.pY3lM9agKu3SLxcU'
+    name: 'Madness: Random actions'
+    img: systems/oq/assets/icons/themed/divided-spiral.svg
+    type: base
+    disabled: false
+    transfer: false
+    description: |-
+      <p>The target failed its Persistence test and gibbers and raves uncontrollably for combat rounds equal to 20 minus its POW (minimum of one combat round).</p>
+      <p>During this period the victim performs random combat actions. Roll 1D6:</p>
+      <ol>
+        <li>Move to close combat and attack a random target.</li>
+        <li>Run in a random direction (roll 1D12 as a clock face to determine the direction).</li>
+        <li>Cast a spell at a random target.</li>
+        <li>Use a ranged attack against a random target.</li>
+        <li>Shout at a random target.</li>
+        <li>Change stance.</li>
+      </ol>
+      <p>Madness does not affect unconscious targets, those without an INT characteristic or those already under the effect of a Madness spell.</p>
+      <p>Delete the effect when those rounds run out.</p>
+    system:
+      role: applyToRecipient
+      sourceName: ''
+      changes: []
+      templateDuration:
+        clock: none
+        unit: minutes
+        base: 0
+        perMagnitude: 0
+  - _id: 7wKyYHK8PXClwt0f
+    _key: '!items.effects!pXl21cEIqPk4aNWr.7wKyYHK8PXClwt0f'
+    name: 'Madness: Catatonia'
+    img: systems/oq/assets/icons/themed/divided-spiral.svg
+    type: base
+    disabled: false
+    transfer: false
+    description: |-
+      <p>The target fumbled its Persistence test and lapses into a catatonic state for minutes equal to 20 minus its POW (minimum of one combat round).</p>
+      <p>Manual: the victim instantly loses 1D4 INT permanently; roll 1D4 and lower the target’s INT by hand (the system does not change it). Delete the effect when the catatonia ends.</p>
+      <p>Madness does not affect unconscious targets, those without an INT characteristic or those already under the effect of a Madness spell.</p>
+    system:
+      role: applyToRecipient
+      sourceName: ''
+      changes: []
+      templateDuration:
+        clock: none
+        unit: minutes
+        base: 0
+        perMagnitude: 0
+  - _id: dVJKPulUof8HsuEd
+    _key: '!items.effects!pXl21cEIqPk4aNWr.dVJKPulUof8HsuEd'
+    name: 'Madness: Critical immunity'
+    img: systems/oq/assets/icons/themed/divided-spiral.svg
+    type: base
+    disabled: false
+    transfer: false
+    description: |-
+      <p>The target critically succeeded its Persistence test: it is unaffected by Madness and cannot be affected by further Madness spells for combat rounds equal to its POW.</p>
+      <p>Madness does not affect unconscious targets, those without an INT characteristic or those already under the effect of a Madness spell.</p>
+      <p>Delete the effect when those rounds run out.</p>
+    system:
+      role: applyToRecipient
+      sourceName: ''
+      changes: []
+      templateDuration:
+        clock: none
+        unit: minutes
+        base: 0
+        perMagnitude: 0

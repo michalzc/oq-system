@@ -11,6 +11,7 @@ import {
   roleTransfer,
   normalMaximums,
   referencedCharacteristics,
+  selectorTypes,
   skillTestContributions,
   skillTestModifier,
   skillTestMultiplier,
@@ -166,13 +167,10 @@ describe('effect-contributions.js', function () {
       assert.strictEqual(roleTransfer({ transfer: true, system: {} }), undefined);
     });
 
-    it('offers "apply to recipient" templates the actor targets but skill tests, and never transfers them', function () {
+    it('offers "apply to recipient" templates the same targets as actor effects, including skill tests, and never transfers them', function () {
       const actorTargets = effectTargets({ system: {} }, 'Actor');
       assert.ok(actorTargets.includes('skillTest'));
-      assert.deepStrictEqual(
-        effectTargets({ system: { role: 'applyToRecipient' } }, 'Item'),
-        actorTargets.filter((target) => target !== 'skillTest'),
-      );
+      assert.deepStrictEqual(effectTargets({ system: { role: 'applyToRecipient' } }, 'Item'), actorTargets);
       assert.strictEqual(roleTransfer({ transfer: true, system: { role: 'applyToRecipient' } }), false);
     });
 
@@ -908,6 +906,76 @@ describe('effect-contributions.js', function () {
     });
   });
 
+  describe('standard-skill selectors', function () {
+    const influence = { id: 'npcInfluence', group: 'practical', slug: 'influence' };
+    const dodge = { id: 'npcDodge', group: 'resistance', slug: 'dodge' };
+    const ability = {};
+
+    it('applies a standard-skill modifier by slug to any skill with that slug', function () {
+      const changes = activeEffectChanges([
+        effect('thunder', 'Thunder’s Voice', [selectedTest({ type: 'standard', value: 'influence' }, 20)]),
+      ]);
+
+      assert.strictEqual(skillTestModifier(influence, changes).value, 20);
+      assert.strictEqual(skillTestModifier({ ...influence, id: 'anotherSkillId' }, changes).value, 20);
+    });
+
+    it('matches nothing when the tested skill has another slug, no slug, or is a special ability', function () {
+      const changes = activeEffectChanges([
+        effect('thunder', 'Thunder’s Voice', [selectedTest({ type: 'standard', value: 'influence' }, 20)]),
+      ]);
+
+      assert.strictEqual(skillTestModifier(dodge, changes).value, 0);
+      assert.strictEqual(skillTestModifier({ id: 'homemade', group: 'practical' }, changes).value, 0);
+      assert.strictEqual(skillTestModifier(ability, changes).value, 0);
+    });
+
+    it('keeps a copied passive or applied change working on another actor with the same skill slug', function () {
+      const standard = effect('thunder', 'Thunder’s Voice', [
+        selectedTest({ type: 'standard', value: 'influence' }, 20),
+      ]);
+      const named = effect('enh', 'Enhance Influence', [skillTest('actorASkill', 20)]);
+      const copiedSkill = { id: 'actorBSkill', group: 'practical', slug: 'influence' };
+
+      assert.strictEqual(skillTestModifier(copiedSkill, activeEffectChanges([structuredClone(standard)])).value, 20);
+      assert.strictEqual(skillTestModifier(copiedSkill, activeEffectChanges([structuredClone(named)])).value, 0);
+    });
+
+    it('resolves a copied passive-shaped item effect on the new actor by skill slug, not item id', function () {
+      // Owner passive collection belongs to Itm2/OQ-40; this is the item effect data it will supply as a change.
+      const passive = {
+        _id: 'passive000000001',
+        name: 'Wolf Form',
+        img: 'systems/oq/assets/icons/themed/ink-swirl.svg',
+        disabled: false,
+        transfer: true,
+        description: '',
+        flags: {},
+        system: {
+          sourceName: '',
+          changes: [selectedTest({ type: 'standard', value: 'close-combat' }, 20)],
+        },
+      };
+      const originalSkill = { id: 'actorASkill', group: 'combat', slug: 'close-combat' };
+      const copiedSkill = { id: 'actorBSkill', group: 'combat', slug: 'close-combat' };
+      const namedPassive = structuredClone(passive);
+      namedPassive.system.changes = [skillTest('actorASkill', 20)];
+
+      assert.strictEqual(skillTestModifier(originalSkill, activeEffectChanges([passive])).value, 20);
+      assert.strictEqual(skillTestModifier(copiedSkill, activeEffectChanges([structuredClone(passive)])).value, 20);
+      assert.strictEqual(skillTestModifier(copiedSkill, activeEffectChanges([namedPassive])).value, 0);
+      const copiedEntry = effectListEntry(structuredClone(passive), ['skillTest'], {
+        skills: [{ id: copiedSkill.id, name: 'Close Combat', slug: copiedSkill.slug }],
+      });
+      assert.strictEqual(copiedEntry.state, 'enabled');
+      assert.strictEqual(copiedEntry.changes[0].skillName, 'Close Combat');
+      const namedEntry = effectListEntry(namedPassive, ['skillTest'], {
+        skills: [{ id: copiedSkill.id, name: 'Close Combat', slug: copiedSkill.slug }],
+      });
+      assert.strictEqual(namedEntry.state, 'missingTarget');
+    });
+  });
+
   describe('#skillTestMultiplier()', function () {
     const closeCombat = { id: 'cc', group: 'combat' };
     const dodge = { id: 'dodge', group: 'resistance' };
@@ -1103,6 +1171,99 @@ describe('effect-contributions.js', function () {
           { type: 'add', value: 10, selector: { type: 'group', value: '' } },
         ],
       );
+    });
+  });
+
+  describe('standard skill targets in the effects list and the editor', function () {
+    const skills = [
+      { id: 'npcInfluence', name: 'Influence', slug: 'influence' },
+      { id: 'npcDodge', name: 'Dodge', slug: 'dodge' },
+    ];
+    const influenceTest = (value = 20) => selectedTest({ type: 'standard', value: 'influence' }, value);
+
+    it('offers templates standard, group and all skill selectors, never a named skill item', function () {
+      assert.deepStrictEqual(selectorTypes('skillTest', 'applyToRecipient'), ['standard', 'group', 'all']);
+      assert.deepStrictEqual(selectorTypes('skillTest'), ['skill', 'standard', 'group', 'all']);
+      assert.deepStrictEqual(selectorTypes('ap', 'applyToRecipient'), []);
+    });
+
+    it('names the skill a standard selector matched, and matches another skill item with the same slug', function () {
+      const entry = (ownerSkills) =>
+        effectListEntry(effect('thunder', 'Thunder’s Voice', [influenceTest()]), undefined, {
+          skills: ownerSkills,
+        });
+
+      const expected = {
+        target: 'skillTest',
+        type: 'add',
+        value: 20,
+        selector: { type: 'standard', value: 'influence' },
+        skillName: 'Influence',
+      };
+      assert.strictEqual(entry(skills).state, 'enabled');
+      assert.deepStrictEqual(entry(skills).changes, [expected]);
+      assert.strictEqual(entry([{ id: 'anotherSkillId', name: 'Influence', slug: 'influence' }]).state, 'enabled');
+    });
+
+    it('shows a missing target when the owner has no skill with the standard slug, including an empty skill list', function () {
+      const entry = (ownerSkills) =>
+        effectListEntry(effect('thunder', 'Thunder’s Voice', [influenceTest()]), undefined, {
+          skills: ownerSkills,
+        });
+
+      for (const ownerSkills of [[], [skills[1]]]) {
+        assert.strictEqual(entry(ownerSkills).state, 'missingTarget');
+        assert.deepStrictEqual(entry(ownerSkills).changes[0], {
+          target: 'skillTest',
+          type: 'add',
+          value: 20,
+          selector: { type: 'standard', value: 'influence' },
+          missingTarget: true,
+        });
+      }
+    });
+
+    it('does not judge a standard selector without the owner skills, and marks one with no slug chosen', function () {
+      const unjudged = effectListEntry(effect('thunder', 'Thunder’s Voice', [influenceTest()]));
+      assert.strictEqual(unjudged.state, 'enabled');
+      assert.strictEqual(unjudged.changes[0].missingTarget, undefined);
+
+      const unchosen = effectListEntry(
+        effect('thunder', 'Thunder’s Voice', [selectedTest({ type: 'standard', value: '' }, 20)]),
+        undefined,
+        { skills },
+      );
+      assert.strictEqual(unchosen.state, 'noSkillChosen');
+      assert.deepStrictEqual(unchosen.changes[0], {
+        target: 'skillTest',
+        type: 'add',
+        value: 20,
+        selector: { type: 'standard', value: '' },
+        noSkillChosen: true,
+      });
+    });
+
+    it('saves a standard selector on actor effects and drops a named skill selector on templates', function () {
+      const standard = {
+        target: 'skillTest',
+        type: 'add',
+        value: 20,
+        selector: { type: 'standard', value: 'influence' },
+      };
+      const named = {
+        target: 'skillTest',
+        type: 'add',
+        value: 20,
+        selector: { type: 'skill', value: 'npcInfluence' },
+      };
+      const templateTargets = effectTargets({ system: { role: 'applyToRecipient' } }, 'Item');
+
+      assert.deepStrictEqual(
+        effectChangesToSave([], [standard, named], templateTargets, 'applyToRecipient').map(({ selector }) => selector),
+        [{ type: 'standard', value: 'influence' }, undefined],
+      );
+      const [actorSaved] = effectChangesToSave([], [standard]);
+      assert.deepStrictEqual(actorSaved.selector, { type: 'standard', value: 'influence' });
     });
   });
 

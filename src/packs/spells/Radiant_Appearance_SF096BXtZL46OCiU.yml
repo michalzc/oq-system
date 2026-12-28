@@ -20,4 +20,31 @@ img: systems/oq/assets/icons/themed/divided-spiral.svg
 name: Radiant Appearance
 type: spell
 _key: '!items!SF096BXtZL46OCiU'
-effects: []
+effects:
+  - _id: fqqFLHBpN25tmvPF
+    _key: '!items.effects!SF096BXtZL46OCiU.fqqFLHBpN25tmvPF'
+    name: Radiant Appearance
+    img: systems/oq/assets/icons/themed/divided-spiral.svg
+    type: base
+    disabled: false
+    transfer: false
+    description: |-
+      <p>The recipient glows with light and power, gaining +50% to Influence tests for 1 day.</p>
+      <p>Any light-hating creature attacking the recipient suffers −20%: apply that penalty by hand in Other Mods. Delete the effect when the day ends or the spell is dispelled.</p>
+    system:
+      role: applyToRecipient
+      sourceName: ''
+      changes:
+        - key: ''
+          target: skillTest
+          type: add
+          value: 50
+          selector:
+            type: standard
+            value: influence
+          phase: initial
+      templateDuration:
+        clock: worldTime
+        unit: days
+        base: 1
+        perMagnitude: 0
