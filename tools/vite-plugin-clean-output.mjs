@@ -1,4 +1,6 @@
+import { constants } from 'node:fs';
 import {
+  access,
   lstat,
   mkdir,
   readFile,
@@ -160,11 +162,14 @@ async function removeStaleOutput(outDir) {
     throw error;
   }
   const files = parseManifest(source, manifestPath);
-  const removed = [];
+  const targets = [];
   for (const file of files) {
     targetPath(outDir, file);
     const target = await removableTarget(outDir, file);
-    if (!target) continue;
+    if (target) targets.push({ file, target });
+  }
+  const removed = [];
+  for (const { file, target } of targets) {
     try {
       await rm(target, { recursive: false });
     } catch (error) {
@@ -193,31 +198,74 @@ async function removeStaleOutput(outDir) {
   }
 }
 
-async function listPublicFiles(publicDir) {
+async function preflightPublicFiles(publicDir) {
   if (!publicDir) return [];
   const files = [];
+  const activeDirectories = new Set();
+  try {
+    activeDirectories.add(await realpath(publicDir));
+  } catch (error) {
+    if (error.code === 'ENOENT') return [];
+    throw new Error(`Cannot read public directory '${publicDir}': ${error.message}`, { cause: error });
+  }
+
   async function walk(directory, prefix) {
     let names;
     try {
       names = await readdir(directory);
     } catch (error) {
-      if (error.code === 'ENOENT') return;
-      throw error;
+      const name = prefix || '.';
+      throw new Error(`Cannot read public directory '${name}': ${error.message}`, { cause: error });
     }
-    for (const name of names) {
+    for (const name of names.sort()) {
       const path = join(directory, name);
+      const relativePath = prefix ? `${prefix}/${name}` : name;
+      if (relativePath === 'packs' || relativePath.startsWith('packs/')) {
+        throw new Error(`Refusing to copy public path '${relativePath}': it targets protected build output 'packs/'`);
+      }
+      if (relativePath === '.git' || relativePath.startsWith('.git/')) {
+        throw new Error(`Refusing to copy public path '${relativePath}': it targets protected build output '.git/'`);
+      }
+      if (relativePath === BUILD_MANIFEST) {
+        throw new Error(`Refusing to copy public path '${relativePath}': it targets the build manifest`);
+      }
       let info;
       try {
         info = await stat(path);
       } catch (error) {
-        if (error.code === 'ENOENT') continue;
-        throw error;
+        if (error.code === 'ENOENT' || error.code === 'ELOOP') {
+          throw new Error(`Cannot copy public path '${relativePath}': broken or unreadable symlink (${error.code})`, {
+            cause: error,
+          });
+        }
+        throw new Error(`Cannot copy public path '${relativePath}': ${error.message}`, { cause: error });
       }
-      const relativePath = prefix ? `${prefix}/${name}` : name;
-      if (info.isDirectory()) await walk(path, relativePath);
-      else if (info.isFile()) files.push(relativePath);
+      if (info.isDirectory()) {
+        let canonical;
+        try {
+          canonical = await realpath(path);
+        } catch (error) {
+          throw new Error(`Cannot copy public directory '${relativePath}': ${error.message}`, { cause: error });
+        }
+        if (activeDirectories.has(canonical)) {
+          throw new Error(`Cannot copy public directory '${relativePath}': symbolic link cycle`);
+        }
+        activeDirectories.add(canonical);
+        await walk(path, relativePath);
+        activeDirectories.delete(canonical);
+      } else if (info.isFile()) {
+        try {
+          await access(path, constants.R_OK);
+        } catch (error) {
+          throw new Error(`Cannot copy public file '${relativePath}': ${error.message}`, { cause: error });
+        }
+        files.push(relativePath);
+      } else {
+        throw new Error(`Cannot copy public path '${relativePath}': unsupported file type`);
+      }
     }
   }
+
   await walk(publicDir, '');
   return files;
 }
@@ -289,16 +337,18 @@ export function cleanOutput() {
     watchChange() {
       states.delete(this.environment);
     },
-    // Run before Vite copies publicDir so removed public files stay removed.
+    // Runs before Vite copies publicDir and before stale output is removed, so an invalid public
+    // tree fails the build without touching live output or compiled packs.
     renderStart: {
       order: 'pre',
       async handler() {
         if (!write) return;
         const state = stateFor(this);
         if (state.cleaned) return;
-        state.cleaned = true;
+        const publicFiles = copyPublicDir ? await preflightPublicFiles(publicDir) : [];
         await Promise.all(entries.map((entry) => removeStaleOutput(entry.dir)));
-        state.publicFiles = copyPublicDir ? await listPublicFiles(publicDir) : [];
+        state.publicFiles = publicFiles;
+        state.cleaned = true;
       },
     },
     generateBundle(outputOptions, bundle) {

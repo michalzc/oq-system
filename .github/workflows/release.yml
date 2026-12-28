@@ -83,6 +83,11 @@ jobs:
             "$file"
           grep -E '^(version|url|manifest|download):' "$file"
 
+      - name: Verify isolated build and release metadata
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: yarn verify:build
+
       - name: Build
         run: yarn build
 

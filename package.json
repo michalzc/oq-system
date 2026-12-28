@@ -29,6 +29,7 @@
     "check:docs": "node tools/build-docs.mjs --check",
     "build:packs": "node tools/build-packs.mjs",
     "check:packs": "node tools/build-packs.mjs --check",
+    "verify:build": "node tools/verify-build.mjs",
     "build:code": "vite build",
     "build": "yarn build:packs && yarn build:code",
     "build:quiet": "node tools/quiet-run.mjs yarn build",
@@ -50,6 +51,7 @@
     "eslint": "^10.12.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.6",
+    "espree": "^11.2.0",
     "expect.js": "^0.3.1",
     "globals": "^17.13.0",
     "handlebars": "^4.7.9",
@@ -61,7 +63,7 @@
     "prettier": "^3.1.1",
     "stylelint": "^16.1.0",
     "stylelint-config-recommended-less": "^3.0.1",
-    "vite": "^8.2.1"
+    "vite": "^8.4.2"
   },
   "dependencies": {
     "lodash-es": "^4.17.21"

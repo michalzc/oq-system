@@ -1,13 +1,12 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { compilePack } from '@foundryvtt/foundryvtt-cli';
+import { join } from 'node:path';
+import { compilePacks } from './compile-packs.mjs';
 import { destroyGeneratedPacks, inspectPacks, inspectionProblem, isLockError } from './pack-locks.mjs';
 import { validatePackSources } from './pack-sources.mjs';
 
 // Compiles src/packs/ YAML into LevelDB packs under build/packs/.
 // With --check, compiles into a temporary directory and removes it, leaving build/ alone: safe while a world runs.
-const SRC = 'src';
 const BUILD = 'build';
 const BUILD_PACKS = join(BUILD, 'packs');
 const check = process.argv.includes('--check');
@@ -46,23 +45,13 @@ if (!check) {
 }
 
 try {
-  await Promise.all(
-    packs.map((pack) => {
-      const sourcePack = join(SRC, ...pack.path.split('/'));
-      const destPack = join(outDir, ...pack.path.split('/'));
-      const relativeDestination = relative(resolve(outDir), resolve(destPack));
-      if (
-        relativeDestination === '' ||
-        relativeDestination === '..' ||
-        relativeDestination.startsWith(`..${sep}`) ||
-        isAbsolute(relativeDestination)
-      ) {
-        throw new Error(`Refusing to compile ${pack.path} outside output directory ${outDir}`);
-      }
-      console.log(`Compiling ${sourcePack} -> ${destPack}`);
-      return compilePack(sourcePack, destPack, { yaml: true, recursive: true, log: !check });
-    }),
-  );
+  await compilePacks({
+    root: '.',
+    outDir,
+    packs,
+    log: !check,
+    onCompile: (sourcePack, destPack) => console.log(`Compiling ${sourcePack} -> ${destPack}`),
+  });
 } finally {
   if (check) await rm(outDir, { recursive: true, force: true });
 }

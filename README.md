@@ -144,18 +144,27 @@ when sources change, and refresh the browser after each rebuild.
 - `yarn build`: run both steps in order.
 - `yarn check:packs`: validate the sources and compile every pack into a temporary directory and remove it, leaving
   `build/` untouched: safe while a world runs.
+- `yarn verify:build`: build code and compile packs into a temporary directory, then validate the built `system.json`
+  (required fields, id, pack and folder references, declared paths, and language JSON catalogs), plus template,
+  partial, preload and system namespace references. With `--tag <tag>` or `RELEASE_TAG` it also checks that the
+  manifest version matches the tag and that `url`, `manifest` and `download` are present release URLs. Removes the
+  temporary directory on success and failure, leaving `build/` and live packs untouched: safe while a world runs.
 - `yarn build:docs`: regenerate the journal sources in `src/packs/` from the HTML in `docs/packs/`; see
   [docs/packs/README.md](docs/packs/README.md). Not part of `yarn build`: run it after editing the docs and commit the
   result.
 - `yarn dev` (alias `yarn build:watch`): rebuild code, Less styles, YAML metadata, and public assets on change, removing
-  stale generated output while preserving `build/packs/` and unrelated files.
+  stale generated output while preserving `build/packs/` and unrelated files. It also watches for new, renamed,
+  deleted, and atomically replaced inputs.
 - `yarn clean`: remove generated `build/` and legacy `dist/` output. Refuses, removing nothing, while Foundry holds
   a generated compendium open or when open packs cannot be checked: return the world to Setup or stop `start-dev`,
   then retry. Do not use `start-dev restart-world` first, because it reopens the packs.
 
 `yarn build:packs` and `yarn clean` use `foundry-packs-in-use --json` from the Nix dev shell when it is available
 and fall back to a local Linux `/proc` scan for standalone Yarn builds. Both name the open packs and change nothing
-before refusing, and an unavailable check refuses instead of assuming packs are idle.
+before refusing, and an unavailable check refuses instead of assuming packs are idle. `yarn verify:build` works on a
+copy in a temporary directory and does not inspect or touch live packs at all. Without a release tag it accepts the
+development placeholders (`version: 0.1.0-SNAPSHOT`, `manifest: tbd`, `download: tbd`); the release workflow injects
+the release metadata, then runs `yarn verify:build` with `RELEASE_TAG` before building the release artifact.
 
 Code builds and watch mode preserve existing compendium databases. After changing `src/packs/`, leave
 the world for Setup (Return to Setup), run `yarn build:packs`, then launch the world again; Foundry itself can keep
@@ -163,7 +172,10 @@ running. A browser refresh does not reopen Foundry's databases. Code builds and 
 code, metadata, and copied public assets while preserving `build/packs/` and unrelated files, tracking generated
 files in `.oq-build-manifest.json` in each output directory: a compiled pack whose source was removed stays until
 `yarn build:packs` or `yarn clean` removes it. Stop the watcher before cleaning so it does not recreate output.
-Restart the watcher after adding new public assets or language files.
+New, renamed, deleted, and atomically replaced public assets, templates, language catalogs, and metadata trigger
+watch rebuilds without restarting the watcher. Public files are validated before stale output is removed, so a failed
+watch build leaves the previous live output and compiled packs untouched and the watcher rebuilds on the next valid
+edit.
 
 Run `yarn test`, `yarn lint`, and `yarn build` before submitting changes. Lint checks JavaScript, Less,
 and Handlebars syntax and markup.
