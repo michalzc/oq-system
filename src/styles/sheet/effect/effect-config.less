@@ -132,14 +132,16 @@
 
   // The conditions the effect carries, and its statuses outside the palette.
   .conditions {
+    // Labels smaller than the form's, and columns no narrower than the longest one-word label, "Unconscious".
     .condition-choices {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(10em, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(10.5em, 1fr));
       gap: 0.25em 0.5em;
     }
 
     .condition-choices label {
       display: flex;
+      font-size: var(--font-size-16);
       gap: 0.35em;
       align-items: center;
     }

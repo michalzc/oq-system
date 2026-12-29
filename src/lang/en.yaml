@@ -334,7 +334,7 @@ OQ:
     ShowIcon: Show icon
     ShowIconHint: >-
       Whether the token and the combat tracker show the icon while the effect works. A marked effect carries a
-      condition; a reminder has no changes.
+      condition or another status; a reminder has no OpenQuest changes.
     ShowIconOptions:
       always: Always
       conditional: When temporary, marked or a reminder

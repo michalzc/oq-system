@@ -15,9 +15,9 @@ import {
   isPassive,
   isTemplate,
   ITEM_STATES,
-  roleTransfer,
   selectorTypes,
   SKILL_SELECTORS,
+  staysOnItem,
 } from '../../utils/effect-vocabulary.js';
 
 const FormDataExtended = foundry.applications.ux.FormDataExtended;
@@ -148,8 +148,7 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
         perMagnitude,
         templateDuration: isTemplate(this.document._source) && this.#templateDurationContext(perMagnitude),
         isPassive: isPassive(this.document._source),
-        // "This item" effects and templates never reach an actor, so no token would show their icon.
-        offersShowIcon: roleTransfer(this.document._source) !== false,
+        offersShowIcon: !staysOnItem(this.document._source),
         showIconOptions: [
           { value: SHOW_ICON.ALWAYS, label: game.i18n.localize('OQ.Effects.ShowIconOptions.always') },
           { value: SHOW_ICON.CONDITIONAL, label: game.i18n.localize('OQ.Effects.ShowIconOptions.conditional') },
@@ -279,9 +278,8 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
    */
   static async #onRemoveStoredStatus(event, target) {
     await this.#save(() => {
-      const selected = new FormDataExtended(this.form).object.statuses;
-      const stored = this.document._source.statuses;
-      return { updateData: { statuses: statusesToSave(ConditionPalette, stored, selected, target.dataset.status) } };
+      const { statuses } = this._processFormData(null, this.form, new FormDataExtended(this.form));
+      return { updateData: { statuses: statuses.filter((status) => status !== target.dataset.status) } };
     });
   }
 }

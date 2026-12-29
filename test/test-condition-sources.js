@@ -193,7 +193,8 @@ describe('Condition sources', function () {
   });
 
   describe('Icons of the combat tracker', function () {
-    const icons = (records) => effectIcons(ConditionPalette, records, 'dead');
+    const labels = { 'OQ.Conditions.prone.Label': 'Prone', 'OQ.Conditions.held.Label': 'Held' };
+    const icons = (records) => effectIcons(ConditionPalette, records, 'dead', (key) => labels[key] ?? key);
 
     it('have the name, icon and origin of each effect, with the conditions it carries', function () {
       const healed = { ...venom, rulesText: '<p>Lasts until 1 HP is healed.</p>' };
@@ -230,12 +231,20 @@ describe('Condition sources', function () {
       assert.deepEqual(icons([deadMarker, slain]), []);
     });
 
-    it('do not repeat the condition a standalone marker stands for, whose rules text is its summary', function () {
-      const prone = record({ id: PRONE_MARKER, name: 'Prone', statuses: ['prone', 'held'] });
-      assert.deepEqual(
-        icons([prone])[0].markers.map(({ label }) => label),
-        ['OQ.Conditions.held.Label'],
-      );
+    describe('of a standalone marker', function () {
+      const summary = '<p>Close combat: −20 to attack and defend.</p>';
+      const prone = record({ id: PRONE_MARKER, name: 'Prone', statuses: ['prone', 'held'], rulesText: summary });
+      const held = { label: 'OQ.Conditions.held.Label', rulesSummary: 'OQ.Conditions.held.Summary' };
+
+      it('do not repeat the condition its name already tells', function () {
+        assert.deepEqual(icons([prone])[0].markers, [held]);
+      });
+
+      it('name the condition once the marker is renamed, without the summary its rules text holds', function () {
+        const renamed = icons([{ ...prone, name: 'Knocked down by the troll' }])[0];
+        assert.deepEqual(renamed.markers, [{ label: 'OQ.Conditions.prone.Label', rulesSummary: '' }, held]);
+        assert.equal(renamed.rulesText, summary);
+      });
     });
   });
 

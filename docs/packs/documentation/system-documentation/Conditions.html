@@ -41,8 +41,8 @@
         blocks no action and never removes itself. Enter modifiers from the summary in <em>Other Mods</em>, or add an
         effect with the changes; see <em>Recipe: Fatigued with its penalties</em> below.</li>
     <li><strong>No vision changes.</strong> Blinded and Invisible leave the token's vision, detection and visibility as
-        you set them, also when an effect from an earlier version of the system carries them. To hide a token or change
-        what it sees, use the HUD's visibility control or the token's settings.</li>
+        you set them, whether a standalone marker or any other effect carries them. To hide a token or change what it
+        sees, use the HUD's visibility control or the token's settings.</li>
 </ul>
 
 <h2>Dead and defeated</h2>
@@ -158,8 +158,8 @@
     effects, but have no entry in the token HUD. Delete them from that list when they end. The effect editor shows such
     a status by its stored ID (<code>stun</code>) under <strong>Other stored statuses</strong>: saving the effect keeps
     it, and the trash icon next to it removes it from the effect.</p>
-<p>A marker placed before version 0.9, even of a condition in the table, must also be deleted from the list: the HUD
-    shows and removes only the new markers.</p>
+<p>The HUD shows and removes only the new markers. A marker placed before version 0.9, even of a condition in the table,
+    ends from the list of effects: disable or delete it there, or untick its condition in the effect editor.</p>
 
 <h2>Recipes</h2>
 <p>Spells such as Hinder, Truth Seeker and Demoralise are not conditions and have no entry in the token HUD: each is

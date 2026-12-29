@@ -69,8 +69,9 @@ export class OQCombatTracker extends foundry.applications.sidebar.tabs.CombatTra
   async #prepareEffectIcons(actor) {
     const records = actor?.appliedEffects.map((effect) => effect.conditionRecord) ?? [];
     const { DEFEATED } = CONFIG.specialStatusEffects;
+    const icons = effectIcons(ConditionPalette, records, DEFEATED, (key) => game.i18n.localize(key));
     return Promise.all(
-      effectIcons(ConditionPalette, records, DEFEATED).map(async (icon) => {
+      icons.map(async (icon) => {
         const enrichedRulesText = await foundry.applications.ux.TextEditor.implementation.enrichHTML(icon.rulesText, {
           secrets: actor.isOwner,
           relativeTo: actor,

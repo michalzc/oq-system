@@ -186,9 +186,12 @@ The editor's toolbar adds about a hundred `data-action`s, so use these selectors
    offers: pick by `[data-role=…]` (`thisItem`, `ownerWhileActive`, `applyToRecipient`).
 2. `[data-action=addEffectChange]` adds a change row; the editor re-renders, so query fields again after it.
 3. Fields: `name`, `system.sourceName` (not on passives), `system.eligibleStates` (passives of items with states: a
-   `multi-checkbox`), `disabled`, and per row `oqChanges.<n>.target`, `oqChanges.<n>.operation`,
-   `oqChanges.<n>.value` (a number input, or text for formula targets such as `weaponDamage`). Set each value and fire
-   `change`; a target change re-renders the row.
+   `multi-checkbox`), `disabled`, `showIcon` (a select), `statuses` (the conditions: checkboxes sharing that name, so
+   pick one by its `value`, such as `[name=statuses][value=prone]`), and per row `oqChanges.<n>.target`,
+   `oqChanges.<n>.operation`, `oqChanges.<n>.value` (a number input, or text for formula targets such as
+   `weaponDamage`). Set each value and fire `change`; a target change re-renders the row. `thisItem` effects and
+   templates have neither `showIcon` nor `statuses`. A stored status outside the palette has a trash button,
+   `[data-action=removeStoredStatus][data-status=…]`, which saves the form and re-renders it.
 4. `button[type=submit]` saves and closes the editor; check `effect.toObject().system.changes`.
 
 For fixtures the editor is not under test for, `createEmbeddedDocuments('ActiveEffect', [{ name, system: { role,
@@ -225,8 +228,8 @@ sourceName, changes: [{ key: '', target, type, value, phase: 'initial' }] } }])`
 - `take_screenshot` with `filePath` writes only inside the MCP's workspace roots; the job tmp directory is outside.
 - Core `ActiveEffectConfig` (the system effect editor) closes on submit. Call `effect.sheet.render(true)` again before
   the next interaction; `sheet.form` is `null` while closed.
-- An action that submits the form without closing it (add or delete a change row) re-renders the sheet: query inputs
-  again afterwards.
+- An action that submits the form without closing it (add or delete a change row, remove a stored status) re-renders
+  the sheet: query inputs again afterwards.
 - Find an open dialog by class and document, not by a guessed id (ids embed the document, e.g.
   `TemporaryPointsDialog-Actor-<id>-mp`):
   `[...foundry.applications.instances.values()].find((a) => a.constructor.name === 'TemporaryPointsDialog' && a.actor === actor)`.

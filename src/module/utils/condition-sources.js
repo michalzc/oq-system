@@ -131,15 +131,17 @@ export function showsIcon(record) {
 }
 
 /**
- * The effect icons of a combatant, with what the tooltip of each shows. A standalone marker does not list the
- * condition it stands for: its name and rules text already are that condition's.
+ * The effect icons of a combatant, with what the tooltip of each shows. A standalone marker is created with its
+ * condition's name and rules summary, so the condition is listed only once the marker is renamed, and without the
+ * summary, which is the marker's rules text.
  * @param {readonly object[]} palette
  * @param {EffectRecord[]} records
  * @param {string} defeatedStatus the status shown as defeated instead of by an icon
+ * @param {(key: string) => string} localize the text of a localization key
  * @returns {Array<{name: string, img: string, origin: string, rulesText: string,
  *   markers: Array<{label: string, rulesSummary: string}>}>}
  */
-export function effectIcons(palette, records, defeatedStatus) {
+export function effectIcons(palette, records, defeatedStatus, localize) {
   return records
     .filter((record) => showsIcon(record) && !record.statuses.includes(defeatedStatus))
     .map((record) => ({
@@ -147,9 +149,10 @@ export function effectIcons(palette, records, defeatedStatus) {
       img: record.img,
       origin: recordOrigin(record),
       rulesText: record.rulesText,
-      markers: effectMarkers(palette, record)
-        .filter(({ id }) => !isStandalone(palette, id, record))
-        .map(({ label, rulesSummary }) => ({ label, rulesSummary })),
+      markers: effectMarkers(palette, record).flatMap(({ id, label, rulesSummary }) => {
+        if (!isStandalone(palette, id, record)) return [{ label, rulesSummary }];
+        return record.name === localize(label) ? [] : [{ label, rulesSummary: '' }];
+      }),
     }));
 }
 

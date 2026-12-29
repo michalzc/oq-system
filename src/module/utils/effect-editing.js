@@ -16,7 +16,7 @@ import {
   changeSelector,
   isChosen,
   passiveInactiveReason,
-  roleTransfer,
+  staysOnItem,
   withSelector,
   withCondition,
   withMinimum,
@@ -144,7 +144,7 @@ export function effectChangesToSave(storedChanges, edited, targets = ACTOR_TARGE
  *   the stored IDs outside the palette. Undefined for an effect whose role keeps it on its item: it marks no creature
  */
 export function conditionsField(palette, effect) {
-  if (roleTransfer(effect) === false) return undefined;
+  if (staysOnItem(effect)) return undefined;
   const statuses = [...(effect.statuses ?? [])];
   return {
     choices: palette.map(({ id, name, description, img }) => ({
@@ -163,13 +163,12 @@ export function conditionsField(palette, effect) {
  * @param {readonly object[]} palette the condition palette
  * @param {string[]} storedStatuses the effect's stored statuses; those outside the palette are kept
  * @param {string[]} selected the IDs of the conditions selected in the editor
- * @param {string} [removed] a stored status outside the palette to remove
  * @returns {string[]}
  */
-export function statusesToSave(palette, storedStatuses, selected, removed) {
+export function statusesToSave(palette, storedStatuses, selected) {
   const paletteIds = palette.map(({ id }) => id);
   return [
-    ...storedStatuses.filter((id) => (paletteIds.includes(id) ? selected.includes(id) : id !== removed)),
+    ...storedStatuses.filter((id) => !paletteIds.includes(id) || selected.includes(id)),
     ...paletteIds.filter((id) => selected.includes(id) && !storedStatuses.includes(id)),
   ];
 }

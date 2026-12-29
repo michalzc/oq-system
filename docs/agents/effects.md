@@ -140,8 +140,8 @@ The in-world suite `tools/foundry/roll-dialog.mjs` covers the path from dialog t
   keeps the chosen setting: the editor and `conditionRecord` read it from there. An item effect whose role does not
   transfer has no such field in the editor.
 - `effectIcons` supplies the combat tracker's icons and tooltips (`src/module/application/combat-tracker.js`, template
-  `applications/combat-tracker/effect-tooltip.hbs`) in place of core's `turn.effects`; it leaves out Dead, which the
-  tracker shows as defeated.
+  `applications/combat-tracker/effect-tooltip.hbs`) in place of core's `turn.effects`; it leaves out every effect that
+  carries Dead, whatever else it carries, as the tracker shows its combatant as defeated.
 
 ## Applying a template
 

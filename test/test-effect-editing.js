@@ -269,12 +269,6 @@ describe('effect-editing.js', function () {
       assert.deepStrictEqual(statusesToSave(ConditionPalette, venom.statuses, ['prone', 'paralysis']), venom.statuses);
       assert.deepStrictEqual(statusesToSave(ConditionPalette, [], ['burning', 'dead']), ['dead', 'burning']);
     });
-
-    it('removes one other stored status and keeps the rest', function () {
-      const stored = ['stun', 'prone', 'shock'];
-
-      assert.deepStrictEqual(statusesToSave(ConditionPalette, stored, ['prone'], 'stun'), ['prone', 'shock']);
-    });
   });
 
   describe('minimums in the editor', function () {
