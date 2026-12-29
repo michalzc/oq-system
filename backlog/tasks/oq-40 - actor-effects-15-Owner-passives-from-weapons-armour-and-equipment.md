@@ -4,15 +4,16 @@ title: 'actor-effects 15: Owner passives from weapons, armour and equipment'
 status: To Do
 assignee: []
 created_date: '2026-12-25T01:33:18Z'
-updated_date: '2026-12-25T01:35:23Z'
+updated_date: '2026-12-29T00:25:32Z'
 field_updated_at:
-  content: '2026-12-25T01:35:23.726Z'
+  content: '2026-12-29T00:25:32.171Z'
 labels:
   - chunk:Itm2
   - ready-for-agent
 milestone: m-3
 dependencies:
   - OQ-38
+  - OQ-116
 documentation:
   - doc-15
 ordinal: 40000

@@ -4,9 +4,9 @@ title: 'content 12: Sp5b: typed damage term, Fireblade and Firearrow'
 status: To Do
 assignee: []
 created_date: '2026-12-25T01:34:46Z'
-updated_date: '2026-12-25T01:35:31Z'
+updated_date: '2026-12-29T00:25:32Z'
 field_updated_at:
-  content: '2026-12-25T01:35:31.663Z'
+  content: '2026-12-29T00:25:32.394Z'
 labels:
   - chunk:Sp5
   - ready-for-agent
@@ -15,6 +15,7 @@ dependencies:
   - OQ-80
   - OQ-50
   - OQ-51
+  - OQ-116
 documentation:
   - doc-19
 ordinal: 89000
