@@ -1,5 +1,10 @@
 import assert from 'assert';
-import { effectChangesToSave, effectListEntry, unreadableDamageTerms } from '../src/module/utils/effect-editing.js';
+import {
+  effectChangesToSave,
+  effectListEntry,
+  roleHint,
+  unreadableDamageTerms,
+} from '../src/module/utils/effect-editing.js';
 import { EFFECT_TARGETS, effectTargets } from '../src/module/utils/effect-vocabulary.js';
 import {
   effect,
@@ -15,6 +20,16 @@ import {
 } from './helpers/effects.js';
 
 describe('effect-editing.js', function () {
+  describe('#roleHint()', function () {
+    it('mentions eligible states only for passives of items that have states', function () {
+      const ward = passive('ward', 'Ward', []);
+
+      assert.strictEqual(roleHint(ward, 'equipment'), 'OQ.Effects.RoleHint.ownerWhileActive');
+      assert.strictEqual(roleHint(ward, 'specialAbility'), 'OQ.Effects.RoleHint.ownerWhileEnabled');
+      assert.strictEqual(roleHint(thisItem('edge', 'Edge', []), 'weapon'), 'OQ.Effects.RoleHint.thisItem');
+    });
+  });
+
   describe('#effectListEntry()', function () {
     it('lists changes stored by macros or modules before v0.9 as other stored changes, as stored', function () {
       const legacy = {

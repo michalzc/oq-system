@@ -211,6 +211,23 @@ describe('effect-calculations.js: skill tests', function () {
       });
       assert.strictEqual(namedEntry.state, 'missingTarget');
     });
+
+    it('gives nothing from an ability passive bound to a skill of another actor until it is rebound', function () {
+      const ability = { type: 'specialAbility', id: 'scent', name: 'Keen scent', system: {} };
+      const boundTo = (skillId) => ({
+        ...passive('scent', 'Scent', [skillTest(skillId, 20), selectedTest({ type: 'group', value: 'practical' }, 5)]),
+        parent: ability,
+      });
+      const skill = { id: 'actorBSkill', name: 'Perception', slug: 'perception', group: 'practical' };
+      const seen = (definition) => [
+        effectListEntry(definition, undefined, { skills: [skill], item: ability }).state,
+        skillTestModifier(skill, activeEffectChanges([definition])).value,
+      ];
+
+      // The group change of the same passive keeps working on the copy.
+      assert.deepStrictEqual(seen(boundTo('actorASkill')), ['missingTarget', 5]);
+      assert.deepStrictEqual(seen(boundTo('actorBSkill')), ['enabled', 20]);
+    });
   });
 
   describe('characteristic-based selectors', function () {
