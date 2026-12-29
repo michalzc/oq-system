@@ -54,6 +54,16 @@ const TestRollTemplates = {
  */
 
 /**
+ * Whether any conditional choice matches the test, so that a roll asked to skip its dialog opens it anyway: only the
+ * person rolling can tell whether the choice applies. Unconditional modifiers and reminders need no decision.
+ * @param {RollData} rollData
+ * @returns {boolean}
+ */
+export function hasMatchingChoice({ choices }) {
+  return !!choices?.length;
+}
+
+/**
  * Performs test roll
  * @param {RollData} rollData
  * @returns {Promise<void>}

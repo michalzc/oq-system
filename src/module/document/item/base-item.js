@@ -1,5 +1,5 @@
 import { displayItem } from '../../utils/chat.js';
-import { damageRoll, testRoll } from '../../utils/roll.js';
+import { damageRoll, hasMatchingChoice, testRoll } from '../../utils/roll.js';
 import { promptTestRoll } from '../../application/test-roll-dialog.js';
 import { promptDamageRoll } from '../../application/damage-roll-dialog.js';
 import { renderTemplate } from '../../utils/utils.js';
@@ -44,14 +44,13 @@ export class OQBaseItem extends Item {
   }
 
   /**
-   * Makes a roll with the given rollData.
-   *
-   * @param {boolean} skipDialog - The data for the roll.
+   * Rolls a test of this item.
+   * @param {boolean} [skipDialog] Rolls without asking, unless a conditional choice matches the test
    */
   async rollItemTest(skipDialog) {
     const rollData = this.getTestRollData();
 
-    if (skipDialog) {
+    if (skipDialog && !hasMatchingChoice(rollData)) {
       await testRoll(rollData);
     } else {
       const rollOptions = await promptTestRoll(rollData);

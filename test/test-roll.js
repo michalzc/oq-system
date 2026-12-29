@@ -1,6 +1,16 @@
 import assert from 'assert';
-import { withConditionalChoices } from '../src/module/utils/effect-calculations.js';
-import { evaluateTestRoll, getResult, getResultFeatures, isMaster } from '../src/module/utils/roll.js';
+import {
+  activeEffectChanges,
+  skillTestOptions,
+  withConditionalChoices,
+} from '../src/module/utils/effect-calculations.js';
+import {
+  evaluateTestRoll,
+  getResult,
+  getResultFeatures,
+  hasMatchingChoice,
+  isMaster,
+} from '../src/module/utils/roll.js';
 import { RollConfig } from '../src/module/consts/rolls-config.js';
 import { CriticalRules, FumbleRules, SrdRules } from '../src/module/consts/rules-config.js';
 
@@ -395,6 +405,42 @@ describe('roll.js', function () {
         const { totalValue } = await evaluateTestRoll({ value, difficulty, messageMode: 'public' });
         assert.equal(totalValue, expected);
       });
+    });
+  });
+
+  describe('#hasMatchingChoice(), which makes a quick roll open its dialog', function () {
+    const stealth = { id: 'stealth', slug: 'stealth', group: 'resistance', formula: '@dex+10' };
+    const effect = (name, selector, more) => ({
+      id: name,
+      name,
+      description: `<p>${name} rules.</p>`,
+      disabled: false,
+      system: { changes: selector ? [{ target: 'skillTest', type: 'add', value: -20, selector, ...more }] : [] },
+    });
+    const all = { type: 'all', value: '' };
+    const combat = { type: 'group', value: 'combat' };
+    const conditional = { conditional: true, condition: 'Next test' };
+    const opens = (...effects) =>
+      hasMatchingChoice({ value: 50, ...skillTestOptions(stealth, activeEffectChanges(effects), effects) });
+
+    it('is true when a conditional change matches the test, also beside others', function () {
+      assert.equal(opens(effect('Hinder', all, conditional)), true);
+      assert.equal(opens(effect('Cursed', all), effect('Favour'), effect('Hinder', all, conditional)), true);
+    });
+
+    it('is false with only unconditional changes or reminders', function () {
+      assert.equal(opens(effect('Cursed', all)), false);
+      assert.equal(opens(effect('Favour')), false);
+      assert.equal(opens(), false);
+    });
+
+    it('is false when the conditional change matches another test or its effect is disabled', function () {
+      assert.equal(opens(effect('Grace', combat, conditional)), false);
+      assert.equal(opens({ ...effect('Hinder', all, conditional), disabled: true }), false);
+    });
+
+    it('is false for an item without a test, which has no choices', function () {
+      assert.equal(hasMatchingChoice({}), false);
     });
   });
 });

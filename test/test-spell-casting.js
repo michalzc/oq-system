@@ -101,8 +101,8 @@ function spell(parent = actor(), system = {}) {
   return item;
 }
 
-async function openCast(item) {
-  const pending = item.rollItemTest(false);
+async function openCast(item, skipDialog = false) {
+  const pending = item.rollItemTest(skipDialog);
   await tick();
   const dialog = dialogs.at(-1);
   return {
@@ -551,6 +551,39 @@ describe('Spell casting', function () {
         assert.equal(card.magnitude, 2);
       });
     }
+
+    it('opens the cast dialog of a quick cast when a choice matches the casting skill', async function () {
+      const caster = enchanted(ironmind, cursed);
+      const cast = await openCast(spell(caster), true);
+      assert.deepEqual(
+        cast.context.choices.map(({ name }) => name),
+        ['Ironmind'],
+      );
+      assert.equal(cast.context.maxMagnitude, 3);
+      assert.equal(messages.length, 0);
+      cast.cancel();
+      await cast.pending;
+      assert.equal(messages.length, 0);
+      assert.equal(caster.system.attributes.mp.value, 10);
+    });
+
+    it('casts quickly when no choice matches, with the modifier and reminders on the card', async function () {
+      await spell(enchanted(unrelated, cursed)).rollItemTest(true);
+      assert.equal(dialogs.length, 0);
+      const card = messages[0].context;
+      assert.equal(card.totalValue, 40);
+      assert.equal(card.magicModifier.applied.name, 'Cursed');
+      assert.deepEqual(
+        card.reminders.map(({ name }) => name),
+        ['Cursed'],
+      );
+    });
+
+    it('casts a spell without a test quickly whatever choices its casting skill has', async function () {
+      await spell(enchanted(ironmind), { noMagicPoints: true }).rollItemTest(true);
+      assert.equal(dialogs.length, 0);
+      assert.equal(messages.length, 1);
+    });
 
     it('offers and records nothing for a cast without a test, even with a casting skill', async function () {
       const cast = await openCast(spell(enchanted(ironmind, cursed), { noMagicPoints: true }));

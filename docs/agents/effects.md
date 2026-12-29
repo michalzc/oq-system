@@ -81,7 +81,10 @@ point cost has no test, so no `effectTest`, choices or reminders:
    prepared roll values plus, for items with an `effectTest`, choices and reminders.
 2. `promptTestRoll` (`src/module/application/test-roll-dialog.js`, template `applications/test-roll-dialog.hbs`) returns
    what the person chose. It and `promptSpellCast` share `openTestDialog` (choices, reminders, redrawn modifiers) and
-   the `applications/parts/test-choices.hbs` partial. A skipped dialog goes straight to the next stop.
+   the `applications/parts/test-choices.hbs` partial. A quick roll (`rollItemTest(true)`: sheet shift-click or a script
+   macro) goes straight to the next stop unless `hasMatchingChoice` (`src/module/utils/roll.js`) finds a conditional
+   choice in the roll data; then the normal dialog opens. `game.oq.rollItem`, which hotbar macros call, never asks to
+   skip the dialog.
 3. `evaluateTestRoll` (`src/module/utils/roll.js`) works out the Modified skill and the result.
 4. `postTestRoll` (same file) renders the card: `chat/parts/skill-ability-roll.hbs`, `weapon-roll.hbs` or
    `spell-cast.hbs`, which share `magic-modifier.hbs` with the dialogs, and `selected-choices.hbs` and `reminders.hbs`

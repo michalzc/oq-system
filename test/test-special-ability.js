@@ -148,4 +148,27 @@ describe('Special ability tests', function () {
       [['Favour'], ['Favour']],
     );
   });
+
+  it('opens the dialog of a quick roll when a choice matches, unticked, and rolls nothing if cancelled', async function () {
+    await ability('60', effects).rollItemTest(true);
+    assert.deepEqual(names(dialogs[0].choices), ['Hinder']);
+    assert.equal(cards[0].totalValue, 60);
+    assert.deepEqual(cards[0].selectedChoices, []);
+
+    answer = 'cancel';
+    await ability('60', effects).rollItemTest(true);
+    assert.equal(dialogs.length, 2);
+    assert.equal(cards.length, 1);
+  });
+
+  it('rolls quickly when no choice matches, with the magic modifier and reminders on the card', async function () {
+    const unmatched = effects.filter(({ name }) => ['Will', 'Grace', 'Named', 'Favour'].includes(name));
+    const cursed = effect('Cursed', [testChange(on('all'), -20)], '<p>Cursed rules.</p>');
+    await ability('60', [...unmatched, cursed]).rollItemTest(true);
+
+    assert.equal(dialogs.length, 0);
+    assert.equal(cards[0].totalValue, 40);
+    assert.equal(cards[0].magicModifier.applied.name, 'Cursed');
+    assert.deepEqual(names(cards[0].reminders), ['Favour', 'Cursed']);
+  });
 });

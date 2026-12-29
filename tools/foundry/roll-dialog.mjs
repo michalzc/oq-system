@@ -42,10 +42,13 @@ export default async function rollDialog({ check, defer, until, section, note })
     for (const name of DIALOGS) await findDialog(name)?.close();
   });
 
-  /** Opens the item's test or cast dialog, hands its element to `use`, presses a button and returns the card if any. */
-  async function withDialog(item, use, action = 'roll') {
+  /**
+   * Opens the item's test or cast dialog, hands its element to `use`, presses a button and returns the card if any.
+   * `skipDialog` asks for a quick roll, which opens the dialog only when a conditional choice matches.
+   */
+  async function withDialog(item, use, action = 'roll', skipDialog = false) {
     cards.length = 0;
-    const rolled = item.rollItemTest(false);
+    const rolled = item.rollItemTest(skipDialog);
     const dialog = await until(() => findDialog(item.name), 5000, 'the test dialog');
     const result = await use(dialog.element, dialog);
     dialog.element.querySelector(`[data-action="${action}"]`).click();
@@ -288,7 +291,6 @@ export default async function rollDialog({ check, defer, until, section, note })
       const expected = {
         'QA Lore': 42,
         'QA Fixed': 70,
-        'QA Athletics': 54,
         'QA Weapon': 42,
         'QA Spell': 42,
         'QA INT ability': 42,
@@ -304,10 +306,21 @@ export default async function rollDialog({ check, defer, until, section, note })
         check(`${type}: ${name} rolls against ${wanted}`, target(card) === wanted, text(card) || 'no card');
       }
 
+      // The quick roll opens the dialog, because conditional choices match.
       const athletics = await withDialog(
         itemNamed('QA Athletics'),
-        (element) => ({ choices: [...element.querySelectorAll('.conditional-choice')].map(text).sort() }),
-        'cancel',
+        (element) => ({
+          choices: [...element.querySelectorAll('.conditional-choice')].map(text).sort(),
+          checked: boxes(element).some((box) => box.checked),
+        }),
+        'roll',
+        true,
+      );
+      check(`${type}: a quick roll with matching choices ticks none`, !athletics.checked, 'a choice was ticked');
+      check(
+        `${type}: QA Athletics unticked rolls against 54`,
+        target(athletics.card) === 54,
+        text(athletics.card) || 'no card',
       );
       check(
         `${type}: a skill based on two characteristics offers the choices of both`,
@@ -392,7 +405,8 @@ export default async function rollDialog({ check, defer, until, section, note })
         },
       ]) {
         const item = actor.items.getName(name);
-        const plain = await withDialog(item, shown);
+        // A quick roll or cast: the matching choices open the dialog.
+        const plain = await withDialog(item, shown, 'roll', true);
         check(`${type}: ${name} offers its choices`, plain.choices === choices, plain.choices);
         check(`${type}: ${name} ticks none by itself`, plain.checked === false, 'a choice was ticked');
         check(`${type}: ${name} lists the reminder`, plain.reminders.includes('Owes a favour.'), plain.reminders);
@@ -422,6 +436,10 @@ export default async function rollDialog({ check, defer, until, section, note })
         prayer.card !== null && !prayer.card.querySelector('.dice-formula, .selected-choice, .reminders'),
         text(prayer.card) || 'no card',
       );
+      await actor.items.getName('QA Prayer').regainDivineSpell();
+      cards.length = 0;
+      await actor.items.getName('QA Prayer').rollItemTest(true);
+      check(`${type}: a quick Divine cast stays quick`, cards.length === 1, `${cards.length} cards`);
     });
 
     await section(`${type}: actor-wide weapon damage`, async () => {
