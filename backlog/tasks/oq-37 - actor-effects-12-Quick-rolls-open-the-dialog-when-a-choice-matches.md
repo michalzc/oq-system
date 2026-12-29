@@ -5,12 +5,12 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-25T01:33:12Z'
-updated_date: '2026-12-29T02:02:13Z'
+updated_date: '2026-12-29T02:19:15Z'
 field_updated_at:
   status: '2026-12-29T02:02:13.885Z'
   assignee: '2026-12-29T01:49:38.182Z'
-  content: '2026-12-29T02:02:13.885Z'
   labels: '2026-12-29T02:02:13.885Z'
+  content: '2026-12-29T02:19:15.802Z'
 labels:
   - chunk:Fx6b
 milestone: m-3
@@ -77,6 +77,14 @@ Criterion 1, hotbar: `game.oq.rollItem`, which hotbar macros call, never skipped
 QA in oq-dev (2026-12-29, GM client): all Fx6b rows pass, with the Hinder effect made by hand because the shipped spell has no template yet (OQ-87). Also checked: weapon, rolled ability, Divine spell, hotbar script macros, cancelling a cast (no MP spent). Browser suite roll-dialog: 109 of 109. Not covered: Shift-clicks on an NPC sheet, a player client.
 
 Code review (standards and spec): no defects in the code; findings in documentation, the sheet hint and tests are fixed.
+
+---
+
+created: 2026-12-29T02:19:15Z
+
+---
+
+Decided 2026-12-29: hotbar macros keep opening the dialog, like a plain click. doc-15 (story 69 and "Quick rolls") now says so; the code and the Items page already did.
 
 ---
 <!-- COMMENTS:END -->
