@@ -1,7 +1,7 @@
-// Browser suite for `start-dev test` in oq-dev: creates a disposable actor with armour, applies Protection and a
-// chosen Fear alternative through cast cards' Apply effect buttons and dialogs, checks their effects, deterministic
-// ids and receipts, and that Confirm stays visible beside content taller than the screen, and removes the fixture even
-// after a failure.
+// Browser suite for `start-dev test` in oq-dev: creates a disposable actor with armour, applies Protection (checking
+// the AP change) and a chosen Fear alternative (unticked at first, with Confirm disabled) through cast cards' Apply
+// effect buttons and dialogs, checks their effects, deterministic ids and receipts, that a double-clicked Confirm
+// writes once and stays visible beside content taller than the screen, and removes the fixture even after a failure.
 // The shared runner compares the world before and after.
 import { appliedEffectId, castSnapshot } from '../../src/module/utils/applied-effects.js';
 import { assertSession, fixtureActors } from './fixture-actors.mjs';

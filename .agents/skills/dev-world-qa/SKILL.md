@@ -24,27 +24,15 @@ nix run .#start-dev -- test --json
 start-dev test --suite=roll-dialog --verbose
 ```
 
-`roll-dialog` opens a skill's test dialog on a disposable character and NPC: conditional choices, reminders, the
-modifiers redrawn as choices are ticked, a tie, cancelling and the card. It also quick-rolls a skill, a weapon, a spell
-and a special ability under a characteristic-based change, checks that a matching conditional choice makes the quick
-roll of a skill, a magic point spell and a rolled ability open its dialog, follows their choices, reminders and cards,
-checks that a Divine spell shows none of them and still casts quickly, and follows an actor-wide weapon damage term from
-the effect editor to the sheet's formula and the damage card. It also checks that the buttons of the skill, cast and
-ability dialogs stay visible with content taller than the screen. It posts no message: a hook keeps the card's content.
-Extend it for a change to test dialogs or cards instead of driving them by hand.
+Each suite's header comment says what it covers; keep that description there only. Extend a suite for a change it covers
+instead of driving the dialogs by hand:
 
-`effect` creates a disposable actor with leather armour, loads Protection from the spell compendium and applies
-magnitude 2 through a cast card's Apply effect button and dialog, checks the AP change and the stored effect and receipt
-source, then opens Fear, checks its unchecked alternative templates and a disabled Confirm, ticks Shaken, checks
-that Confirm stays visible beside overflowing content, double-clicks it to check one deterministic effect and receipt are
-written, and removes the actor. `allowedWorlds` limits it to
-`oq-dev`. The runner compares document ids, tokens and open windows before and after; both suites record their actor ids
-in the QA fixture record (`localStorage['oq-qa-fixtures:oq-dev:oq']`) before creating them and clear only their own
-entries after deletion succeeds. If fixture cleanup fails, the report names the leftover actor id and keeps that record,
-so reload and run `tools/qa-fixtures-remove.js` from the fixture recipe below to retry; when no record exists the error
-names the actor to delete manually. A forced failure still closes the dialog and removes the actor, with the failure
-reported in its section and open-window context; `--fail-fast` stops before any later suite writes. The manual recipes
-below remain for exploration and checks that are not automated.
+- `roll-dialog` (`tools/foundry/roll-dialog.mjs`): test, cast and ability dialogs, quick rolls, their cards.
+- `effect` (`tools/foundry/apply-effect.mjs`): applying effect templates from a cast card.
+
+If fixture cleanup fails, the report names the leftover actor id. Reload and run `tools/qa-fixtures-remove.js` (fixture
+recipe below) to retry; when no fixture record exists, delete the named actor by hand. `--fail-fast` stops before any
+later suite writes.
 
 ## Steps
 
@@ -106,6 +94,7 @@ below remain for exploration and checks that are not automated.
    ```
 
    Fill a form by setting input values, then click its `button[type=submit]`. Other input paths:
+   - Shift-click: `el.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }))`.
    - A right-click action (`buttons: [0, 2]`) fires on `auxclick`:
      `el.dispatchEvent(new MouseEvent('auxclick', { bubbles: true, button: 2 }))`. A `contextmenu` event does nothing.
    - A value set from a script and then blurred fires no `change`. For Enter, Tab or blur behaviour, focus the field
@@ -114,6 +103,8 @@ below remain for exploration and checks that are not automated.
    - Chat card buttons: post the card (`await ui.chat.processMessage('/hp 5')`), select the target token
      (`token.object.control({ releaseOthers: true })`), then click the button inside
      ``ui.chat.element.querySelector(`[data-message-id="${message.id}"]`)``.
+   - Compendium pack: `game.packs.get('oq.<name>')`, with the `name` from `packs` in `src/system.yaml`, not its folder
+     (`oq.oq-system-spells`).
    - Compendium journal page: `(await game.packs.get('oq.oq-system-documentation').getDocument(id)).sheet.render(true,
      { pageId })`. Clicking an `a.content-link` opens its document.
    - Drag a link onto a sheet: `const dt = new DataTransfer()`, fire `dragstart` (with `dataTransfer: dt`) on the
