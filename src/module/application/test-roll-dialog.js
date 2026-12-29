@@ -1,6 +1,6 @@
 import _ from 'lodash-es';
 import { openRollDialog } from './roll-dialog.js';
-import { withConditionalChoices } from '../utils/effect-contributions.js';
+import { withConditionalChoices } from '../utils/effect-calculations.js';
 import { renderTemplate } from '../utils/utils.js';
 
 const ModifiersTemplate = 'systems/oq/templates/chat/parts/magic-modifier.hbs';

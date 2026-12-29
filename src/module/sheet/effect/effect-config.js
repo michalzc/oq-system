@@ -1,13 +1,12 @@
 import { DURATION_CLOCKS, TIME_UNITS } from '../../utils/applied-effects.js';
+import { effectChangesToSave, unreadableDamageTerms } from '../../utils/effect-editing.js';
 import {
   EFFECT_ROLES,
   EFFECT_TARGETS,
-  effectChangesToSave,
   isTemplate,
   selectorTypes,
   SKILL_SELECTORS,
-  unreadableDamageTerms,
-} from '../../utils/effect-contributions.js';
+} from '../../utils/effect-vocabulary.js';
 
 const FormDataExtended = foundry.applications.ux.FormDataExtended;
 
@@ -125,7 +124,7 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
           ...change,
           perMagnitude: change.perMagnitude ?? false,
           allowsMinimum: EFFECT_TARGETS[change.target].allowsMinimum ?? false,
-          isFormula: EFFECT_TARGETS[change.target].formula ?? false,
+          valueInput: EFFECT_TARGETS[change.target].kind.input,
           ...this.#selectorContext(change),
           targetOptions,
           typeOptions: Object.fromEntries(
@@ -159,7 +158,8 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
     if (event.target.matches('.oq-changes select.target')) {
       // A number no damage term can be (2.5) would be refused, leaving the row drawn for its old target.
       const value = event.target.closest('li.change').querySelector('input.value');
-      if (unreadableDamageTerms([{ target: event.target.value, value: value.value }]).length) value.value = '';
+      const { kind } = EFFECT_TARGETS[event.target.value];
+      if (!kind.canSave(value.value)) value.value = kind.blank;
       this.#save();
     }
     // Another selector type chooses from other values: drop the chosen one, then draw the row again.
@@ -206,10 +206,10 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
   static async #onAddEffectChange() {
     const targets = this.document.targets;
     const [target] = targets;
-    const { types, formula } = EFFECT_TARGETS[target];
+    const { types, kind } = EFFECT_TARGETS[target];
     const added = effectChangesToSave(
       [],
-      [{ target, type: types[0], value: formula ? '' : 0 }],
+      [{ target, type: types[0], value: kind.blank }],
       targets,
       this.document._source.system.role,
     );

@@ -1,6 +1,6 @@
 import { OQBaseItem } from './base-item.js';
 import { minMaxValue } from '../../utils/utils.js';
-import { skillTestContributions } from '../../utils/effect-contributions.js';
+import { skillTestContributions } from '../../utils/effect-calculations.js';
 
 export class OQSpecialAbility extends OQBaseItem {
   calculateDamageRollValues() {

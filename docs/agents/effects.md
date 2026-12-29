@@ -10,7 +10,7 @@ the code and the invariants the checks enforce.
   `sourceName`, `changes`, `templateDuration` and `applied`. Change fields (`target`, operation `type`, `value`,
   `minimum`, `selector`, `conditional`, `condition`, `perMagnitude`) are defined there and read through the pure
   helpers.
-- `EFFECT_ROLES` in `src/module/utils/effect-contributions.js` lists item roles. `thisItem` changes only its own weapon
+- `EFFECT_ROLES` in `src/module/utils/effect-vocabulary.js` lists item roles. `thisItem` changes only its own weapon
   (`weaponHit`, `weaponDamage`); `applyToRecipient` is a dormant template until a cast applies a copy to a recipient.
   Actor effects have no role and use `ACTOR_TARGETS`, where `weaponDamage` adds to every weapon of the actor that has a damage formula.
 - Templates carry `templateDuration` even when `clock: none`. Applied copies keep the source in `system.applied`
@@ -18,10 +18,18 @@ the code and the invariants the checks enforce.
 
 ## Selectors, contributions and preparation
 
-- `src/module/utils/effect-contributions.js` is the pure rules module: the target vocabulary (`EFFECT_TARGETS`) and
-  target sets (`TEMPLATE_TARGETS`, `ACTOR_TARGETS`), selector types (`SKILL_SELECTORS`: named `skill` by item ID,
-  `standard` by name slug, `group`, `characteristic` and `all`; templates offer all but `skill`), and `STANDARD_SKILLS`
-  (the 31 basic-skill names and slugs aligned with the basic-skills pack).
+The pure rules live in four modules of `src/module/utils/`, each importing only from those above it:
+
+| Module | Holds |
+| --- | --- |
+| `effect-value-kinds.js` | `VALUE_KINDS`: per kind of change value (`number`, `damageTerm`), how it is saved, checked, scaled per magnitude, applied and shown, and its editor input; `damageTerm`, `formatContribution` |
+| `effect-vocabulary.js` | targets, roles and selectors, and reading a change's fields by them (`changeSelector`, `withMinimum`) |
+| `effect-editing.js` | what the effects list and the editor show and save |
+| `effect-calculations.js` | what changes contribute to attributes, tests and damage |
+
+- `effect-vocabulary.js` has the target vocabulary (`EFFECT_TARGETS`) and target sets (`TEMPLATE_TARGETS`,
+  `ACTOR_TARGETS`), selector types (`SKILL_SELECTORS`: named `skill` by item ID, `standard` by name slug, `group`,
+  `characteristic` and `all`; templates offer all but `skill`), and `STANDARD_SKILLS` (the 31 basic-skill names and slugs aligned with the basic-skills pack).
 - `effectListEntry` resolves list/editor state and `missingTarget`; `effectChangesToSave`/`changeSelector` normalise
   saved selectors; `activeEffectChanges` filters dormant/disabled changes; `skillTestContributions`,
   `weaponTestContributions`, `attributeContribution`, `combatOrder` and `weaponDamage` calculate results.
@@ -36,7 +44,7 @@ the code and the invariants the checks enforce.
   `referencedCharacteristics`; a rolled ability's descriptor has only its formula. Standard selectors match a recipient
   skill by `slug`; named selectors compare item IDs and intentionally become missing when copied to another actor.
   `OQActiveEffect#ownerSkills` includes `slug` for list resolution.
-- `OQActiveEffect` and item docs apply OpenQuest changes only through `effect-contributions.js`, never core key-path
+- `OQActiveEffect` and item docs apply OpenQuest changes only through `effect-calculations.js`, never core key-path
   application (`shouldApplyChange` skips changes with an OpenQuest target). Follow `CLAUDE.md` data preparation order.
 
 ## Adding a change target
@@ -45,11 +53,12 @@ the code and the invariants the checks enforce.
 
 - **Who may name it:** `TEMPLATE_TARGETS` (also `ACTOR_TARGETS`: a target for actors is offered on spell templates too)
   or the role's `targets`, and its label under `OQ.Effects.Targets` in `src/lang/en.yaml`.
-- **What it changes:** a function in `effect-contributions.js`, called from the preparation level that owns the value,
+- **What it changes:** a function in `effect-calculations.js`, called from the preparation level that owns the value,
   and the value's marker and tooltip (`src/module/sheet/actor/actor-base-sheet.js`).
-- **A value that is not a plain number** (`formula`): `changeValue`, `savedOperation`, `unreadableDamageTerms`,
-  `valueAtMagnitude` (per magnitude), `isReadableValue` (cast snapshots), `formatContribution` (tooltips, Apply dialog),
-  the editor's input and the value rule in `templateRuleBreaks` (`test/test-pack-content.js`).
+- **What kind of value it takes** (`kind`): an entry of `VALUE_KINDS`. A new kind is a new entry with every property of
+  its `ValueKind` type; the editor, cast snapshots, tooltips, the Apply dialog and the value rule of
+  `test/test-pack-content.js` read it from there. A blank value (`blank`) can be saved and recorded by a cast, but pack
+  content needs one that `isGiven`.
 - **Pages that list targets:** Actors (Effect editor, a recipe), Magic (templates), Items ("This item" targets, or the
   field it changes).
 
@@ -104,7 +113,8 @@ The in-world suite `tools/foundry/roll-dialog.mjs` covers the path from dialog t
   Coverage rows live in `docs/packs/documentation/spell-and-ability-coverage/`; system documentation (Magic, Actors,
   Rolls) lives under `docs/packs/documentation/system-documentation/`. Edit those sources, then run `yarn build:docs`
   and commit regenerated `src/packs/documentation/*.yml`. `GLOSSARY.md` defines terms such as **standard skill**.
-- Relevant tests: `test/test-effect-contributions.js`, `test/test-applied-effects.js`, `test/test-apply-transaction.js`,
+- Relevant tests: `test/test-effect-contributions.js` (vocabulary, editing and calculations),
+  `test/test-effect-value-kinds.js`, `test/test-applied-effects.js`, `test/test-apply-transaction.js`,
   `test/test-apply-effect-dialog.js` and `test/test-qa-effect-suite.js` (mock of the `effect` suite). The in-world
   `effect` suite is `tools/foundry/apply-effect.mjs`, run with `start-dev test`; it applies Protection and Fear's
   alternative branch through the real dialog and removes its fixture. Manual recipes live in

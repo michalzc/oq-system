@@ -1,5 +1,5 @@
 import assert from 'assert';
-import { activeEffectChanges, attributeContribution } from '../src/module/utils/effect-contributions.js';
+import { activeEffectChanges, attributeContribution } from '../src/module/utils/effect-calculations.js';
 import {
   appliedEffectData,
   appliedEffectId,
