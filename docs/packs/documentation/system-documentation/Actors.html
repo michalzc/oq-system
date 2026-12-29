@@ -174,6 +174,11 @@
         list.</li>
     <li><strong>Works while</strong>, on an owner passive of a weapon, armour or equipment only: the item states
         in which it works. See <em>Owner passives</em> on the <em>Items</em> page.</li>
+    <li><strong>Conditions</strong>: the conditions the creature has while the effect is active, such as
+        <em>Paralysed</em> for a ghoul's venom. Hover over one to read its rules summary. They change no values: add
+        changes for those. Statuses that are not OpenQuest conditions are listed below as <strong>Other stored
+        statuses</strong>; they are kept until you click the trash icon next to one. Templates and <em>This item</em>
+        effects have no such field. See the <em>Conditions</em> page.</li>
     <li><strong>Changes</strong>: the values the effect changes. <strong>Add change</strong> adds a row; the trash
         icon removes one. Each row has a target, an operation and a value. The editor offers only the targets the
         system supports: <strong>Armour points</strong>, <strong>Movement rate</strong>, each characteristic, from
@@ -219,8 +224,8 @@
     then a <em>Set to</em> replaces the result. If several <em>Set to</em> changes apply, the highest is used. Last,
     effects cannot take the value below the highest minimum of the changes that apply. A minimum never raises a value
     that is already lower without effects: Slow on a creature with Movement Rate 0 leaves it at 0.</p>
-<p>An effect with no changes is a <strong>reminder</strong>: it only shows its rules text, for example
-    <em>Owes the river spirit a favour</em>.</p>
+<p>An effect with no changes is a <strong>reminder</strong>: it only shows its rules text and any conditions it carries,
+    for example <em>Owes the river spirit a favour</em>.</p>
 <p>Effects created by macros or modules before this version may contain changes the editor does not manage. They
     are listed under <em>Other stored changes not managed by OpenQuest</em> and saved back exactly as they are; their
     behaviour is not guaranteed.</p>

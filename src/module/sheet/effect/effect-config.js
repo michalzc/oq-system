@@ -1,5 +1,12 @@
+import { ConditionPalette } from '../../consts/conditions-config.js';
 import { DURATION_CLOCKS, TIME_UNITS } from '../../utils/applied-effects.js';
-import { effectChangesToSave, roleHint, unreadableDamageTerms } from '../../utils/effect-editing.js';
+import {
+  conditionsField,
+  effectChangesToSave,
+  roleHint,
+  statusesToSave,
+  unreadableDamageTerms,
+} from '../../utils/effect-editing.js';
 import { VALUE_KINDS } from '../../utils/effect-value-kinds.js';
 import {
   EFFECT_ROLES,
@@ -18,13 +25,14 @@ const FormDataExtended = foundry.applications.ux.FormDataExtended;
  * The system effect editor, registered as the default sheet for every Active Effect. It edits name, icon, enabled,
  * rules text, source name and OpenQuest changes chosen from the curated vocabulary instead of free key/type/value rows:
  * actor targets on actor effects, its role's targets on an item effect with a role (`EFFECT_ROLES`). Stored changes it
- * does not manage (made by macros or modules) are only listed, and saved back exactly as stored. A passive ("owner
- * while active") also edits the item states in which it works. A template ("apply to recipient") also edits the
- * duration its applied copies get, kept in its system data; core's statuses and duration stay hidden until the
- * conditions and clocks chunks add them. A skill test change applies to a named skill among the owner's skills, a
- * standard skill from the SRD basic skills, a skill group, the skills based on a characteristic or all skills; a
- * template offers all but the named skill. It may be conditional, with a text saying when it applies. One bound to a
- * deleted or missing skill shows a missing target until repaired.
+ * does not manage (made by macros or modules) are only listed, and saved back exactly as stored. An effect that can
+ * mark a creature also edits the conditions it carries, stored as core's `statuses`; stored statuses outside the
+ * condition palette are kept and can only be removed. A passive ("owner while active") also edits the item states in
+ * which it works. A template ("apply to recipient") also edits the duration its applied copies get, kept in its system
+ * data; core's duration stays hidden until the clocks chunk adds it. A skill test change applies to a named skill among
+ * the owner's skills, a standard skill from the SRD basic skills, a skill group, the skills based on a characteristic
+ * or all skills; a template offers all but the named skill. It may be conditional, with a text saying when it applies.
+ * One bound to a deleted or missing skill shows a missing target until repaired.
  */
 export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffectConfig {
   static DEFAULT_OPTIONS = {
@@ -34,6 +42,7 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
     actions: {
       addEffectChange: OQActiveEffectConfig.#onAddEffectChange,
       deleteEffectChange: OQActiveEffectConfig.#onDeleteEffectChange,
+      removeStoredStatus: OQActiveEffectConfig.#onRemoveStoredStatus,
     },
   };
 
@@ -140,6 +149,7 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
         eligibleStates: this.#eligibleStatesContext(),
         systemFields: this.document.system.schema.fields,
         offersChanges: this.offersChanges,
+        conditions: conditionsField(ConditionPalette, this.document._source),
         role: role && {
           label: EFFECT_ROLES[role].label,
           hint: roleHint(this.document._source, this.document.parent?.type),
@@ -200,6 +210,8 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
   _processFormData(event, form, formData) {
     const submitData = super._processFormData(event, form, formData);
     const { oqChanges, ...data } = submitData;
+    // Absent when the effect is not offered the Conditions field, which leaves its statuses as they are.
+    if (data.statuses) data.statuses = statusesToSave(ConditionPalette, this.document._source.statuses, data.statuses);
     if (!this.offersChanges) return data;
     data.system ??= {};
     // Neither the operation select nor the selector type select is named `type`: core's change listener would take it
@@ -250,5 +262,17 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
   static async #onDeleteEffectChange(event, target) {
     target.closest('li.change').remove();
     await this.#save();
+  }
+
+  /**
+   * Saves the form without the clicked stored status, one outside the condition palette.
+   * @this {OQActiveEffectConfig}
+   */
+  static async #onRemoveStoredStatus(event, target) {
+    await this.#save(() => {
+      const selected = new FormDataExtended(this.form).object.statuses;
+      const stored = this.document._source.statuses;
+      return { updateData: { statuses: statusesToSave(ConditionPalette, stored, selected, target.dataset.status) } };
+    });
   }
 }

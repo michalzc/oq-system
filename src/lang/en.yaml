@@ -223,6 +223,8 @@ OQ:
       rounds: Rounds
       worldTime: World time
     Condition: Condition
+    Conditions: Conditions
+    ConditionsHint: The creature has them while the effect is active. They change no values.
     ConditionPlaceholder: When it applies, such as STR-based Athletics only
     Conditional: Conditional
     ConditionalHint: >-
@@ -270,12 +272,15 @@ OQ:
     PerMagnitudeHint: The value counts once per point of the cast magnitude, so +1 at magnitude 3 applies +3.
     OtherChanges: Other stored changes not managed by OpenQuest
     OtherChangesHint: Made by a macro or module. They are kept as stored and their behaviour is not guaranteed.
+    OtherStatuses: Other stored statuses
+    OtherStatusesHint: Not OpenQuest conditions, such as Foundry's own Stunned. They are kept until you remove them.
     Role: Role
     Roles:
       none: No role
       applyToRecipient: Apply to recipient
       ownerWhileActive: Owner while active
       thisItem: This item
+    RemoveStatus: Remove status
     RoleHint:
       applyToRecipient: >-
         A template, dormant on this spell: neither the spell nor its owner is affected. A successful cast records it,
