@@ -1,12 +1,15 @@
 ---
 id: OQ-37
 title: 'actor-effects 12: Quick rolls open the dialog when a choice matches'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-25T01:33:12Z'
-updated_date: '2026-12-29T00:57:54Z'
+updated_date: '2026-12-29T01:49:38Z'
 field_updated_at:
   content: '2026-12-29T00:57:54.242Z'
+  status: '2026-12-29T01:49:38.182Z'
+  assignee: '2026-12-29T01:49:38.182Z'
 labels:
   - chunk:Fx6b
   - ready-for-agent
@@ -19,6 +22,9 @@ ordinal: 37000
 workflow_history:
   - at: '2026-12-25T01:33:14Z'
     status: To Do
+  - at: '2026-12-29T01:49:38Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

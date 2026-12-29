@@ -1,9 +1,14 @@
 ---
 id: OQ-118
 title: 'actor-effects 19: Split the effect-contributions tests by module'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-29T01:40:01Z'
+updated_date: '2026-12-29T01:49:39Z'
+field_updated_at:
+  status: '2026-12-29T01:49:39.938Z'
+  assignee: '2026-12-29T01:49:39.938Z'
 labels:
   - needs-triage
 milestone: m-3
@@ -16,6 +21,9 @@ ordinal: 118000
 workflow_history:
   - at: '2026-12-29T01:40:03Z'
     status: To Do
+  - at: '2026-12-29T01:49:39Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
