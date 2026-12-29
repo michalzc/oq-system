@@ -1,13 +1,16 @@
 ---
 id: OQ-116
 title: 'actor-effects 18: Split effect-contributions and gather change value kinds'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-29T00:15:15Z'
-updated_date: '2026-12-29T00:25:36Z'
+updated_date: '2026-12-29T00:36:10Z'
 field_updated_at:
   labels: '2026-12-29T00:25:32.059Z'
   content: '2026-12-29T00:25:36.314Z'
+  status: '2026-12-29T00:36:10.740Z'
+  assignee: '2026-12-29T00:36:10.740Z'
 labels:
   - ready-for-agent
 milestone: m-3
@@ -19,6 +22,9 @@ ordinal: 116000
 workflow_history:
   - at: '2026-12-29T00:15:17Z'
     status: To Do
+  - at: '2026-12-29T00:36:10Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

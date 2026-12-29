@@ -1,12 +1,15 @@
 ---
 id: OQ-36
 title: 'actor-effects 11: Choices and reminders in casting and rolled-ability dialogs'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-25T01:33:11Z'
-updated_date: '2026-12-25T01:35:23Z'
+updated_date: '2026-12-29T00:36:12Z'
 field_updated_at:
   content: '2026-12-25T01:35:23.035Z'
+  status: '2026-12-29T00:36:12.511Z'
+  assignee: '2026-12-29T00:36:12.511Z'
 labels:
   - chunk:Fx6b
   - ready-for-agent
@@ -20,6 +23,9 @@ ordinal: 36000
 workflow_history:
   - at: '2026-12-25T01:33:12Z'
     status: To Do
+  - at: '2026-12-29T00:36:12Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
