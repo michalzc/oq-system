@@ -1,12 +1,15 @@
 ---
 id: OQ-42
 title: 'actor-effects 17: Item-driven maximum/current transitions'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-25T01:33:22Z'
-updated_date: '2026-12-25T01:35:24Z'
+updated_date: '2026-12-29T14:07:32Z'
 field_updated_at:
   content: '2026-12-25T01:35:24.072Z'
+  status: '2026-12-29T14:07:32.461Z'
+  assignee: '2026-12-29T14:07:32.461Z'
 labels:
   - chunk:Fx4
   - chunk:Itm2
@@ -21,6 +24,9 @@ ordinal: 42000
 workflow_history:
   - at: '2026-12-25T01:33:23Z'
     status: To Do
+  - at: '2026-12-29T14:07:32Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

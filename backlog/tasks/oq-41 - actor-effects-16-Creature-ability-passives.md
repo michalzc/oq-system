@@ -1,12 +1,15 @@
 ---
 id: OQ-41
 title: 'actor-effects 16: Creature ability passives'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-25T01:33:20Z'
-updated_date: '2026-12-25T01:35:23Z'
+updated_date: '2026-12-29T14:07:30Z'
 field_updated_at:
   content: '2026-12-25T01:35:23.900Z'
+  status: '2026-12-29T14:07:30.584Z'
+  assignee: '2026-12-29T14:07:30.584Z'
 labels:
   - chunk:Itm2
   - ready-for-agent
@@ -19,6 +22,9 @@ ordinal: 41000
 workflow_history:
   - at: '2026-12-25T01:33:21Z'
     status: To Do
+  - at: '2026-12-29T14:07:30Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
