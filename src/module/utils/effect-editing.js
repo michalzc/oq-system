@@ -11,6 +11,8 @@ import {
   EFFECT_TARGETS,
   ACTOR_TARGETS,
   isManagedChange,
+  isPassive,
+  ITEM_STATES,
   changeSelector,
   isChosen,
   passiveInactiveReason,
@@ -21,6 +23,18 @@ import {
 
 function displayValue(value) {
   return typeof value === 'string' ? value : JSON.stringify(value);
+}
+
+/**
+ * The sentence the editor shows about an effect's role. A passive of an item without states, such as a special ability,
+ * has no eligible states to mention: only its switch turns it off.
+ * @param {object} effect plain effect data with a role
+ * @param {string} [itemType] the type of the item bearing it
+ * @returns {string} localization key
+ */
+export function roleHint(effect, itemType) {
+  const key = isPassive(effect) && !ITEM_STATES[itemType] ? 'ownerWhileEnabled' : effect.system.role;
+  return `OQ.Effects.RoleHint.${key}`;
 }
 
 /**

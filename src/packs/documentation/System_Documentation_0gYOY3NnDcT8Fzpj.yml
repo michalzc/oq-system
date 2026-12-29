@@ -226,9 +226,10 @@ pages:
             text. The toggle enables or disables the effect, the edit icon opens the effect editor and the trash icon deletes
             the effect immediately, without confirmation. Disabled effects stay in the list, marked <em>Disabled</em>, and
             change nothing until enabled again.</p>
-        <p>Below them, <strong>Effects from items</strong> lists the owner passives of the actor's weapons, armour and
-            equipment, when it has any (see <em>Owner passives</em> on the <em>Items</em> page). Each row shows the item it
-            comes from with the item's state, such as <em>Ring of protection (Carried)</em>, and whether the effect works:
+        <p>Below them, <strong>Effects from items</strong> lists the owner passives of the actor's weapons, armour,
+            equipment and special abilities, when it has any (see <em>Owner passives</em> on the <em>Items</em> page). Each row
+            shows the item it comes from with the item's state, such as <em>Ring of protection (Carried)</em> (a special ability
+            has no state, so only its name shows), and whether the effect works:
             <em>Disabled</em> when its switch is off, <em>Ineligible</em> when the item is in none of the states in which it
             works; hover over <em>Ineligible</em> to see those states. The toggle, the edit icon and the trash icon change or
             delete the effect on the item itself.</p>
@@ -251,8 +252,8 @@ pages:
             <li><strong>Disabled</strong>: the same as the toggle in the effects list.</li>
             <li><strong>Rules text</strong>: what the effect does in play, shown when the row is expanded in the effects
                 list.</li>
-            <li><strong>Works while</strong>, on an owner passive only: the item states in which it works. See <em>Owner
-                passives</em> on the <em>Items</em> page.</li>
+            <li><strong>Works while</strong>, on an owner passive of a weapon, armour or equipment only: the item states
+                in which it works. See <em>Owner passives</em> on the <em>Items</em> page.</li>
             <li><strong>Changes</strong>: the values the effect changes. <strong>Add change</strong> adds a row; the trash
                 icon removes one. Each row has a target, an operation and a value. The editor offers only the targets the
                 system supports: <strong>Armour points</strong>, <strong>Movement rate</strong>, each characteristic, from
@@ -537,14 +538,14 @@ pages:
 
         <h2>Item effects</h2>
         <p>An item can carry effects of its own, edited in the same effect editor as an actor's effects (see the
-            <em>Actors</em> page). Weapons, armour and equipment have an <strong>Effects</strong> section, between their
-            fields and the description. Each row shows the effect's icon, name, role and state. Click the name or the edit icon
-            to open the editor; the toggle enables or disables the effect and the trash icon deletes it immediately, without
-            confirmation. <strong>Add effect</strong> creates a new effect and opens it in the editor; a weapon has one such
-            button for each role.</p>
+            <em>Actors</em> page). Weapons, armour, equipment and special abilities have an <strong>Effects</strong> section,
+            between their fields and the description. Each row shows the effect's icon, name, role and state. Click the name or
+            the edit icon to open the editor; the toggle enables or disables the effect and the trash icon deletes it
+            immediately, without confirmation. <strong>Add effect</strong> creates a new effect and opens it in the editor; a
+            weapon has one such button for each role.</p>
         <p>Every effect created in an item's Effects section has a <strong>role</strong>, shown in the list and in the
-            editor, which decides what it changes. Weapons offer both of these roles, armour and equipment only <em>Owner while
-            active</em>:</p>
+            editor, which decides what it changes. Weapons offer both of these roles; armour, equipment and special
+            abilities only <em>Owner while active</em>:</p>
         <ul>
             <li><strong>This item</strong>: changes only the weapon bearing it. Its owner, the owner's skills and other
                 weapons, even ones using the same skill, are unaffected. The editor offers two targets, both with the
@@ -557,7 +558,7 @@ pages:
                 </ul>
             </li>
             <li><strong>Owner while active</strong>: an <em>owner passive</em>, which changes the actor owning the item while
-                the item is in use. See <em>Owner passives</em> below.</li>
+                the item is in use or, for a special ability, all the time. See <em>Owner passives</em> below.</li>
         </ul>
         <p>A weapon's hit modifiers are magic modifiers of tests with that weapon (see <em>Magic modifier</em> on the
             <em>Rolls</em> page). They compete with the magic modifiers of the weapon's skill: only the strongest of them all
@@ -576,8 +577,9 @@ pages:
 
         <h3>Owner passives</h3>
         <p>An effect with the role <em>Owner while active</em> offers the same changes as an effect on an actor and gives them
-            to the item's owner, but only while the item is in one of its <strong>eligible states</strong>. The editor lists the
-            item's states under <strong>Works while</strong>. A new effect starts with these ticked:</p>
+            to the item's owner. On a weapon, armour or equipment it works only while the item is in one of its <strong>eligible
+            states</strong>. The editor lists the item's states under <strong>Works while</strong>. A new effect starts with
+            these ticked:</p>
         <ul>
             <li>weapons: <em>Readied</em> and <em>Natural</em>;</li>
             <li>armour: <em>Worn</em> and <em>Natural</em>;</li>
@@ -586,13 +588,17 @@ pages:
         <p>Tick <em>Carried</em> or <em>Stored</em> when the item works there too. With no state ticked, the effect never works.
             Each effect also has its own switch, on by default: turn it off to suspend one benefit without putting the item
             away.</p>
+        <p>A special ability has no states, so the editor shows no <strong>Works while</strong> and only the switch turns its
+            effects off. Switching one off removes the benefit and leaves the rest of the ability as it was.</p>
         <p>A passive in no eligible state shows as <em>Ineligible</em>; hover over the word to see when it works. The owner's
             sheet lists it under <strong>Effects from items</strong> (see <em>Effects list</em> on the <em>Actors</em>
             page).</p>
         <p>The effect stays on the item and is never copied to the actor. Deleting the item ends its benefit. A copy of the
-            item on another actor follows the copy's own state, and on an unlinked token the item changes only that token's
-            actor. A change bound to a <em>Named skill</em> shows <em>Missing target</em> on another actor until you choose one
-            of that actor's skills.</p>
+            item on another actor follows the copy's own state and switch, and on an unlinked token the item changes only that
+            token's actor. A change bound to a <em>Named skill</em> shows <em>Missing target</em> on another actor, and changes
+            no test there, until you open the effect and choose one of that actor's skills. A change bound to a standard skill
+            works on any actor that has the skill; those bound to a skill group, a characteristic or all skills work on any
+            actor.</p>
         <p>A passive on armour is separate from the armour's own AP: armour points it adds come on top of the best Worn or
             Natural armour.</p>
 
@@ -609,6 +615,21 @@ pages:
                 are back.</li>
             <li>For a ring that also works while carried, tick <em>Carried</em> in the effect.</li>
         </ol>
+
+        <h3>Recipe: creature abilities</h3>
+        <p>A creature whose thick hide adds 2 armour points on top of its armour:</p>
+        <ol>
+            <li>Create an item of type Special Ability, name it <em>Thick hide</em> and give it to the creature.</li>
+            <li>Click <strong>Add effect</strong> in its Effects section and name the effect <em>Hide</em>. Click <strong>Add
+                change</strong>; choose <em>Armour points</em> and <em>Add</em>. Enter <code>2</code>, then click
+                <strong>Submit Changes</strong>. The creature's AP goes up by 2 at once.</li>
+            <li>Turn the effect off, on the ability or under <strong>Effects from items</strong> on the creature's sheet, and
+                the 2 AP are gone; turn it on again and they are back.</li>
+        </ol>
+        <p>Do not record the same hide as Natural armour too, or both count.</p>
+        <p>An effect without changes is a reminder. For a troll, add an effect named <em>Regeneration</em> to a special ability
+            and write in its rules text that the troll heals 1D6 Hit Points each combat round, but not damage caused by fire.
+            It is listed on the troll's sheet with its rules text; the healing itself is done by hand.</p>
 
         <h3>Recipe: an intrinsically enchanted sword</h3>
         <p>A sword forged with a lasting enchantment is +2 to hit and deals an extra 1D4 damage. To make it:</p>
@@ -647,6 +668,8 @@ pages:
                 The ability can be rolled only if the formula gives a fixed number, without dice.</li>
             <li><strong>Damage Formula</strong>: rolled like weapon damage, but the damage modifier is not added
                 automatically.</li>
+            <li><strong>Effects</strong>: what the ability gives its owner all the time, such as extra armour points. See
+                <em>Owner passives</em> above.</li>
         </ul>
         <p>Special abilities are useful for NPCs and creatures, but characters can have them too.</p>
 
@@ -690,9 +713,9 @@ pages:
         <h2>Effect templates</h2>
         <p>A spell can carry <strong>effect templates</strong>: the effects a successful cast places on its recipient. They
             are listed in the spell's <strong>Effects</strong> section and edited in the effect editor, like an actor's own
-            effects (see the <em>Actors</em> page) and those of weapons, armour and equipment (see <em>Item effects</em> on the
-            <em>Items</em> page). Each row shows the template's icon, name, role and state. <strong>Add effect</strong> creates
-            a new template and opens it in the editor.</p>
+            effects (see the <em>Actors</em> page) and those of weapons, armour, equipment and special abilities (see <em>Item
+            effects</em> on the <em>Items</em> page). Each row shows the template's icon, name, role and state. <strong>Add
+            effect</strong> creates a new template and opens it in the editor.</p>
         <p>A spell's effects have the role <strong>Apply to recipient</strong>. Such an effect is a template and stays
             dormant: whether it is enabled or not, it changes neither the spell nor the actor who knows the spell. A character
             with Protection in their spell list gains no armour points from it. Only an applied copy of the template, on the

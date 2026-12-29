@@ -1,5 +1,5 @@
 import { DURATION_CLOCKS, TIME_UNITS } from '../../utils/applied-effects.js';
-import { effectChangesToSave, unreadableDamageTerms } from '../../utils/effect-editing.js';
+import { effectChangesToSave, roleHint, unreadableDamageTerms } from '../../utils/effect-editing.js';
 import { VALUE_KINDS } from '../../utils/effect-value-kinds.js';
 import {
   EFFECT_ROLES,
@@ -140,7 +140,10 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
         eligibleStates: this.#eligibleStatesContext(),
         systemFields: this.document.system.schema.fields,
         offersChanges: this.offersChanges,
-        role: role && { label: EFFECT_ROLES[role].label, hint: `OQ.Effects.RoleHint.${role}` },
+        role: role && {
+          label: EFFECT_ROLES[role].label,
+          hint: roleHint(this.document._source, this.document.parent?.type),
+        },
         changes: entry.changes.map((change) => ({
           ...change,
           perMagnitude: change.perMagnitude ?? false,

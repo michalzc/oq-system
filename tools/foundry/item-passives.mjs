@@ -2,10 +2,12 @@
 // ring of protection in the effect editor and checks its AP in every item state, the eligible states ticked in the
 // editor, the "Effects from items" group (state, switch, delete, no clipped text), a missing skill, copies of the
 // ring on the same and another actor, a passive copied onto an actor and, on a temporary scene, two unlinked tokens
-// of one actor. Reloads are not covered.
+// of one actor. Also a special ability's passive: its section and editor without states, its switch, and a named-skill
+// change copied to another actor and rebound in the editor. Reloads are not covered.
 import { fixtureActors } from './fixture-actors.mjs';
 
 const RING = 'QA Ring of protection with a long name';
+const ABILITY = 'QA Thick hide of a very old troll';
 const KINDS = ['character', 'npc'];
 
 const text = (element) => element?.textContent.replace(/\s+/g, ' ').trim() ?? '';
@@ -153,6 +155,91 @@ export default async function itemPassives({ check, defer, until, section, note 
       role === undefined && eligibleStates === undefined && !onActor.transfer,
       JSON.stringify({ role, eligibleStates, transfer: onActor.transfer }),
     );
+  });
+
+  for (const type of KINDS) {
+    await section(`${type} ability`, async () => {
+      const actor = await createActor(`QA ability ${type}`, type);
+      const [ability] = await actor.createEmbeddedDocuments('Item', [{ name: ABILITY, type: 'specialAbility' }]);
+      await ability.sheet.render(true);
+      const buttons = [...ability.sheet.element.querySelectorAll('.item-effects [data-action=addEffect]')];
+      const roles = buttons.map((button) => button.dataset.role).join();
+      check(`${type}: the ability offers only "owner while active"`, roles === 'ownerWhileActive', roles);
+      buttons[0].click();
+      const effect = await until(() => ability.effects.contents[0], 5000, 'the new passive');
+      const editor = () => effect.sheet.element;
+      const add = await until(() => editor()?.querySelector('[data-action=addEffectChange]'), 5000, 'the editor');
+      check(`${type}: the editor shows no eligible states`, !editor().querySelector('multi-checkbox'));
+      const hint = text(editor().querySelector('.effect-role .hint'));
+      check(`${type}: nor does its role hint mention them`, hint !== '' && !hint.includes('ticked'), hint);
+      check(`${type}: none are stored`, effect.toObject().system.eligibleStates === undefined);
+      add.click();
+      const value = await until(() => editor().querySelector('[name="oqChanges.0.value"]'), 5000, 'the change row');
+      value.value = '2';
+      editor().querySelector('button[type=submit]').click();
+      await until(() => ap(actor) === 2, 5000, '2 AP from the ability');
+      await ability.sheet.close();
+
+      await actor.sheet.render(true);
+      if (type === 'character') actor.sheet.changeTab('effects', 'primary');
+      const row = () => actor.sheet.element?.querySelector('.item-passives .item.effect');
+      const rowShowing = (state) => until(() => text(row()).includes(state) && row(), 5000, `the row showing ${state}`);
+      await rowShowing('Enabled');
+      const source = text(row().querySelector('.effect-source'));
+      check(`${type}: the row names the ability, with no state`, source === ABILITY, source);
+      const clipped = clippedRows([row()]);
+      check(`${type}: the ability row clips nothing`, !clipped, clipped);
+      const itemData = () => {
+        const { name, img, system, flags } = ability.toObject();
+        return JSON.stringify({ name, img, system, flags });
+      };
+      const before = itemData();
+      row().querySelector('[data-action=toggleEffect]').click();
+      await rowShowing('Disabled');
+      check(`${type}: switched off, the ability gives nothing`, ap(actor) === 0, `AP ${ap(actor)}`);
+      row().querySelector('[data-action=toggleEffect]').click();
+      await rowShowing('Enabled');
+      check(`${type}: switched on, it gives 2 AP once`, ap(actor) === 2 && !actor.effects.size, `AP ${ap(actor)}`);
+      check(`${type}: the ability item is unchanged`, itemData() === before, itemData());
+      await actor.sheet.close();
+    });
+  }
+
+  await section('ability copy rebound', async () => {
+    const skillData = { name: 'QA Scent', type: 'skill', system: { type: 'practical', formula: '50' } };
+    const [actorA, actorB] = [await createActor('QA ability A', 'npc'), await createActor('QA ability B', 'character')];
+    const [skillA] = await actorA.createEmbeddedDocuments('Item', [skillData]);
+    const [skillB] = await actorB.createEmbeddedDocuments('Item', [skillData]);
+    const modifier = (skill) => skill.system.rollValues.magicModifier?.value ?? 0;
+    const named = change('skillTest', 20, { selector: { type: 'skill', value: skillA.id } });
+    const [ability] = await actorA.createEmbeddedDocuments('Item', [
+      {
+        name: ABILITY,
+        type: 'specialAbility',
+        effects: [{ name: 'QA Scent', system: { role: 'ownerWhileActive', changes: [named] } }],
+      },
+    ]);
+    check('the passive changes tests of its named skill', modifier(skillA) === 20, `modifier ${modifier(skillA)}`);
+    const [copy] = await actorB.createEmbeddedDocuments('Item', [ability.toObject()]);
+    const effect = copy.effects.contents[0];
+    check(
+      'its copy on another actor misses the target and gives nothing',
+      effect.listEntry.state === 'missingTarget' && modifier(skillB) === 0,
+      `${effect.listEntry.state}, modifier ${modifier(skillB)}`,
+    );
+    await effect.sheet.render(true);
+    const select = await until(
+      () => effect.sheet.element?.querySelector('[name="oqChanges.0.selector.value"]'),
+      5000,
+      'the skill list in the editor',
+    );
+    check('the editor marks the missing target', Boolean(effect.sheet.element.querySelector('.missing-target')));
+    select.value = skillB.id;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    effect.sheet.element.querySelector('button[type=submit]').click();
+    await until(() => modifier(skillB) === 20, 5000, 'the rebound passive to change the skill of the other actor');
+    check('rebound, it is enabled', effect.listEntry.state === 'enabled', effect.listEntry.state);
+    check('and the original still names its own skill', modifier(skillA) === 20, `modifier ${modifier(skillA)}`);
   });
 
   await section('unlinked tokens', async () => {
