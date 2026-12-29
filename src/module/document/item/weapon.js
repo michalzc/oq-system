@@ -1,6 +1,6 @@
 import { OQBaseItem } from './base-item.js';
 import { minMaxValue, mostSignificantModifier } from '../../utils/utils.js';
-import { weaponDamage, weaponTestContributions } from '../../utils/effect-contributions.js';
+import { weaponDamage, weaponTestContributions } from '../../utils/effect-calculations.js';
 
 export class OQWeapon extends OQBaseItem {
   /**

@@ -7,7 +7,8 @@ import { OQActiveEffect } from '../../document/active-effect.js';
 import { OQSpell } from '../../document/item/spell.js';
 import { deleteEffect, editEffect, effectFromElement, toggleEffect } from '../effect/effect-list-actions.js';
 import { conditionSources, conditionSummary, effectMarkers } from '../../utils/condition-sources.js';
-import { formatContribution, referencedCharacteristics } from '../../utils/effect-contributions.js';
+import { formatContribution } from '../../utils/effect-value-kinds.js';
+import { referencedCharacteristics } from '../../utils/effect-vocabulary.js';
 import { getInitiativeOptions } from '../../utils/initiative.js';
 import { customSpellGroups } from '../../utils/magic.js';
 import {

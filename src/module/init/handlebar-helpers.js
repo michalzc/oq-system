@@ -1,6 +1,6 @@
 import { logError } from '../utils/logger.js';
 import _ from 'lodash-es';
-import { formatContribution } from '../utils/effect-contributions.js';
+import { formatContribution } from '../utils/effect-value-kinds.js';
 
 export function registerHelpers() {
   Handlebars.registerHelper('getPartial', function (name, context) {

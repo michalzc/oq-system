@@ -1,5 +1,5 @@
 import assert from 'assert';
-import { withConditionalChoices } from '../src/module/utils/effect-contributions.js';
+import { withConditionalChoices } from '../src/module/utils/effect-calculations.js';
 import { evaluateTestRoll, getResult, getResultFeatures, isMaster } from '../src/module/utils/roll.js';
 import { RollConfig } from '../src/module/consts/rolls-config.js';
 import { CriticalRules, FumbleRules, SrdRules } from '../src/module/consts/rules-config.js';

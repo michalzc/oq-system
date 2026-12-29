@@ -2,27 +2,27 @@ import assert from 'assert';
 import {
   activeEffectChanges,
   attributeContribution,
-  ACTOR_TARGETS,
-  EFFECT_TARGETS,
-  effectChangesToSave,
-  effectTargets,
   effectiveCharacteristics,
-  effectListEntry,
-  formatContribution,
-  roleTransfer,
   normalMaximums,
-  referencedCharacteristics,
-  selectorTypes,
   skillTestContributions,
   skillTestModifier,
   skillTestMultiplier,
   skillTestOptions,
   skillValues,
-  unreadableDamageTerms,
   weaponDamage,
   weaponTestContributions,
   withConditionalChoices,
-} from '../src/module/utils/effect-contributions.js';
+} from '../src/module/utils/effect-calculations.js';
+import { effectChangesToSave, effectListEntry, unreadableDamageTerms } from '../src/module/utils/effect-editing.js';
+import { formatContribution } from '../src/module/utils/effect-value-kinds.js';
+import {
+  ACTOR_TARGETS,
+  EFFECT_TARGETS,
+  effectTargets,
+  roleTransfer,
+  referencedCharacteristics,
+  selectorTypes,
+} from '../src/module/utils/effect-vocabulary.js';
 import { SrdRules } from '../src/module/consts/rules-config.js';
 
 function effect(id, name, changes, { sourceName = '', ...extra } = {}) {

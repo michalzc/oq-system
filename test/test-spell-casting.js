@@ -4,7 +4,7 @@ import yaml from 'js-yaml';
 import { FakeItem } from './helpers/foundry.js';
 import { RollConfig } from '../src/module/consts/rolls-config.js';
 import { SrdRules } from '../src/module/consts/rules-config.js';
-import { activeEffectChanges, skillTestContributions } from '../src/module/utils/effect-contributions.js';
+import { activeEffectChanges, skillTestContributions } from '../src/module/utils/effect-calculations.js';
 
 const globals = ['Actor', 'Item', 'Roll', 'ChatMessage', 'CONFIG', 'game', 'ui', 'foundry', 'document'];
 let savedGlobals;

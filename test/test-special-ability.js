@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { FakeItem } from './helpers/foundry.js';
 import { RollConfig } from '../src/module/consts/rolls-config.js';
 import { SrdRules } from '../src/module/consts/rules-config.js';
-import { activeEffectChanges } from '../src/module/utils/effect-contributions.js';
+import { activeEffectChanges } from '../src/module/utils/effect-calculations.js';
 
 const globals = ['Item', 'Roll', 'ChatMessage', 'CONFIG', 'game', 'foundry', 'document'];
 const ANSWER = { difficulty: 'normal', mod: null, messageMode: 'public' };

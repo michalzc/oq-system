@@ -1,5 +1,5 @@
 import { DURATION_CLOCKS, TIME_UNITS } from '../utils/applied-effects.js';
-import { EFFECT_ROLES, SKILL_TEST_SELECTORS } from '../utils/effect-contributions.js';
+import { EFFECT_ROLES, SKILL_TEST_SELECTORS } from '../utils/effect-vocabulary.js';
 
 const fields = foundry.data.fields;
 
@@ -9,7 +9,7 @@ const fields = foundry.data.fields;
  * first needs them.
  *
  * An OpenQuest change names a `target` from the curated vocabulary (`EFFECT_TARGETS` in
- * `utils/effect-contributions.js`) and uses `type` as its operation and `value` as its amount. Where the target allows
+ * `utils/effect-vocabulary.js`) and uses `type` as its operation and `value` as its amount. Where the target allows
  * it, `minimum` is the floor of the effective value; on skill test changes, `selector` names the tests it applies to
  * and `conditional` leaves applying it to the person rolling.
  * Its `key` stays blank, so core key-path application ignores it. Changes without a target are macro or module

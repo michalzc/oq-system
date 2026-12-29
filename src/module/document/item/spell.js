@@ -11,7 +11,7 @@ import {
 } from '../../utils/magic.js';
 import { createChatMessage } from '../../utils/chat.js';
 import { castSnapshot } from '../../utils/applied-effects.js';
-import { isTemplate } from '../../utils/effect-contributions.js';
+import { isTemplate } from '../../utils/effect-vocabulary.js';
 import { promptSpellCast } from '../../application/spell-cast-dialog.js';
 
 const SpellCastTemplate = 'systems/oq/templates/chat/parts/spell-cast.hbs';

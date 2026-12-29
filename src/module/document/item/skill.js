@@ -1,6 +1,6 @@
 import { OQBaseItem } from './base-item.js';
 import { makeSlug, minMaxValue, skillIdentity } from '../../utils/utils.js';
-import { skillTestContributions, skillValues } from '../../utils/effect-contributions.js';
+import { skillTestContributions, skillValues } from '../../utils/effect-calculations.js';
 
 export class OQSkill extends OQBaseItem {
   prepareDerivedData() {

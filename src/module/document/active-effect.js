@@ -1,5 +1,6 @@
 import { endedReceiptTime } from '../utils/applied-effects.js';
-import { effectListEntry, effectTargets, isOpenQuestChange, roleTransfer } from '../utils/effect-contributions.js';
+import { effectListEntry } from '../utils/effect-editing.js';
+import { effectTargets, isOpenQuestChange, roleTransfer } from '../utils/effect-vocabulary.js';
 import { skillIdentity } from '../utils/utils.js';
 
 /**
@@ -94,7 +95,7 @@ export class OQActiveEffect extends foundry.documents.ActiveEffect {
   }
 
   /**
-   * OpenQuest changes are applied only by the actor's own preparation (`utils/effect-contributions.js`), so core
+   * OpenQuest changes are applied only by the actor's own preparation (`utils/effect-calculations.js`), so core
    * key-path application skips them. Other changes keep core behaviour. Statuses and `token.` changes are collected by
    * `Actor#applyActiveEffects` around this check, so they are unaffected.
    */

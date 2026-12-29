@@ -3,12 +3,12 @@ import { ConditionPalette } from '../../consts/conditions-config.js';
 import { getDefaultItemsForActor } from '../../utils/compendium-utils.js';
 import { standaloneTogglePlan } from '../../utils/condition-sources.js';
 import {
-  ACTOR_TARGETS,
   activeEffectChanges,
   attributeContribution,
   effectiveCharacteristics,
   normalMaximums,
-} from '../../utils/effect-contributions.js';
+} from '../../utils/effect-calculations.js';
+import { ACTOR_TARGETS } from '../../utils/effect-vocabulary.js';
 import { declaredOrder, getDeclaration } from '../../utils/initiative.js';
 import {
   adjustForMaximumChange,

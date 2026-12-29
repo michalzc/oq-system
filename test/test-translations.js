@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import yaml from 'js-yaml';
-import { SKILL_SELECTORS } from '../src/module/utils/effect-contributions.js';
+import { SKILL_SELECTORS } from '../src/module/utils/effect-vocabulary.js';
 
 const SOURCE = new URL('../src/', import.meta.url);
 const en = yaml.load(readFileSync(new URL('lang/en.yaml', SOURCE), 'utf8'));

@@ -7,7 +7,9 @@
  * `toObject()` copies fit.
  */
 
-import { ACTOR_TARGETS, effectListEntry, isReadableValue, valueAtMagnitude } from './effect-contributions.js';
+import { isReadableValue, valueAtMagnitude } from './effect-calculations.js';
+import { effectListEntry } from './effect-editing.js';
+import { ACTOR_TARGETS } from './effect-vocabulary.js';
 
 /** The clocks a template's duration may run on. Rounds are combat rounds; world time is counted in `TIME_UNITS`. */
 export const DURATION_CLOCKS = Object.freeze(['none', 'rounds', 'worldTime']);

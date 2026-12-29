@@ -3,7 +3,7 @@ import { damageRoll, testRoll } from '../../utils/roll.js';
 import { promptTestRoll } from '../../application/test-roll-dialog.js';
 import { promptDamageRoll } from '../../application/damage-roll-dialog.js';
 import { renderTemplate } from '../../utils/utils.js';
-import { skillTestOptions } from '../../utils/effect-contributions.js';
+import { skillTestOptions } from '../../utils/effect-calculations.js';
 
 /**
  * @typedef {object} ItemRollValue
@@ -120,7 +120,7 @@ export class OQBaseItem extends Item {
   /**
    * What a test of this item rolls, by which effects match the test: the identity of its skill, or a rolled ability's
    * own formula. Undefined on items used without a test, and without a skill.
-   * @returns {import('../../utils/effect-contributions.js').EffectTest|undefined}
+   * @returns {import('../../utils/effect-vocabulary.js').EffectTest|undefined}
    */
   get testedSkill() {
     return undefined;
