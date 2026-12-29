@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { FakeItem } from './helpers/foundry.js';
 import { RollConfig } from '../src/module/consts/rolls-config.js';
 import { SrdRules } from '../src/module/consts/rules-config.js';
-import { activeEffectChanges } from '../src/module/utils/effect-calculations.js';
+import { withEffects } from './helpers/effects.js';
 
 const globals = ['Item', 'Roll', 'ChatMessage', 'CONFIG', 'game', 'foundry', 'document'];
 const ANSWER = { difficulty: 'normal', mod: null, messageMode: 'public' };
@@ -86,12 +86,7 @@ describe('Special ability tests', function () {
   const on = (type, value = '') => ({ type, value });
 
   function ability(formula, effects) {
-    const effectChanges = activeEffectChanges(effects);
-    const parent = {
-      type: 'npc',
-      changingEffects: effects,
-      getDataForItems: () => ({ int: 12, pow: 10, effectChanges }),
-    };
+    const parent = withEffects({ type: 'npc' }, effects, { int: 12, pow: 10 });
     return Object.assign(new OQSpecialAbility(), { name: 'Gaze', parent, effects: [], system: { formula } });
   }
 

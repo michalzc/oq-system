@@ -3,6 +3,7 @@ import globals from 'globals';
 import prettierRecommended from 'eslint-plugin-prettier/recommended';
 import html from '@html-eslint/eslint-plugin';
 import htmlParser from '@html-eslint/parser';
+import comments from './tools/eslint-comments.mjs';
 import handlebars from './tools/eslint-handlebars.mjs';
 
 const jsFiles = ['**/*.{js,cjs,mjs}'];
@@ -56,6 +57,12 @@ export default [
   {
     files: jsFiles,
     rules: { 'max-len': ['error', { code: 1000, comments: 120, ignoreUrls: true }] },
+  },
+
+  {
+    files: ['src/**/*.{js,mjs}', 'test/**/*.js', 'tools/**/*.{js,mjs}'],
+    plugins: { comments },
+    rules: { 'comments/no-ticket-ids': 'error' },
   },
 
   // Array and object defaults use factories (`initial: () => []`), the repository convention. Foundry 14.371 clones

@@ -1,3 +1,5 @@
+import { activeEffectChanges } from '../../src/module/utils/effect-calculations.js';
+
 /** An effect as the pure effect modules read it. */
 export function effect(id, name, changes, { sourceName = '', ...extra } = {}) {
   return { _id: id, name, disabled: false, description: '', system: { sourceName, changes }, ...extra };
@@ -58,3 +60,20 @@ export const onCharacteristic = (value) => ({ type: 'characteristic', value });
 
 /** The selector of tests of the standard skill Athletics. */
 export const onAthletics = { type: 'standard', value: 'athletics' };
+
+/**
+ * Gives an actor stub, or an actor built without Foundry, what its items read of the effects changing it. Extend this
+ * when items read more of their actor, so that every test's actor has it.
+ * @param {object} actor
+ * @param {object[]} effects
+ * @param {object} [data] more of what `getDataForItems` returns, such as characteristics
+ * @returns {object} the actor
+ */
+export function withEffects(actor, effects, data = {}) {
+  const effectChanges = activeEffectChanges(effects);
+  // Defined, not assigned: on a real actor class `changingEffects` is a getter.
+  return Object.defineProperties(actor, {
+    changingEffects: { value: effects, configurable: true },
+    getDataForItems: { value: () => ({ ...data, effectChanges }), configurable: true },
+  });
+}

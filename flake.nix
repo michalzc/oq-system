@@ -53,6 +53,7 @@
           test = {
             suites = {
               effect = "tools/foundry/apply-effect.mjs";
+              item-passives = "tools/foundry/item-passives.mjs";
               roll-dialog = "tools/foundry/roll-dialog.mjs";
             };
             allowedWorlds = [ "oq-dev" ];

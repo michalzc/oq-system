@@ -33,6 +33,7 @@ yarn test:quiet       # test:dot through quiet-run: summary on success, diagnost
 yarn test:unit        # test:quiet without the build and pack tooling tests: seconds, for the edit loop
 npx mocha test/test-roll.js           # one test file
 npx mocha test/test-roll.js -g 'mastered'   # filter by test name
+OQ_TEST_LOGS=1 npx mocha test/test-migrations.js   # keep the system's own log lines, hidden by default
 ```
 
 Before submitting changes, run `yarn test:quiet`, `yarn lint`, `yarn build:quiet` and `yarn verify:build` (use

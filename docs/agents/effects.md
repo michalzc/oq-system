@@ -12,13 +12,14 @@ the code and the invariants the checks enforce.
   helpers.
 - `EFFECT_ROLES` in `src/module/utils/effect-vocabulary.js` lists item roles. `thisItem` changes only its own weapon
   (`weaponHit`, `weaponDamage`); `applyToRecipient` is a dormant template until a cast applies a copy to a recipient.
-  `ownerWhileActive` is an owner passive: it changes the actor owning the item (`ACTOR_TARGETS`) while the item is in one
-  of its `eligibleStates` (absent: the defaults of the item's type) and its switch is on.
-  Actor effects have no role and use `ACTOR_TARGETS`, where `weaponDamage` adds to every weapon of the actor that has a damage formula.
-- `passiveInactiveReason` (`effect-vocabulary.js`) decides whether a passive works; `OQActiveEffect#isSuppressed` reports
-  an ineligible one next to core's expiry, so `active` covers all three. Passives are never copied to the actor:
-  `OQBaseActor#changingEffects` is its own effects plus `itemPassives`. Copies of an item keep the IDs of its effects, so
-  tell effects of one actor apart by `effectKey`, not by ID; one copied onto an actor loses its role; `effectSource` names a passive's item as its source.
+  `ownerWhileActive` is an owner passive: it changes the actor owning the item (`ACTOR_TARGETS`) while the item is in
+  one of its `eligibleStates` (absent: the defaults of the item's type) and its switch is on. Actor effects have no role
+  and use `ACTOR_TARGETS`, where `weaponDamage` adds to every weapon of the actor that has a damage formula.
+- `passiveInactiveReason` (`effect-vocabulary.js`) decides whether a passive works; `OQActiveEffect#isSuppressed`
+  reports an ineligible one next to core's expiry, so `active` covers all three. Passives are never copied to the actor:
+  `OQBaseActor#changingEffects` is its own effects plus `itemPassives`. Copies of an item keep the IDs of its effects,
+  so tell effects of one actor apart by `effectKey`, not by ID; one copied onto an actor loses its role; `effectSource`
+  names a passive's item as its source.
 - Current HP and MP do not follow a maximum changed by a passive yet: only operations on the actor's own effects call
   `followMaximums`.
 - Templates carry `templateDuration` even when `clock: none`. Applied copies keep the source in `system.applied`
@@ -32,7 +33,7 @@ The pure rules live in four modules of `src/module/utils/`. Of these four, each 
 | Module | Holds |
 | --- | --- |
 | `effect-value-kinds.js` | `VALUE_KINDS`: per kind of change value (`number`, `damageTerm`), how it is saved, checked (with the message of a refused save), scaled per magnitude, applied and shown, and its editor input; `damageTerm`, `formatContribution` |
-| `effect-vocabulary.js` | targets, roles and selectors, and reading a change's fields by them (`changeSelector`, `withMinimum`) |
+| `effect-vocabulary.js` | targets, roles and selectors, reading a change's fields by them (`changeSelector`, `withMinimum`), passive eligibility (`ITEM_STATES`, `eligibleStates`, `passiveInactiveReason`) and an effect's identity and source (`effectKey`, `effectSource`) |
 | `effect-editing.js` | what the effects list and the editor show and save |
 | `effect-calculations.js` | what changes contribute to attributes, tests and damage |
 
@@ -48,10 +49,10 @@ The pure rules live in four modules of `src/module/utils/`. Of these four, each 
   `effectTest`: skills, weapons, spells cast with magic points and abilities whose formula gives a value);
   `withConditionalChoices` adds the ones ticked in the dialog (`openTestDialog`) to the roll data. A selection is never
   stored on the effect.
-- `OQBaseActor#prepareBaseData` reads the changes of `changingEffects` once into `effectChanges` before items prepare. Skills
-  prepare before weapons and spell casting; `OQSkill#prepareDerivedData` sets `system.slug = makeSlug(this.name)` before
-  `calculateRollValues`, and `skillIdentity()` supplies `{ id, slug }` to the test descriptor (`EffectTest`), which also
-  carries the group and the skill's own `formula`. Characteristic selectors match that formula through
+- `OQBaseActor#prepareBaseData` reads the changes of `changingEffects` once into `effectChanges` before items prepare.
+  Skills prepare before weapons and spell casting; `OQSkill#prepareDerivedData` sets `system.slug = makeSlug(this.name)`
+  before `calculateRollValues`, and `skillIdentity()` supplies `{ id, slug }` to the test descriptor (`EffectTest`),
+  which also carries the group and the skill's own `formula`. Characteristic selectors match that formula through
   `referencedCharacteristics`; a rolled ability's descriptor has only its formula. Standard selectors match a recipient
   skill by `slug`; named selectors compare item IDs and intentionally become missing when copied to another actor.
   `OQActiveEffect#ownerSkills` includes `slug` for list resolution.
@@ -78,6 +79,19 @@ The pure rules live in four modules of `src/module/utils/`. Of these four, each 
   that name their kind.
 - **Pages that list targets:** Actors (Effect editor, a recipe), Magic (templates), Items ("This item" targets, or the
   field it changes).
+
+## Giving an item type a role
+
+A sheet with any role shows the Effects section, with one add button per role. For a role that exists:
+
+- **Sheet:** the role's key in the static `EFFECT_ROLE_KEYS` of the item type's sheet (`src/module/sheet/item/`).
+- **States, for `ownerWhileActive`:** an item type absent from `ITEM_STATES` has no states, so only the switch gates its
+  passives and the editor shows no eligible states. A type with states needs its entry there and in
+  `DEFAULT_ELIGIBLE_STATES`; `ItemConfig` derives its state lists from `ITEM_STATES`.
+- **Checks:** passive eligibility in `test/test-effect-vocabulary.js`, the type in `tools/foundry/item-passives.mjs`.
+- **Pages:** Items (which types have the section and which roles they offer), Actors ("Effects from items").
+
+A new role is an entry of `EFFECT_ROLES`, with its label and hint under `OQ.Effects.Roles` and `OQ.Effects.RoleHint`.
 
 ## Test rolls
 

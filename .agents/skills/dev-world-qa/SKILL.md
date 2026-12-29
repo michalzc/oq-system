@@ -29,6 +29,7 @@ instead of driving the dialogs by hand:
 
 - `roll-dialog` (`tools/foundry/roll-dialog.mjs`): test, cast and ability dialogs, quick rolls, their cards.
 - `effect` (`tools/foundry/apply-effect.mjs`): applying effect templates from a cast card.
+- `item-passives` (`tools/foundry/item-passives.mjs`): owner passives of items, their states, copies and rows.
 
 If fixture cleanup fails, the report names the leftover actor id. Reload and run `tools/qa-fixtures-remove.js` (fixture
 recipe below) to retry; when no fixture record exists, delete the named actor by hand. `--fail-fast` stops before any
@@ -50,8 +51,9 @@ later suite writes.
 
      Exit 0 is ready; on 2 (it died) or 124 (timeout) the reason is in the log. It exits 1 at once if Foundry needs its
      license entered: ask the user to run `start-dev` with a window once. Once ready the tab is on `/game` as
-     Gamemaster; `list_pages`. Keep the session through review so fixes are verified without a cold start, then stop it
-     with TaskStop, once the last script's result is read and its fixtures are gone (the Chromium `ERROR:` lines a
+     Gamemaster; `list_pages`. Keep the session through review so fixes are verified without a cold start. Stop it
+     with TaskStop once `start-dev test` has passed on the final code, review fixes included, and your fixtures are
+     gone (the Chromium `ERROR:` lines a
      headless session logs as it stops are harmless).
    - **A session runs that this conversation did not start:** it is the user's. Attach and `reload` (step 2), but ask
      before `restart-world`, and never stop it. Without `--watch`, `reload` exits 1: build and reload by hand (step 2).
@@ -120,6 +122,9 @@ later suite writes.
    - What the server stored, when a data model's `migrateData` converts on load and so `toObject()` cannot tell:
      `await new Promise((r) => game.socket.emit('modifyDocument', { type: 'Actor', action: 'get', operation: { query:
      {}, pack } }, r))` returns the raw sources in `.result` (omit `pack` for world documents).
+   - Layout, before the first screenshot: in one script, list the changed elements that overflow (`scrollHeight >
+     offsetHeight` or `scrollWidth > offsetWidth`), with long names in them, on every sheet type they appear on. The
+     right column of the NPC sheet is the narrowest place an actor's rows are shown.
    - `take_screenshot` with `format: 'jpeg', quality: 70` and without `filePath`, then `Read` the returned path: a
      1400×900 JPEG is about 110 KB, the same PNG 1.4 MB. Before the first one, set a small viewport with `emulate`
      (`viewport: '1400x900x1'`): the full window returns images of about 2500×2000 px.

@@ -5,6 +5,7 @@ import { FakeItem } from './helpers/foundry.js';
 import { RollConfig } from '../src/module/consts/rolls-config.js';
 import { SrdRules } from '../src/module/consts/rules-config.js';
 import { activeEffectChanges, skillTestContributions } from '../src/module/utils/effect-calculations.js';
+import { withEffects } from './helpers/effects.js';
 
 const globals = ['Actor', 'Item', 'Roll', 'ChatMessage', 'CONFIG', 'game', 'ui', 'foundry', 'document'];
 let savedGlobals;
@@ -504,7 +505,7 @@ describe('Spell casting', function () {
         effectTest,
         getRollValues: () => ({ value: 50, mod: 0, ...skillTestContributions(effectTest, effectChanges) }),
       };
-      return Object.assign(caster, { effects, items: { contents: [] }, getDataForItems: () => ({ effectChanges }) });
+      return withEffects(caster, effects);
     }
 
     const ironmind = effect('Ironmind', [change(20, { conditional: true, condition: 'Against mental magic' })]);
