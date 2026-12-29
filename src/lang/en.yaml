@@ -351,7 +351,9 @@ OQ:
   Errors:
     InvalidRoll: Invalid roll definition
   Hints:
-    ItemRollHint: Hold SHIFT key to skip test roll dialog. For damage hold SHIFT to show dialog.
+    ItemRollHint: >-
+      Hold SHIFT to skip the test roll dialog, unless a conditional effect matches. For damage, hold SHIFT to show the
+      dialog.
     DefaultForNewActors: >-
       New actors of the checked types get a copy of this item, when it is in the Default Items Compendium selected in
       the system settings, or in the world with Default Items from World enabled.

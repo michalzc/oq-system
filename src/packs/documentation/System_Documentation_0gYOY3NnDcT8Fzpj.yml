@@ -892,12 +892,12 @@ pages:
         <h3>Quick rolls</h3>
         <p>Shift-click a skill, weapon, special ability or spell to roll or cast without the dialogue. If a conditional change
             matches the test, the usual dialogue opens instead, with every change unticked, because only you can tell whether it
-            applies. With a conditional −20 on Stealth from Hinder, for example, shift-clicking Stealth opens the
-            dialogue.</p>
-        <p>Effects that need no decision keep the roll quick: magic modifiers and skill multipliers without
-            <strong>Conditional</strong> are applied, and the chat card shows them with the reminders. With only Demoralise
-            active, shift-clicking Close Combat rolls immediately, and the card shows Demoralise's multiplier and rules
-            text.</p>
+            applies. With the conditional +20 on Athletics of <em>Strength 2</em>, for example, shift-clicking Athletics opens
+            the dialogue.</p>
+        <p>Effects without <strong>Conditional</strong> keep the roll quick. They count as in the dialogue: only the strongest
+            magic modifier applies, or neither on a tie, and all skill multipliers multiply together. The chat card shows the
+            applied modifier or the tie, the multipliers and the reminders. With only Demoralise active, shift-clicking Close
+            Combat rolls immediately, and the card shows Demoralise's multiplier and rules text.</p>
         <p>A spell with no magic point cost has no test, so shift-click never opens its dialogue. Hotbar macros always open
             the dialogue; see the <em>Items</em> page. A script macro that calls <code>rollItemTest(true)</code> on an item
             makes a quick roll under the same rule.</p>

@@ -49,6 +49,10 @@ characteristics. Fixed percentages and references through another skill do not e
 An effect whose relevance to a particular test is decided by the person making the roll. Matching the skill makes
 the effect eligible; its numeric contribution applies only when that person chooses to use it for the test.
 
+**Quick roll**:
+A test or cast asked to skip its dialog (Shift-click on the sheet). The dialog still opens when a conditional choice
+matches the test, because only the person rolling can decide on it.
+
 **Effect template**:
 A reusable definition of an ongoing benefit or restriction that a spell or ability can place on a recipient.
 Recorded as an item effect with the role *Apply to recipient*; dormant on its item, it changes nothing until a cast

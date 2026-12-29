@@ -1,9 +1,10 @@
 // Browser suite for `start-dev test` in oq-dev: opens the test dialog of a skill on a disposable character and NPC and
 // checks conditional choices, reminders, the modifiers it redraws, cancelling and the resulting card. Then checks a
 // characteristic-based change on tests of skills, a weapon, a spell and special abilities, the choices and reminders of
-// a casting test and a rolled ability (and their absence from a Divine cast), and an actor-wide damage term from the
-// effect editor to the damage card, and that the buttons of a dialog taller than the screen stay visible. No card is
-// posted: a hook keeps its content and prevents the message.
+// a casting test and a rolled ability (and their absence from a Divine cast), quick rolls (immediate without a matching
+// conditional choice, otherwise opening the dialog), an actor-wide damage term from the effect editor to the damage
+// card, and that the buttons of a dialog taller than the screen stay visible. No card is posted: a hook keeps its
+// content and prevents the message.
 import { fixtureActors } from './fixture-actors.mjs';
 import { cutOffButtons } from './visible-buttons.mjs';
 
@@ -43,10 +44,10 @@ export default async function rollDialog({ check, defer, until, section, note })
   });
 
   /**
-   * Opens the item's test or cast dialog, hands its element to `use`, presses a button and returns the card if any.
-   * `skipDialog` asks for a quick roll, which opens the dialog only when a conditional choice matches.
+   * Opens the item's test or cast dialog, hands its element to `use`, presses the `action` button and returns the
+   * card if any. `skipDialog` asks for a quick roll, which opens the dialog only when a conditional choice matches.
    */
-  async function withDialog(item, use, action = 'roll', skipDialog = false) {
+  async function withDialog(item, use, { action = 'roll', skipDialog = false } = {}) {
     cards.length = 0;
     const rolled = item.rollItemTest(skipDialog);
     const dialog = await until(() => findDialog(item.name), 5000, 'the test dialog');
@@ -110,7 +111,7 @@ export default async function rollDialog({ check, defer, until, section, note })
         await tie(element);
         return { by: element.offsetHeight - before, cutOff: cutOffButtons(element) };
       },
-      'cancel',
+      { action: 'cancel' },
     );
     check('a dialog at the bottom of the screen grows with a tie', grown.by > 0, `by ${grown.by}`);
     check('its buttons stay visible', !grown.cutOff, grown.cutOff);
@@ -136,7 +137,7 @@ export default async function rollDialog({ check, defer, until, section, note })
             endVisible: end <= content.getBoundingClientRect().bottom,
           };
         },
-        'cancel',
+        { action: 'cancel' },
       );
       check(`${name}: the buttons are visible beside overflowing content`, !tall.opened && tall.overflows, tall.opened);
       check(`${name}: the buttons stay visible with a tie`, !tall.tied, tall.tied);
@@ -215,7 +216,7 @@ export default async function rollDialog({ check, defer, until, section, note })
           boxes(element)[0].click();
           return { checked };
         },
-        'cancel',
+        { action: 'cancel' },
       );
       check(`${type}: the choice is unticked again`, cancelled.checked.join() === 'false', cancelled.checked.join());
       check(`${type}: cancelling makes no card`, cancelled.card === null, text(cancelled.card));
@@ -313,8 +314,7 @@ export default async function rollDialog({ check, defer, until, section, note })
           choices: [...element.querySelectorAll('.conditional-choice')].map(text).sort(),
           checked: boxes(element).some((box) => box.checked),
         }),
-        'roll',
-        true,
+        { skipDialog: true },
       );
       check(`${type}: a quick roll with matching choices ticks none`, !athletics.checked, 'a choice was ticked');
       check(
@@ -406,7 +406,7 @@ export default async function rollDialog({ check, defer, until, section, note })
       ]) {
         const item = actor.items.getName(name);
         // A quick roll or cast: the matching choices open the dialog.
-        const plain = await withDialog(item, shown, 'roll', true);
+        const plain = await withDialog(item, shown, { skipDialog: true });
         check(`${type}: ${name} offers its choices`, plain.choices === choices, plain.choices);
         check(`${type}: ${name} ticks none by itself`, plain.checked === false, 'a choice was ticked');
         check(`${type}: ${name} lists the reminder`, plain.reminders.includes('Owes a favour.'), plain.reminders);
