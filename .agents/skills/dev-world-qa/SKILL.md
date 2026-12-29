@@ -119,6 +119,10 @@ later suite writes.
 5. **Verify** each step:
    - Prepared values (`actor.system...`) and stored data (`actor.toObject()`). To prove "no stored field changes",
      save a baseline in `localStorage` (page state is lost on reload) and compare after each reload.
+   - On an unlinked token, reload before the action, not only after it: act on documents the page loaded, then write to
+     the token's actor (rename it) and check that the action's result is still there. Core builds the actor differently
+     on a load, so documents created since the last one can hide a lost change (`docs/foundry-v14-notes.md`, Unlinked
+     tokens). In a suite, `unlinkSources` (`tools/foundry/unlinked-tokens.mjs`) puts a token's items in that state.
    - What the server stored, when a data model's `migrateData` converts on load and so `toObject()` cannot tell:
      `await new Promise((r) => game.socket.emit('modifyDocument', { type: 'Actor', action: 'get', operation: { query:
      {}, pack } }, r))` returns the raw sources in `.result` (omit `pack` for world documents).
@@ -154,6 +158,24 @@ that world and system, across reloads; loop over `tokens` so that every step run
 [tools/qa-fixtures-remove.js](../../../tools/qa-fixtures-remove.js): it removes only the recorded fixtures and returns
 `Removed`. If cleanup or restoring the previous scene or combat fails, it throws with the unfinished state recorded;
 reload and run it again to retry.
+
+## Recipe: several reloads or two clients
+
+For a sequence with a reload between steps, or a GM and a player at once, write a throwaway Node script in the scratchpad
+over [tools/qa-clients.mjs](../../../tools/qa-clients.mjs) (import it by absolute path) instead of one MCP call per step:
+
+```js
+const gm = await gmClient(); // the start-dev tab
+const player = await joinSecondClient(gm, { name: 'QA OQ-36 player' }); // a temporary user in its own browser context
+try {
+  await gm.run(async (id) => game.actors.get(id).update({ name: 'QA renamed' }), actorId); // one JSON argument
+  await Promise.all([gm.reload(), player.reload()]); // resolves when the world is ready
+  console.log(await player.run((id) => game.actors.get(id).name, actorId), gm.problems(), player.problems());
+} finally {
+  await player.leave(); // also deletes the user
+  gm.close();
+}
+```
 
 ## Recipe: build an effect in the editor
 
@@ -195,7 +217,7 @@ sourceName, changes: [{ key: '', target, type, value, phase: 'initial' }] } }])`
   `token.object.vision.active` true. Then break the behaviour on purpose (e.g. restore
   `CONFIG.specialStatusEffects.INVISIBLE`) and see the check fail.
 - A player's view: create a temporary user, then `new_page` on `/join` with an `isolatedContext`, so its login does not
-  replace the GM's.
+  replace the GM's. From a script, `joinSecondClient` does both (Recipe: several reloads or two clients).
 - `take_snapshot` on `/game` includes the whole chat log: about 1,400 lines in `oq-dev`. Read state through
   `evaluate_script` instead.
 - A reload clears `window`: a helper one script defines there is gone in the next. Define helpers inside each script
