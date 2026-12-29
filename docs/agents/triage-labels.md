@@ -16,4 +16,5 @@ triage label and gets the status Done; its PR may still be open. A `wontfix` tic
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
-Edit the "Label in our tracker" column to match whatever vocabulary you actually use.
+The category role is the task's type, not a label (`--type`): `bug` for a bug; `enhancement`, `feature` or `chore` (a
+refactoring) for an enhancement.
