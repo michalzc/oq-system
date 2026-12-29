@@ -1,0 +1,50 @@
+/** An effect as the pure effect modules read it. */
+export function effect(id, name, changes, { sourceName = '', ...extra } = {}) {
+  return { _id: id, name, disabled: false, description: '', system: { sourceName, changes }, ...extra };
+}
+
+export function ap(type, value) {
+  return { key: '', target: 'ap', type, value, phase: 'initial', priority: null };
+}
+
+export function mr(type, value, minimum) {
+  return { key: '', target: 'mr', type, value, ...(minimum === undefined ? {} : { minimum }), phase: 'initial' };
+}
+
+export function weaponDamageChange(value) {
+  return { key: '', target: 'weaponDamage', type: 'add', value, phase: 'initial' };
+}
+
+/** A definition on a weapon that changes only that weapon. */
+export function thisItem(id, name, changes, extra = {}) {
+  const definition = effect(id, name, changes, extra);
+  return { ...definition, transfer: false, system: { ...definition.system, role: 'thisItem' } };
+}
+
+/** A test modifier on the skill with the given item ID. */
+export function skillTest(skillId, value) {
+  return {
+    key: '',
+    target: 'skillTest',
+    type: 'add',
+    value,
+    selector: { type: 'skill', value: skillId },
+    phase: 'initial',
+  };
+}
+
+/** A test modifier or multiplier on tests matching the selector, such as `{type: 'group', value: 'combat'}`. */
+export function selectedTest(selector, value, type = 'add') {
+  return { key: '', target: 'skillTest', type, value, selector, phase: 'initial' };
+}
+
+/** A conditional test change on tests matching the selector: offered in the test dialog, never applied by itself. */
+export function conditionalTest(selector, value, condition, type = 'add') {
+  return { ...selectedTest(selector, value, type), conditional: true, condition };
+}
+
+/** The selector of tests of skills based on the characteristic. */
+export const onCharacteristic = (value) => ({ type: 'characteristic', value });
+
+/** The selector of tests of the standard skill Athletics. */
+export const onAthletics = { type: 'standard', value: 'athletics' };
