@@ -16,11 +16,30 @@
 <p>Players can mark and unmark the tokens of characters they own. On an unlinked token the marker belongs to that token
     only: its base actor and the other tokens of that actor do not change.</p>
 
+<h2>Markers and sources</h2>
+<p>A condition can also come from what caused it. The effect editor has a <strong>Conditions</strong> field: tick
+    <em>Paralysed</em> on an effect named <em>Ghoul venom</em> and the creature is Paralysed while that effect is
+    active, with the venom's name, source and rules text on record. Every active effect that carries a condition, and a
+    standalone marker too, is a <strong>source</strong> of it:</p>
+<ul>
+    <li>Use a <strong>standalone marker</strong> for a state with no cause worth recording, such as a creature knocked
+        Prone.</li>
+    <li>Use an <strong>effect that carries the condition</strong> when the cause has a name, rules text, changes or an
+        ending of its own.</li>
+    <li>The condition lasts while it has at least one source. Removing the standalone marker leaves the venom, and
+        deleting the venom leaves the marker.</li>
+    <li>Numbers come only from an effect's changes. A second source of the same condition repeats nothing: an effect
+        that adds 3 armour points and carries Prone still adds 3 when you also mark the creature Prone from the
+        HUD.</li>
+</ul>
+<p>Create a separate effect for a cause instead of editing a standalone marker: clicking the condition in the HUD
+    deletes the marker with everything you added to it.</p>
+
 <h2>What a marker does not do</h2>
 <ul>
     <li><strong>No numbers.</strong> A marker changes no characteristic, movement rate, test, damage or Hit Points,
         blocks no action and never removes itself. Enter modifiers from the summary in <em>Other Mods</em>, or add an
-        effect with the changes; see <em>Effects</em> on the <em>Actors</em> page.</li>
+        effect with the changes; see <em>Recipe: Fatigued with its penalties</em> below.</li>
     <li><strong>No vision changes.</strong> Blinded and Invisible leave the token's vision, detection and visibility as
         you set them, also when an effect from an earlier version of the system carries them. To hide a token or change
         what it sees, use the HUD's visibility control or the token's settings.</li>
@@ -31,9 +50,9 @@
     the combat tracker lights up, and the turn is skipped when <em>Skip Defeated</em> is on. That button also marks the
     creature Dead, and clears the mark again. To bring a combatant back, use the button rather than the token HUD, which
     leaves the combatant defeated if the tracker marked it; any other effect that carries Dead, such as one from an
-    earlier version, must also be deleted from the actor's effects. When you clear Dead, a notification
-    names it. Only a person sets or clears Dead: a creature at zero Hit Points is not marked, because a non-lethal blow,
-    a Fortune point or quick healing may still save it.</p>
+    earlier version, must also be disabled or deleted, or have Dead unticked in the effect editor. When you clear Dead,
+    a notification names it. Only a person sets or clears Dead: a creature at zero Hit Points is not marked, because a
+    non-lethal blow, a Fortune point or quick healing may still save it.</p>
 
 <h2>Conditions</h2>
 <p>References are to sections of the OpenQuest SRD.</p>
@@ -136,5 +155,84 @@
 
 <h2>Effects from earlier versions</h2>
 <p>Effects with one of Foundry's own statuses, such as Stunned, are kept as they are and stay listed among the actor's
-    effects, but have no entry in the token HUD. Delete them from that list when they end. The same goes for a marker
-    placed before version 0.9, even of a condition in the table: the HUD shows and removes only the new markers.</p>
+    effects, but have no entry in the token HUD. Delete them from that list when they end. The effect editor shows such
+    a status by its stored ID (<code>stun</code>) under <strong>Other stored statuses</strong>: saving the effect keeps
+    it, and the trash icon next to it removes it from the effect.</p>
+<p>A marker placed before version 0.9, even of a condition in the table, must also be deleted from the list: the HUD
+    shows and removes only the new markers.</p>
+
+<h2>Recipes</h2>
+<p>Spells such as Hinder, Truth Seeker and Demoralise are not conditions and have no entry in the token HUD: each is
+    recorded as an effect with its own name, icon and rules text. To create an effect, open the <strong>Effects</strong>
+    tab of the character (on an NPC, the Effects section) and click <strong>+</strong>; the fields are described under
+    <em>Effect editor</em> on the <em>Actors</em> page. The system ends none of the effects below: disable or delete
+    them when the rules say so.</p>
+
+<h3>Recipe: ghoul paralysis</h3>
+<p>Ghoul venom has Potency 22 and takes effect after 1D3 combat rounds. The victim resists with
+    Resilience against that Potency. If the venom has its full effect:</p>
+<ol>
+    <li>Create an effect named <em>Ghoul venom</em> with source <em>Ghoul</em> on the victim.</li>
+    <li>Write the ending in the rules text: lasts 1D10 hours, or until healing restores at least 1 Hit Point. Put the
+        hours you rolled there too.</li>
+    <li>Tick <strong>Paralysed</strong> under <strong>Conditions</strong> and add no changes: the SRD gives no numbers.
+        Click <strong>Submit Changes</strong>.</li>
+</ol>
+<p>The victim's effects now open with a Paralysed chip, whose tooltip names the venom. Delete the effect when the time
+    is up or when healing really restores a Hit Point; healing that restores none does not end it. A creature paralysed
+    by something else as well stays Paralysed until that source ends too.</p>
+
+<h3>Recipe: Demoralise</h3>
+<p>Demoralise halves combat skills and forbids offensive spells. Apply it from the card of the cast (see <em>Applying an
+    effect</em> on the <em>Magic</em> page) or build it by hand as in <em>Recipe: Demoralise</em> on the <em>Actors</em>
+    page. The halving is a change and the rest is rules text, shown as a reminder in the tests of combat skills. No
+    condition stands for being demoralised, so the effect's name tells it. If you rule that the target is also in one of
+    the states above, tick it on this effect: Close Combat 65 is still tested at 32, with or without a standalone
+    marker of the same condition.</p>
+
+<h3>Recipe: Hinder</h3>
+<p>If the target fails to resist with Persistence, Hinder gives −10% per point of magnitude to its next test of one
+    skill. For Hinder (Perception) at magnitude 2 on one target:</p>
+<ol>
+    <li>Create an effect named <em>Hinder Perception 2</em> with source <em>Hinder</em> on the target.</li>
+    <li>Click <strong>Add change</strong>; choose <em>Skill test modifier</em>, <em>Add</em>, <em>-20</em>, then
+        <em>Standard skill</em> and <em>Perception</em>.</li>
+    <li>Write <em>Next Perception test only</em> in the rules text and click <strong>Submit Changes</strong>.</li>
+</ol>
+<p>The next Perception test is rolled at −20 and shows the reminder. Delete the effect after that test, or when the
+    spell runs out after ten minutes. When the caster splits the magnitude between several targets, give each its own
+    effect with its own share.</p>
+
+<h3>Recipe: Truth Seeker</h3>
+<p>Truth Seeker gives the caster +10% per point of magnitude to the next skill test made to discover lies, secrets or
+    hidden objects. Only the table knows which test that is, so make the change conditional. At magnitude 2:</p>
+<ol>
+    <li>Create an effect named <em>Truth Seeker 2</em> with source <em>Truth Seeker</em> on the caster.</li>
+    <li>Click <strong>Add change</strong>; choose <em>Skill test modifier</em>, <em>Add</em>, <em>20</em>, then <em>All
+        skills</em>.</li>
+    <li>Tick <strong>Conditional</strong>, enter <em>Next test to discover lies, secrets or hidden objects</em> next to
+        it and click <strong>Submit Changes</strong>.</li>
+</ol>
+<p>Every test dialogue of the caster now offers the +20, unticked. Tick it for the test that qualifies, then delete the
+    effect. The bonus does not stack with those of other spells: the system applies only the strongest magic modifier
+    (see <em>Magic modifier</em> on the <em>Rolls</em> page).</p>
+
+<h3>Recipe: Fatigued with its penalties</h3>
+<p>The standalone Fatigued marker only marks. To have the system apply the penalties, create an effect named
+    <em>Fatigued</em> instead, tick <strong>Fatigued</strong> under <strong>Conditions</strong> and add four
+    changes:</p>
+<ul>
+    <li><em>Skill test modifier</em>, <em>Add</em>, <em>-20</em>, on <em>All skills</em>;</li>
+    <li><em>Movement rate</em>, <em>Multiply by</em>, <em>0.75</em>: a Movement Rate of 15 becomes 11.25;</li>
+    <li><em>Dexterity</em>, <em>Add</em>, <em>-3</em>;</li>
+    <li><em>Intelligence</em>, <em>Add</em>, <em>-3</em>.</li>
+</ul>
+<p>Skills whose formula uses DEX or INT drop with them. The −20 is a magic modifier like those of spells, and only the
+    strongest one applies to a test: under a +30 bonus from an effect the fatigue penalty does not count, so enter it in
+    <em>Other Mods</em> if you rule that both apply.</p>
+<p>When the character becomes heavily fatigued, edit the effect: tick <strong>Heavily fatigued</strong> instead of
+    <strong>Fatigued</strong> and change <em>-20</em> to <em>-50</em>. The GM decides what the higher penalty means for
+    movement, DEX and INT. Delete the effect after complete rest for 20 − CON hours or a Vigour spell. Restore Energy
+    removes one level per point of magnitude, so magnitude 1 takes a heavily fatigued character back to Fatigued.</p>
+<p>Build other conditions with numbers the same way: one effect that carries the condition and the changes your ruling
+    gives it.</p>

@@ -129,4 +129,47 @@
       overflow-wrap: anywhere;
     }
   }
+
+  // The conditions the effect carries, and its statuses outside the palette.
+  .conditions {
+    .condition-choices {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(10em, 1fr));
+      gap: 0.25em 0.5em;
+    }
+
+    .condition-choices label {
+      display: flex;
+      gap: 0.35em;
+      align-items: center;
+    }
+
+    .condition-choices input {
+      flex: 0 0 auto;
+      width: auto;
+      margin: 0;
+    }
+
+    .condition-choices img {
+      flex: 0 0 auto;
+      width: 18px;
+      height: 18px;
+      border: 0;
+    }
+
+    .other-statuses ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25em 1em;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .other-statuses li {
+      display: flex;
+      gap: 0.25em;
+      align-items: center;
+    }
+  }
 }
