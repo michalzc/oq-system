@@ -191,30 +191,17 @@ describe('effect-calculations.js: skill tests', function () {
       assert.strictEqual(skillTestModifier(copiedSkill, activeEffectChanges([structuredClone(named)])).value, 0);
     });
 
-    it('resolves a copied passive-shaped item effect on the new actor by skill slug, not item id', function () {
-      // Owner passive collection belongs to Itm2/OQ-40; this is the item effect data it will supply as a change.
-      const passive = {
-        _id: 'passive000000001',
-        name: 'Wolf Form',
-        img: 'systems/oq/assets/icons/themed/ink-swirl.svg',
-        disabled: false,
-        transfer: true,
-        description: '',
-        flags: {},
-        system: {
-          sourceName: '',
-          changes: [selectedTest({ type: 'standard', value: 'close-combat' }, 20)],
-        },
-      };
+    it('resolves a copied passive on the new actor by skill slug, not item id', function () {
+      const wolfForm = passive('wolf', 'Wolf Form', [selectedTest({ type: 'standard', value: 'close-combat' }, 20)]);
       const originalSkill = { id: 'actorASkill', group: 'combat', slug: 'close-combat' };
       const copiedSkill = { id: 'actorBSkill', group: 'combat', slug: 'close-combat' };
-      const namedPassive = structuredClone(passive);
+      const namedPassive = structuredClone(wolfForm);
       namedPassive.system.changes = [skillTest('actorASkill', 20)];
 
-      assert.strictEqual(skillTestModifier(originalSkill, activeEffectChanges([passive])).value, 20);
-      assert.strictEqual(skillTestModifier(copiedSkill, activeEffectChanges([structuredClone(passive)])).value, 20);
+      assert.strictEqual(skillTestModifier(originalSkill, activeEffectChanges([wolfForm])).value, 20);
+      assert.strictEqual(skillTestModifier(copiedSkill, activeEffectChanges([structuredClone(wolfForm)])).value, 20);
       assert.strictEqual(skillTestModifier(copiedSkill, activeEffectChanges([namedPassive])).value, 0);
-      const copiedEntry = effectListEntry(structuredClone(passive), ['skillTest'], {
+      const copiedEntry = effectListEntry(structuredClone(wolfForm), ['skillTest'], {
         skills: [{ id: copiedSkill.id, name: 'Close Combat', slug: copiedSkill.slug }],
       });
       assert.strictEqual(copiedEntry.state, 'enabled');

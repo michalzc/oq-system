@@ -1,5 +1,5 @@
 {{!-- One effect of the effects list: the actor's own or, with `effect.item`, a passive of that item. --}}
-<div class="item effect{{#if (or (not effect.enabled) (eq effect.state 'ineligible'))}} effect-disabled{{/if}}{{#if (or (eq effect.state 'missingTarget') (eq effect.state 'noSkillChosen'))}} effect-unbound{{/if}}" data-effect-id="{{effect.id}}"
+<div class="item effect{{#if effect.inactiveReason}} effect-disabled{{/if}}{{#if (or (eq effect.state 'missingTarget') (eq effect.state 'noSkillChosen'))}} effect-unbound{{/if}}" data-effect-id="{{effect.id}}"
      {{#if effect.item}}data-item-id="{{effect.item.id}}"{{/if}}>
   <img class="effect-icon" src="{{effect.img}}" alt="{{effect.name}}">
   <a class="item-name" data-action="toggleEffectRulesText" aria-expanded="{{effect.expanded}}"
@@ -16,7 +16,8 @@
   {{else}}
     <div class="effect-source">{{effect.sourceName}}</div>
   {{/if}}
-  <div class="effect-state"{{#if effect.ineligibleHint}} data-tooltip="{{effect.ineligibleHint}}"{{/if}}>{{ localize (concat 'OQ.Effects.States.' effect.state) }}</div>
+  <div class="effect-state"{{#if effect.ineligibleHint}} data-tooltip="{{effect.ineligibleHint}}"{{/if}}>{{ localize (concat 'OQ.Effects.States.' effect.state) }}
+    {{~#if (and effect.item effect.inactiveReason (ne effect.state effect.inactiveReason))}}<br>{{ localize (concat 'OQ.Effects.States.' effect.inactiveReason) }}{{/if}}</div>
   {{#if @root.editable}}
     <a class="effect-toggle" data-action="toggleEffect"
        data-tooltip="{{ localize (ifThen effect.enabled 'OQ.Effects.Disable' 'OQ.Effects.Enable') }}">
@@ -24,13 +25,13 @@
   {{/if}}
   <a class="item-edit" data-action="editEffect" data-tooltip="{{ localize 'OQ.Effects.EditEffect' }}"><i
       class="fas fa-edit"></i></a>
-  {{#if (and @root.editable (not effect.item))}}
+  {{#if @root.editable}}
     <a class="item-delete" data-action="deleteEffect" data-tooltip="{{ localize 'OQ.Effects.DeleteEffect' }}"><i
         class="fas fa-trash"></i></a>
   {{/if}}
 </div>
 {{#if effect.markers.length}}
-  <div class="effect-conditions{{#if (or (not effect.enabled) (eq effect.state 'ineligible'))}} effect-disabled{{/if}}">
+  <div class="effect-conditions{{#if effect.inactiveReason}} effect-disabled{{/if}}">
     {{#each effect.markers as |marker|}}
       <span class="condition-marker"><img src="{{marker.img}}" alt="">{{ localize marker.label }}</span>
     {{/each}}

@@ -18,7 +18,7 @@ the code and the invariants the checks enforce.
 - `passiveInactiveReason` (`effect-vocabulary.js`) decides whether a passive works; `OQActiveEffect#isSuppressed` reports
   an ineligible one next to core's expiry, so `active` covers all three. Passives are never copied to the actor:
   `OQBaseActor#changingEffects` is its own effects plus `itemPassives`. Copies of an item keep the IDs of its effects, so
-  tell effects of one actor apart by `effectKey`, not by ID; `effectSource` names a passive's item as its source.
+  tell effects of one actor apart by `effectKey`, not by ID; one copied onto an actor loses its role; `effectSource` names a passive's item as its source.
 - Current HP and MP do not follow a maximum changed by a passive yet: only operations on the actor's own effects call
   `followMaximums`.
 - Templates carry `templateDuration` even when `clock: none`. Applied copies keep the source in `system.applied`
@@ -58,7 +58,7 @@ The pure rules live in four modules of `src/module/utils/`. Of these four, each 
 - `OQActiveEffect` and item docs apply OpenQuest changes only through `effect-calculations.js`, never core key-path
   application (`shouldApplyChange` skips changes with an OpenQuest target). Follow `CLAUDE.md` data preparation order.
 - `OQBaseActor#effectAttribute` gives an attribute's effective value and its tooltip breakdown. Current HP and MP follow
-  a maximum changed by an effect: the client that created, updated or deleted the effect calls
+  a maximum changed by one of the actor's own effects: the client that created, updated or deleted the effect calls
   `OQBaseActor#followMaximums` once; preparation never moves points.
 
 ## Adding a change target

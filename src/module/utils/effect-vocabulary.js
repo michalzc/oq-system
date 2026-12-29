@@ -184,7 +184,7 @@ export const EFFECT_TARGETS = Object.freeze({
   // A flat magic modifier on tests with the weapon bearing it, competing with its skill's (`weaponTestContributions`).
   weaponHit: { label: 'OQ.Effects.Targets.weaponHit', kind: VALUE_KINDS.number, types: ['add'] },
   // A damage formula term (1D4, -1), added after the Damage Modifier: of the weapon bearing it on a "this item" effect,
-  // of every weapon of the actor with a damage formula on an actor effect (`weaponDamage`).
+  // of every weapon of the actor with a damage formula on an actor effect or owner passive (`weaponDamage`).
   weaponDamage: { label: 'OQ.Effects.Targets.weaponDamage', kind: VALUE_KINDS.damageTerm, types: ['add'] },
 });
 
@@ -204,7 +204,7 @@ export const TEMPLATE_TARGETS = Object.freeze([
   'weaponDamage',
 ]);
 
-/** The targets actor effects may name. */
+/** The targets actor effects and owner passives may name. */
 export const ACTOR_TARGETS = TEMPLATE_TARGETS;
 
 /**

@@ -33,12 +33,14 @@ function displayValue(value) {
  * @param {{type: string, system: object}} [owner.item] the item bearing the effect, whose state a passive depends on
  * @returns {{name: string, img: string, sourceName: string, rulesText: string,
  *   state: 'enabled'|'disabled'|'ineligible'|'missingTarget'|'noSkillChosen', enabled: boolean,
+ *   inactiveReason?: 'disabled'|'ineligible',
  *   changes: Array<{target: string, type: string, value: number|string, selector?: object, conditional?: true,
  *   condition?: string, skillName?: string, missingTarget?: true, noSkillChosen?: true}>,
  *   otherChanges: Array<{key: string, type: string, value: string}>}} a change bound to a skill the owner has gets its
  *   `skillName`; one bound to a skill the owner no longer has is marked `missingTarget`, one bound to none yet
  *   `noSkillChosen`. The effect takes the first of these states, enabled or not: it contributes nothing to those
- *   tests until repaired. `ineligible` is a passive that is switched on while its item is in no eligible state
+ *   tests until repaired. `ineligible` is a passive that is switched on while its item is in no eligible state.
+ *   `inactiveReason` says why the whole effect works for nobody, also when `state` tells of an unbound change
  */
 export function effectListEntry(effect, targets = ACTOR_TARGETS, { skills, item } = {}) {
   const changes = effect.system?.changes ?? [];
@@ -66,13 +68,15 @@ export function effectListEntry(effect, targets = ACTOR_TARGETS, { skills, item 
       ),
     );
   const unboundState = ['missingTarget', 'noSkillChosen'].find((state) => entryChanges.some((change) => change[state]));
+  const inactiveReason = enabled ? item && passiveInactiveReason(effect, item) : 'disabled';
   return {
     name: effect.name,
     img: effect.img,
     sourceName: effect.system?.sourceName ?? '',
     rulesText: effect.description ?? '',
-    state: unboundState ?? (enabled ? (item && passiveInactiveReason(effect, item)) ?? 'enabled' : 'disabled'),
+    state: unboundState ?? inactiveReason ?? 'enabled',
     enabled,
+    ...(inactiveReason && { inactiveReason }),
     changes: entryChanges,
     // Made by a macro or module (keeping core behaviour), or naming a target this version does not know.
     otherChanges: changes

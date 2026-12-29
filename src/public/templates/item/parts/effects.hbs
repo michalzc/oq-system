@@ -2,7 +2,7 @@
   <legend>{{ localize 'OQ.Effects.Effects' }}</legend>
   <ol class="effect-list">
     {{#each effects as |effect|}}
-      <li class="effect{{#if (or (not effect.enabled) (eq effect.state 'ineligible'))}} effect-disabled{{/if}}" data-effect-id="{{effect.id}}">
+      <li class="effect{{#if effect.inactiveReason}} effect-disabled{{/if}}" data-effect-id="{{effect.id}}">
         <img class="effect-icon" src="{{effect.img}}" alt="{{effect.name}}">
         <a class="effect-name" data-action="editEffect">{{effect.name}}</a>
         <span class="effect-role">{{ localize effect.roleLabel }}</span>

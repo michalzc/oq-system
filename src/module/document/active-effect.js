@@ -47,14 +47,19 @@ export class OQActiveEffect extends foundry.documents.ActiveEffect {
 
   /**
    * An effect with a role transfers as its role requires, whatever its data says. A new passive on an item stores the
-   * default eligible states of the item's type.
+   * default eligible states of the item's type. A passive copied onto an actor becomes an ordinary effect of the actor,
+   * since no item state could turn it off.
    */
   async _preCreate(data, options, user) {
     if ((await super._preCreate(data, options, user)) === false) return false;
+    if (this.parent && !this.item && isPassive(this._source)) {
+      const { ForcedDeletion } = foundry.data.operators;
+      this.updateSource({ system: { role: new ForcedDeletion(), eligibleStates: new ForcedDeletion() } });
+    }
     const transfer = roleTransfer(this._source);
     if (transfer !== undefined && transfer !== this._source.transfer) this.updateSource({ transfer });
-    if (this.parent?.documentName !== 'Item' || !isPassive(this._source) || this._source.system.eligibleStates) return;
-    const states = eligibleStates(this._source, this.parent.type);
+    if (!this.item || !isPassive(this._source) || this._source.system.eligibleStates) return;
+    const states = eligibleStates(this._source, this.item.type);
     if (states) this.updateSource({ system: { eligibleStates: states } });
   }
 
@@ -123,7 +128,7 @@ export class OQActiveEffect extends foundry.documents.ActiveEffect {
    */
   get isSuppressed() {
     if (super.isSuppressed) return true;
-    return this.parent?.documentName === 'Item' && passiveInactiveReason(this, this.parent._source) === 'ineligible';
+    return Boolean(this.item) && passiveInactiveReason(this, this.item._source) === 'ineligible';
   }
 
   /** The change targets this effect may name, by its role or its parent. See `effectTargets`. */
@@ -136,8 +141,7 @@ export class OQActiveEffect extends foundry.documents.ActiveEffect {
    * named skill selectors are resolved against its skills. See `effectListEntry`.
    */
   get listEntry() {
-    const item = this.parent?.documentName === 'Item' ? this.parent._source : undefined;
-    return effectListEntry(this._source, this.targets, { skills: this.ownerSkills, item });
+    return effectListEntry(this._source, this.targets, { skills: this.ownerSkills, item: this.item?._source });
   }
 
   /**
@@ -145,9 +149,8 @@ export class OQActiveEffect extends foundry.documents.ActiveEffect {
    * @returns {string|undefined}
    */
   get ineligibleHint() {
-    if (this.parent?.documentName !== 'Item') return undefined;
-    if (passiveInactiveReason(this._source, this.parent._source) !== 'ineligible') return undefined;
-    const states = eligibleStates(this._source, this.parent.type);
+    if (!this.item || passiveInactiveReason(this._source, this.item._source) !== 'ineligible') return undefined;
+    const states = eligibleStates(this._source, this.item.type);
     if (!states.length) return game.i18n.localize('OQ.Effects.NoEligibleStatesHint');
     const labels = states.map((state) => game.i18n.localize(`OQ.Labels.ItemStates.${state}`));
     return game.i18n.format('OQ.Effects.IneligibleHint', {

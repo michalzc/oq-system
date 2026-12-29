@@ -156,9 +156,10 @@ The editor's toolbar adds about a hundred `data-action`s, so use these selectors
 
 1. `[data-action=addEffect]` in the actor's Effects tab or an item's Effects section creates the effect and opens its
    editor (`effect.sheet`). An item sheet has one button per role it
-   offers: pick by `[data-role=thisItem]` or `[data-role=ownerWhileActive]`.
+   offers: pick by `[data-role=…]` (`thisItem`, `ownerWhileActive`, `applyToRecipient`).
 2. `[data-action=addEffectChange]` adds a change row; the editor re-renders, so query fields again after it.
-3. Fields: `name`, `system.sourceName`, `disabled`, and per row `oqChanges.<n>.target`, `oqChanges.<n>.operation`,
+3. Fields: `name`, `system.sourceName` (not on passives), `system.eligibleStates` (passives: a
+   `multi-checkbox`), `disabled`, and per row `oqChanges.<n>.target`, `oqChanges.<n>.operation`,
    `oqChanges.<n>.value` (a number input, or text for formula targets such as `weaponDamage`). Set each value and fire
    `change`; a target change re-renders the row.
 4. `button[type=submit]` saves and closes the editor; check `effect.toObject().system.changes`.

@@ -65,6 +65,17 @@ describe('effect-editing.js', function () {
       assert.strictEqual(stateOf({ ...ward, disabled: true }, 'carried'), 'disabled');
     });
 
+    it('says why a passive is inactive even when a change of it is bound to a missing skill', function () {
+      const ward = passive('ward', 'Ward', [ap('add', 2), skillTest('gone', 10)]);
+      const entryIn = (state) =>
+        effectListEntry(ward, undefined, { skills: [], item: { type: 'equipment', system: { state } } });
+
+      assert.strictEqual(entryIn('readied').state, 'missingTarget');
+      assert.strictEqual(entryIn('readied').inactiveReason, undefined);
+      assert.strictEqual(entryIn('stored').state, 'missingTarget');
+      assert.strictEqual(entryIn('stored').inactiveReason, 'ineligible');
+    });
+
     it('keeps a disabled effect listed with a disabled state', function () {
       const entry = effectListEntry({ name: 'Protection', disabled: true, system: { changes: [] } });
 
