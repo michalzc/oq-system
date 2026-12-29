@@ -12,12 +12,14 @@ import {
   templateChoices,
   validateSnapshot,
 } from '../utils/applied-effects.js';
+import { ConditionPalette } from '../consts/conditions-config.js';
 import {
   applyConfirmation,
   confirmationAllowed,
   PENDING_APPLICATION_FLAG,
   recoverPendingApplication,
 } from '../utils/apply-transaction.js';
+import { effectMarkers } from '../utils/condition-sources.js';
 import { formatContribution } from '../utils/effect-value-kinds.js';
 import { EFFECT_TARGETS } from '../utils/effect-vocabulary.js';
 
@@ -462,6 +464,7 @@ async function entryContext(entry, now) {
   const timing = proposedTiming(entry.duration, now);
   return {
     img: entry.img,
+    markers: effectMarkers(ConditionPalette, { statuses: entry.statuses ?? [], img: entry.img }),
     changes: entry.changes.map((change) => ({
       target: game.i18n.localize(EFFECT_TARGETS[change.target]?.label ?? change.target),
       amount: formatContribution(change),

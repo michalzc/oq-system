@@ -105,6 +105,14 @@ describe('applied-effects', function () {
       assert.strictEqual(resolved.rulesText, '<p>One armour point per magnitude.</p>');
       assert.strictEqual(resolved.key, `${SRD_PROTECTION}.ActiveEffect.tmplProtection01`);
     });
+
+    it("records the template's markers, and none for a template without them", function () {
+      const venom = template([], { statuses: ['paralysis', 'stun'] });
+      const resolved = resolveTemplate(venom, 1);
+      venom.statuses.push('prone');
+      assert.deepStrictEqual(resolved.statuses, ['paralysis', 'stun']);
+      assert.deepStrictEqual(resolveTemplate(template([]), 1).statuses, []);
+    });
   });
 
   describe('templateKey', function () {
@@ -236,6 +244,21 @@ describe('applied-effects', function () {
       assert.strictEqual(withChange('weaponDamage', '@str'), false);
       assert.strictEqual(withChange('weaponDamage', null), false);
       assert.strictEqual(withChange('ap', '2'), false);
+    });
+
+    it('accepts an older snapshot without markers and refuses malformed ones', function () {
+      const withStatuses = (statuses) => {
+        const snapshot = valid();
+        snapshot.templates[0].statuses = statuses;
+        return validateSnapshot(snapshot).valid;
+      };
+      const older = valid();
+      delete older.templates[0].statuses;
+      assert.strictEqual(validateSnapshot(older).valid, true);
+      assert.strictEqual(withStatuses(['paralysis']), true);
+      for (const malformed of [null, 'paralysis', [''], [null], { 0: 'paralysis' }]) {
+        assert.strictEqual(withStatuses(malformed), false, JSON.stringify(malformed));
+      }
     });
 
     it('refuses a duration whose clock lacks its amount or unit', function () {
@@ -498,6 +521,23 @@ describe('applied-effects', function () {
         duration: { clock: 'worldTime', unit: 'minutes', amount: 10 },
         start: { worldTime: 1000 },
       });
+    });
+
+    it('carries the markers its template had when cast, and none from a snapshot without markers', function () {
+      const spell = { name: 'Venom', uuid: 'Item.venom00000000001', type: 'spell' };
+      const venom = template([], { statuses: ['paralysis'] });
+      const cast = castSnapshot({
+        source: spell,
+        speaker: { actorUuid: 'Actor.caster0000000001' },
+        magnitude: 1,
+        outcome: 'success',
+        templates: [{ template: venom, item: spell }],
+      });
+      venom.statuses.push('prone');
+      const statuses = () => appliedEffectData(cast, cast.templates[0], { start: { worldTime: 0 } }).statuses;
+      assert.deepStrictEqual(statuses(), ['paralysis']);
+      delete cast.templates[0].statuses;
+      assert.deepStrictEqual(statuses(), []);
     });
   });
 

@@ -3,7 +3,11 @@
 // removes one of those with unsaved edits in the form, keeps unsaved ticks while a change row is added and deleted,
 // checks which effects are offered the two fields, and that the widened `showIcon` is never stored. The effect icons
 // of the combat tracker, in a temporary encounter: which effects show one, that every icon of a long row can be
-// hovered, their tooltips, and Dead. The canvas, real reloads and a player's client are not covered.
+// hovered, their tooltips, and Dead. Conditions ticked on a spell's template reach the recipients of its cast card,
+// also after the template is edited and the spell deleted; a card without them applies none. The canvas,
+// real reloads and a player's client are not covered.
+import { castSnapshot } from '../../src/module/utils/applied-effects.js';
+import { castCards } from './cast-cards.mjs';
 import { fixtureActors } from './fixture-actors.mjs';
 import { unlinkedActors } from './unlinked-tokens.mjs';
 
@@ -131,7 +135,8 @@ export default async function effectEditor({ check, defer, until, section, note 
       ['equipment', 'ownerWhileActive', 'showIcon,statuses'],
       ['equipment', undefined, 'showIcon,statuses'],
       ['weapon', 'thisItem', ''],
-      ['spell', 'applyToRecipient', ''],
+      ['spell', 'applyToRecipient', 'statuses'],
+      ['specialAbility', 'applyToRecipient', 'statuses'],
     ]) {
       const label = `${type} effect, ${role ?? 'no role'}`;
       const [item] = await actor.createEmbeddedDocuments('Item', [{ name: `QA ${type}`, type }]);
@@ -141,6 +146,58 @@ export default async function effectEditor({ check, defer, until, section, note 
       await submit(effect);
       check(`${label}: a save keeps its statuses`, statuses(effect) === 'prone,stun', statuses(effect));
       await item.delete();
+    }
+  });
+
+  await section('conditions of a template', async () => {
+    const { openCard, findDialog, dialogForm } = castCards({ defer });
+    const caster = await createActor('QA editor caster', 'character');
+    const npc = await createActor('QA editor recipient', 'npc');
+    const [unlinked] = await unlinkedActors({ defer, note }, npc, ['QA editor recipient token']);
+    const [spell] = await caster.createEmbeddedDocuments('Item', [{ name: 'QA venom', type: 'spell' }]);
+    const template = await addEffect(spell, { name: 'QA venom', system: { role: 'applyToRecipient' } });
+    box(await open(template), 'paralysis').checked = true;
+    await submit(template);
+    check('a template saves its conditions', statuses(template) === 'paralysis', statuses(template));
+    check('and marks no one itself', !caster.statuses.size, [...caster.statuses].join());
+
+    const cast = (speaker) =>
+      castSnapshot({
+        source: { name: spell.name, uuid: spell.uuid, type: spell.type },
+        speaker,
+        magnitude: 1,
+        outcome: 'success',
+        templates: [{ template: template.toObject(), item: spell }],
+      });
+    // Each recipient is the speaker of its card, so the dialog offers it as Self.
+    const cards = [
+      ['linked character', caster, cast({ actorUuid: caster.uuid }), 'paralysis'],
+      ['unlinked NPC', unlinked, cast({ actorUuid: unlinked.uuid, tokenUuid: unlinked.token.uuid }), 'paralysis'],
+      ['older card', caster, cast({ actorUuid: caster.uuid }), ''],
+    ];
+    delete cards.at(-1)[2].templates[0].statuses;
+    await template.update({ statuses: ['prone'] });
+    await spell.delete();
+
+    for (const [label, recipient, snapshot, expected] of cards) {
+      const messageId = openCard(snapshot);
+      const form = await until(() => dialogForm(messageId), 5000, `the Apply effect form, ${label}`);
+      const listed = form.querySelectorAll('.applied-entry .condition-marker').length;
+      check(`${label}: the dialog lists the conditions`, listed === (expected ? 1 : 0), `${listed} listed`);
+      form.querySelector('input[name=recipient]').click();
+      const button = form.querySelector('button[type=submit]');
+      await until(() => !button.disabled, 5000, 'the Apply button to enable');
+      button.click();
+      await until(() => !findDialog(messageId), 5000, 'the Apply effect dialog to close');
+      const effect = recipient.effects.find(({ name }) => name === 'QA venom');
+      check(
+        `${label}: the applied effect has them`,
+        effect && statuses(effect) === expected,
+        effect && statuses(effect),
+      );
+      const marked = [...recipient.statuses].join();
+      check(`${label}: and so has the recipient`, marked === expected, marked);
+      await effect?.delete();
     }
   });
 

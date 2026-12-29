@@ -84,6 +84,13 @@
         {{else}}
           <p class="hint">{{ localize 'OQ.Effects.NoChanges' }}</p>
         {{/if}}
+        {{#if entry.markers.length}}
+          <p class="conditions">{{ localize 'OQ.Effects.Conditions' }}:
+            {{#each entry.markers as |marker|}}
+              <span class="condition-marker"><img src="{{marker.img}}" alt="">{{ localize marker.label }}</span>
+            {{/each}}
+          </p>
+        {{/if}}
         <div class="rules-text">{{{entry.rulesText}}}</div>
         <dl class="timing">
           <dt>{{ localize 'OQ.Effects.Duration' }}</dt>

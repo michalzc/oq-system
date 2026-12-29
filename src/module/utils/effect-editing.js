@@ -16,6 +16,7 @@ import {
   changeSelector,
   isChosen,
   passiveInactiveReason,
+  isTemplate,
   staysOnItem,
   withSelector,
   withCondition,
@@ -141,10 +142,11 @@ export function effectChangesToSave(storedChanges, edited, targets = ACTOR_TARGE
  * @param {object} effect plain effect data with its `statuses`
  * @returns {{choices: Array<{id: string, label: string, rulesSummary: string, img: string, selected: boolean}>,
  *   otherStatuses: string[]}|undefined} `choices` are in palette order, with localization keys; `otherStatuses` are
- *   the stored IDs outside the palette. Undefined for an effect whose role keeps it on its item: it marks no creature
+ *   the stored IDs outside the palette. Undefined for a "this item" effect, which marks no creature; a template has
+ *   the field for its applied copies
  */
 export function conditionsField(palette, effect) {
-  if (staysOnItem(effect)) return undefined;
+  if (staysOnItem(effect) && !isTemplate(effect)) return undefined;
   const statuses = [...(effect.statuses ?? [])];
   return {
     choices: palette.map(({ id, name, description, img }) => ({

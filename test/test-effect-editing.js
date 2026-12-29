@@ -252,10 +252,18 @@ describe('effect-editing.js', function () {
       assert.deepStrictEqual(otherStatuses, ['stun']);
     });
 
-    it('is offered where the marker can reach a creature: not on templates and "this item" effects', function () {
-      const template = effect('tmpl', 'Demoralise', [], { system: { role: 'applyToRecipient', changes: [] } });
+    it('is offered where the marker can reach a creature: also on templates, not on "this item" effects', function () {
+      const template = effect('tmpl', 'Demoralise', [], {
+        statuses: ['prone', 'stun'],
+        system: { role: 'applyToRecipient', changes: [] },
+      });
 
-      assert.strictEqual(conditionsField(ConditionPalette, template), undefined);
+      const { choices, otherStatuses } = conditionsField(ConditionPalette, template);
+      assert.deepStrictEqual(
+        choices.filter(({ selected }) => selected).map(({ id }) => id),
+        ['prone'],
+      );
+      assert.deepStrictEqual(otherStatuses, ['stun']);
       assert.strictEqual(conditionsField(ConditionPalette, thisItem('edge', 'Edge', [])), undefined);
       assert.ok(conditionsField(ConditionPalette, passive('curse', 'Wasting', [])));
     });

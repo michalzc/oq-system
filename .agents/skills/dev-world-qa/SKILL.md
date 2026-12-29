@@ -29,7 +29,8 @@ instead of driving the dialogs by hand:
 
 - `roll-dialog` (`tools/foundry/roll-dialog.mjs`): test, cast and ability dialogs, quick rolls, their cards.
 - `effect` (`tools/foundry/apply-effect.mjs`): applying effect templates from a cast card.
-- `effect-editor` (`tools/foundry/effect-editor.mjs`): conditions and Show icon in the effect editor, tracker icons.
+- `effect-editor` (`tools/foundry/effect-editor.mjs`): conditions and Show icon in the effect editor, conditions of an
+  applied template, tracker icons.
 - `item-passives` (`tools/foundry/item-passives.mjs`): owner passives of items, their states, copies and rows.
 
 If fixture cleanup fails, the report names the leftover actor id. Reload and run `tools/qa-fixtures-remove.js` (fixture
@@ -192,8 +193,8 @@ The editor's toolbar adds about a hundred `data-action`s, so use these selectors
    `multi-checkbox`), `disabled`, `showIcon` (a select), `statuses` (the conditions: checkboxes sharing that name, so
    pick one by its `value`, such as `[name=statuses][value=prone]`), and per row `oqChanges.<n>.target`,
    `oqChanges.<n>.operation`, `oqChanges.<n>.value` (a number input, or text for formula targets such as
-   `weaponDamage`). Set each value and fire `change`; a target change re-renders the row. `thisItem` effects and
-   templates have neither `showIcon` nor `statuses`. A stored status outside the palette has a trash button,
+   `weaponDamage`). Set each value and fire `change`; a target change re-renders the row. `thisItem` effects have
+   neither `showIcon` nor `statuses`, templates no `showIcon`. A stored status outside the palette has a trash button,
    `[data-action=removeStoredStatus][data-status=…]`, which saves the form and re-renders it.
 4. `button[type=submit]` saves and closes the editor; check `effect.toObject().system.changes`.
 

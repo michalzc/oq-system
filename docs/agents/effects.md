@@ -126,8 +126,9 @@ The in-world suite `tools/foundry/roll-dialog.mjs` covers the path from dialog t
   `STANDARD_SKILLS` list, and `_processFormData` saves normalized changes through `effectChangesToSave`. Template
   fields use `oqChanges.*` names so core `ActiveEffectConfig` does not treat `*.type` as a core change row.
 - The Conditions field edits core's `statuses`: `conditionsField` (`effect-editing.js`) lists the palette and the other
-  stored statuses, and `statusesToSave` merges the selection into the stored set. An effect whose role never transfers
-  (`thisItem`, templates) is not offered the field, and saving leaves its statuses alone. Statuses are never an input of
+  stored statuses, and `statusesToSave` merges the selection into the stored set. A `thisItem` effect is not offered the
+  field, and saving leaves its statuses alone. A template is: its statuses mark no one until `resolveTemplate` records
+  them in the cast snapshot (`statuses`, absent on older cards) and `appliedEffectData` gives them to the applied copy. Statuses are never an input of
   `effect-calculations.js`.
 
 ## Conditions and icons

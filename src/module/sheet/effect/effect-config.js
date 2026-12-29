@@ -28,9 +28,10 @@ const SHOW_ICON = CONST.ACTIVE_EFFECT_SHOW_ICON;
  * rules text, source name and OpenQuest changes chosen from the curated vocabulary instead of free key/type/value rows:
  * actor targets on actor effects, its role's targets on an item effect with a role (`EFFECT_ROLES`). Stored changes it
  * does not manage (made by macros or modules) are only listed, and saved back exactly as stored. An effect that can
- * mark a creature also edits the conditions it carries, stored as core's `statuses`, and when its icon shows; stored
- * statuses outside the condition palette are kept and can only be removed. A passive ("owner while active") also edits
- * the item states in which it works. A template ("apply to recipient") also edits the duration its applied copies get,
+ * mark a creature, itself or through a template's applied copies, also edits the conditions it carries, stored as
+ * core's `statuses`; stored statuses outside the condition palette are kept and can only be removed. One that works on
+ * a creature itself, so not a template, also edits when its icon shows. A passive ("owner while active") also edits the
+ * item states in which it works. A template ("apply to recipient") also edits the duration its applied copies get,
  * kept in its system data; core's duration stays hidden until the clocks chunk adds it. A skill test change applies to
  * a named skill among the owner's skills, a standard skill from the SRD basic skills, a skill group, the skills based
  * on a characteristic or all skills; a template offers all but the named skill. It may be conditional, with a text

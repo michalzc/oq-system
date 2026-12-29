@@ -260,8 +260,9 @@ pages:
             <li><strong>Conditions</strong>: the conditions the creature has while the effect is active, such as
                 <em>Paralysed</em> for a ghoul's venom. Hover over one to read its rules summary. They change no values: add
                 changes for those. Statuses that are not OpenQuest conditions are listed below as <strong>Other stored
-                statuses</strong>; they are kept until you click the trash icon next to one. Templates and <em>This item</em>
-                effects have no such field. See the <em>Conditions</em> page.</li>
+                statuses</strong>; they are kept until you click the trash icon next to one. A template's conditions mark the
+                recipient of its applied copies. <em>This item</em> effects have no such field. See the <em>Conditions</em>
+                page.</li>
             <li><strong>Changes</strong>: the values the effect changes. <strong>Add change</strong> adds a row; the trash
                 icon removes one. Each row has a target, an operation and a value. The editor offers only the targets the
                 system supports: <strong>Armour points</strong>, <strong>Movement rate</strong>, each characteristic, from
@@ -773,6 +774,10 @@ pages:
             <strong>Conditional</strong> too: its applied copies are then offered in the recipient's test dialogues instead of
             applying by themselves. A named skill selector stays bound to one skill item and is only for effects on
             actors and owner passives of items.</p>
+        <p>The template's <strong>Conditions</strong> are the conditions its applied copies carry, such as <em>Paralysed</em>
+            for a paralysing spell. The template marks no one itself; the recipient has the condition while the applied copy is
+            active, with the effect's own icon on the token and in the combat tracker and the condition above the effects list.
+            Conditions change no values; see the <em>Conditions</em> page.</p>
         <p>The template's <strong>Duration</strong> says how long an applied copy lasts. The template itself never runs
             out.</p>
         <ul>
@@ -795,8 +800,8 @@ pages:
         <h2>Applying an effect</h2>
         <p>When a spell with enabled templates is cast with a test that succeeds (a success or a critical success), its chat
             card records the cast: the spell and its caster, the magnitude, and each template as it resolves at that magnitude,
-            with its changes, rules text, icon and duration. The card then shows <strong>Apply effect</strong>. Failed and
-            fumbled casts, and spells without templates, show no button.</p>
+            with its changes, conditions, rules text, icon and duration. The card then shows <strong>Apply effect</strong>.
+            Failed and fumbled casts, and spells without templates, show no button.</p>
         <p>A spell without magic points, such as a Divine spell, rolls no test, so every cast takes effect: its card records the
             cast at the magnitude chosen and shows Apply effect like the card of a successful test, with the same permissions.
             The remaining magnitude is used up once, when casting. Applying spends nothing more, however many times the card
@@ -808,13 +813,13 @@ pages:
             nor what it applies. Applying never rolls again and never spends magic points.</p>
         <p>Clicking <strong>Apply effect</strong> opens a review dialogue. It lists the recipients you can choose: the tokens
             you have targeted and <em>Self</em>, the caster. A targeted token you may apply to is selected. Below, each effect
-            shows its changes (Protection at magnitude 3: armour points +3), its rules text, its duration, when it starts (now)
-            and when it ends. For a spell with alternatives such as Fear or Madness, tick the branch or branches to apply; none
-            is ticked at first and Apply needs at least one. <strong>Apply</strong> gives the chosen recipient its own copy of
-            each chosen effect, named after the template, with <em>Protection, cast by</em> the caster as its source;
-            cancelling the dialogue changes nothing. The
-            applied effect is an ordinary effect in the recipient's Effects list: disable or delete it there. It keeps no link
-            to the spell, so it stays when the spell changes or is gone.</p>
+            shows its changes (Protection at magnitude 3: armour points +3), its conditions if any, its rules text, its
+            duration, when it starts (now) and when it ends. For a spell with alternatives such as Fear or Madness, tick the
+            branch or branches to apply; none is ticked at first and Apply needs at least one. <strong>Apply</strong> gives the
+            chosen recipient its own copy of each chosen effect, named after the template, with <em>Protection, cast by</em> the
+            caster as its source; cancelling the dialogue changes nothing. The applied effect is an ordinary effect in the
+            recipient's Effects list: disable or delete it there. It keeps no link to the spell, so it stays when the spell
+            changes or is gone.</p>
         <p>Permissions:</p>
         <ul>
             <li>Anyone who can read the card's content sees Apply effect. A whispered card shows it only to its recipients,
@@ -855,7 +860,8 @@ pages:
             <li>Name the effect after the spell and set the source to the spell and its caster, for example <em>Protection,
                 cast by Aria</em>.</li>
             <li>Add the changes at the magnitude shown on the card: Protection cast at magnitude 3 is armour points, add 3.</li>
-            <li>Copy the spell's rules text, and delete the effect when the spell ends.</li>
+            <li>Copy the spell's rules text, tick the conditions its template carries, and delete the effect when the spell
+                ends.</li>
         </ol>
 
         <h2>Casting</h2>

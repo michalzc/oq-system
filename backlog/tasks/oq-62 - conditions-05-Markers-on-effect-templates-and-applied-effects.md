@@ -1,12 +1,15 @@
 ---
 id: OQ-62
 title: 'conditions 05: Markers on effect templates and applied effects'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-25T01:33:58Z'
-updated_date: '2026-12-25T01:35:27Z'
+updated_date: '2026-12-29T18:52:50Z'
 field_updated_at:
   content: '2026-12-25T01:35:27.304Z'
+  status: '2026-12-29T18:52:50.402Z'
+  assignee: '2026-12-29T18:52:50.402Z'
 labels:
   - chunk:Cnd1
   - ready-for-agent
@@ -20,6 +23,9 @@ ordinal: 62000
 workflow_history:
   - at: '2026-12-25T01:33:59Z'
     status: To Do
+  - at: '2026-12-29T18:52:50Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
