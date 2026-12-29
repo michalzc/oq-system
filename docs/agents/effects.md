@@ -12,7 +12,15 @@ the code and the invariants the checks enforce.
   helpers.
 - `EFFECT_ROLES` in `src/module/utils/effect-vocabulary.js` lists item roles. `thisItem` changes only its own weapon
   (`weaponHit`, `weaponDamage`); `applyToRecipient` is a dormant template until a cast applies a copy to a recipient.
+  `ownerWhileActive` is an owner passive: it changes the actor owning the item (`ACTOR_TARGETS`) while the item is in one
+  of its `eligibleStates` (absent: the defaults of the item's type) and its switch is on.
   Actor effects have no role and use `ACTOR_TARGETS`, where `weaponDamage` adds to every weapon of the actor that has a damage formula.
+- `passiveInactiveReason` (`effect-vocabulary.js`) decides whether a passive works; `OQActiveEffect#isSuppressed` reports
+  an ineligible one next to core's expiry, so `active` covers all three. Passives are never copied to the actor:
+  `OQBaseActor#changingEffects` is its own effects plus `itemPassives`. Copies of an item keep the IDs of its effects, so
+  tell effects of one actor apart by `effectKey`, not by ID; `effectSource` names a passive's item as its source.
+- Current HP and MP do not follow a maximum changed by a passive yet: only operations on the actor's own effects call
+  `followMaximums`.
 - Templates carry `templateDuration` even when `clock: none`. Applied copies keep the source in `system.applied`
   (`templateKey`, `sourceName`, `messageId`, `applicationId`, `magnitude`, `duration`, `start`).
 
@@ -40,7 +48,7 @@ The pure rules live in four modules of `src/module/utils/`. Of these four, each 
   `effectTest`: skills, weapons, spells cast with magic points and abilities whose formula gives a value);
   `withConditionalChoices` adds the ones ticked in the dialog (`openTestDialog`) to the roll data. A selection is never
   stored on the effect.
-- `OQBaseActor#prepareBaseData` reads actor effect changes once into `effectChanges` before items prepare. Skills
+- `OQBaseActor#prepareBaseData` reads the changes of `changingEffects` once into `effectChanges` before items prepare. Skills
   prepare before weapons and spell casting; `OQSkill#prepareDerivedData` sets `system.slug = makeSlug(this.name)` before
   `calculateRollValues`, and `skillIdentity()` supplies `{ id, slug }` to the test descriptor (`EffectTest`), which also
   carries the group and the skill's own `formula`. Characteristic selectors match that formula through

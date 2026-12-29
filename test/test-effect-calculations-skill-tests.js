@@ -14,6 +14,7 @@ import {
   ap,
   weaponDamageChange,
   thisItem,
+  passive,
   skillTest,
   selectedTest,
   conditionalTest,
@@ -489,6 +490,18 @@ describe('effect-calculations.js: skill tests', function () {
         { effectId: 'dem', name: 'Demoralise', sourceName: 'Hag', rulesText: '<p>Demoralise rules</p>' },
       ]);
       assert.deepStrictEqual(reminders(dodge, [demoralise]), []);
+    });
+
+    it('lists the reminder of a passive with its item, only for the copy whose change matches the test', function () {
+      const ringOf = (id, change) => ({
+        ...passive('ward', 'Ward', [change], { description: '<p>Ward rules</p>' }),
+        parent: { id, name: `Ring ${id}` },
+      });
+      const rings = [ringOf('A', selectedTest(onCombat, 10)), ringOf('B', ap('add', 2))];
+
+      assert.deepStrictEqual(reminders(closeCombat, rings), [
+        { effectId: 'A.ward', name: 'Ward', sourceName: 'Ring A', rulesText: '<p>Ward rules</p>' },
+      ]);
     });
 
     it('lists active reminder-only effects on every test', function () {

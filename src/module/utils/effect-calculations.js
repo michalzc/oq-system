@@ -12,6 +12,8 @@ import {
   SKILL_SELECTORS,
   EFFECT_TARGETS,
   EFFECT_ROLES,
+  effectKey,
+  effectSource,
   isTemplate,
   isManagedChange,
   withSelector,
@@ -50,8 +52,8 @@ export function isReadableValue({ target, value }) {
 }
 
 /**
- * The OpenQuest changes of the active effects, each with the identity, name, source name and rules text of its
- * effect. Changes that change nothing are left out.
+ * The OpenQuest changes of the active effects, each with the identity (`effectKey`), name, source (`effectSource`) and
+ * rules text of its effect. Changes that change nothing are left out.
  * @param {Iterable<object>} effects plain effect data or effect documents
  * @param {readonly string[]} [targets] only changes naming these targets, such as `ACTOR_TARGETS`; any by default
  * @returns {Array<{effectId: string, name: string, sourceName: string, rulesText: string, target: string,
@@ -73,9 +75,9 @@ export function activeEffectChanges(effects, targets) {
           withSelector(
             change,
             withMinimum(change, {
-              effectId: effect.id ?? effect._id,
+              effectId: effectKey(effect),
               name: effect.name,
-              sourceName: effect.system?.sourceName ?? '',
+              sourceName: effectSource(effect),
               rulesText: effect.description ?? '',
               target: change.target,
               type: change.type,
@@ -243,7 +245,7 @@ function hasRulesText(effect) {
  * What the dialog of one test shows for the person rolling to decide on. The result card shows the reminders too.
  * @param {EffectTest} test for a weapon or a spell, that of its skill
  * @param {object[]} changes the actor's changes, from `activeEffectChanges`
- * @param {Iterable<object>} actorEffects the actor's own effects, plain data or documents
+ * @param {Iterable<object>} actorEffects the actor's own effects and its items' passives, plain data or documents
  * @param {Iterable<object>} [itemEffects] the tested weapon's own effects
  * @returns {{choices: ConditionalChoice[], reminders: Array<{effectId: string, name: string, sourceName: string,
  *   rulesText: string}>}} `choices` are the conditional changes matching the test, none of which counts until chosen
@@ -279,11 +281,11 @@ export function skillTestOptions(test, changes, actorEffects, itemEffects = []) 
       })),
     reminders: [...actorEffects, ...ownEffects]
       .filter((effect) => isActive(effect) && hasRulesText(effect))
-      .filter((effect) => !effect.system?.changes?.length || contributing.has(effect.id ?? effect._id))
+      .filter((effect) => !effect.system?.changes?.length || contributing.has(effectKey(effect)))
       .map((effect) => ({
-        effectId: effect.id ?? effect._id,
+        effectId: effectKey(effect),
         name: effect.name,
-        sourceName: effect.system?.sourceName ?? '',
+        sourceName: effectSource(effect),
         rulesText: effect.description,
       })),
   };

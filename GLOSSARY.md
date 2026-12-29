@@ -73,6 +73,11 @@ Recorded as an item effect with the role *This item*.
 **Passive effect**:
 A benefit or restriction supplied by an owned item or ability while its activation requirements are met.
 An ability may supply passive effects as well as effect templates used explicitly.
+An **owner passive** is recorded as an item effect with the role *Owner while active* and changes the item's owner.
+
+**Eligible state**:
+An item state (readied, carried, stored, worn, natural) in which an owner passive of that item works. In any other
+state the passive is **ineligible**: switched on, but changing nothing.
 
 **Applied effect**:
 A particular instance of an ongoing benefit or restriction on a recipient, with its own duration and ending.

@@ -18,6 +18,7 @@ export async function preloadTemplates() {
     'systems/oq/templates/actor/parts/initiative.hbs',
     'systems/oq/templates/actor/parts/condition-tooltip.hbs',
     'systems/oq/templates/actor/parts/effects.hbs',
+    'systems/oq/templates/actor/parts/effect-row.hbs',
     'systems/oq/templates/actor/parts/effect-contributions-tooltip.hbs',
     'systems/oq/templates/actor/parts/effect-value.hbs',
     'systems/oq/templates/actor/parts/effect-marker.hbs',

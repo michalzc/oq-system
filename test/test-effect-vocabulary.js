@@ -5,7 +5,10 @@ import {
   roleTransfer,
   referencedCharacteristics,
   selectorTypes,
+  eligibleStates,
+  passiveInactiveReason,
 } from '../src/module/utils/effect-vocabulary.js';
+import { ap, effect, passive, thisItem } from './helpers/effects.js';
 
 describe('effect-vocabulary.js', function () {
   describe('item effects in the editor', function () {
@@ -28,8 +31,74 @@ describe('effect-vocabulary.js', function () {
       assert.strictEqual(roleTransfer({ transfer: true, system: { role: 'applyToRecipient' } }), false);
     });
 
+    it('offers "owner while active" passives the targets and selectors of actor effects, and always transfers them', function () {
+      const role = 'ownerWhileActive';
+      assert.deepStrictEqual(effectTargets({ system: { role } }, 'Item'), effectTargets({ system: {} }, 'Actor'));
+      assert.deepStrictEqual(selectorTypes('skillTest', role), selectorTypes('skillTest'));
+      assert.strictEqual(roleTransfer({ transfer: false, system: { role } }), true);
+    });
+
     it('offers item effects without a role, stored before v0.9, no targets at all', function () {
       assert.deepStrictEqual(effectTargets({ system: {} }, 'Item'), []);
+    });
+  });
+
+  describe('passive eligibility', function () {
+    const item = (type, state) => ({ type, system: { state } });
+    const reasonFor = (definition, type) => (state) => passiveInactiveReason(definition, item(type, state));
+
+    it('is by default readied for weapons and equipment, worn for armour and natural for natural items', function () {
+      const ward = passive('ward', 'Ward', [ap('add', 2)]);
+      const ineligible = 'ineligible';
+      assert.deepStrictEqual(['readied', 'carried', 'stored', 'natural'].map(reasonFor(ward, 'weapon')), [
+        undefined,
+        ineligible,
+        ineligible,
+        undefined,
+      ]);
+      assert.deepStrictEqual(['worn', 'carried', 'stored', 'natural'].map(reasonFor(ward, 'armour')), [
+        undefined,
+        ineligible,
+        ineligible,
+        undefined,
+      ]);
+      assert.deepStrictEqual(['readied', 'carried', 'stored'].map(reasonFor(ward, 'equipment')), [
+        undefined,
+        ineligible,
+        ineligible,
+      ]);
+    });
+
+    it('follows the stored eligible states instead of the defaults, and no state when none is ticked', function () {
+      const carried = passive('ward', 'Ward', [], { eligibleStates: ['carried'] });
+      assert.deepStrictEqual(['readied', 'carried'].map(reasonFor(carried, 'equipment')), ['ineligible', undefined]);
+      const never = passive('ward', 'Ward', [], { eligibleStates: [] });
+      assert.strictEqual(reasonFor(never, 'equipment')('readied'), 'ineligible');
+    });
+
+    it('reads eligible states from an effect document, which holds them as a set', function () {
+      const ward = { system: { role: 'ownerWhileActive', eligibleStates: new Set(['stored']) } };
+      assert.deepStrictEqual(eligibleStates(ward, 'equipment'), ['stored']);
+    });
+
+    it('is off in every state while the switch is off, and says so first', function () {
+      const off = passive('ward', 'Ward', [], { disabled: true });
+      assert.deepStrictEqual(['readied', 'stored'].map(reasonFor(off, 'equipment')), ['disabled', 'disabled']);
+    });
+
+    it('depends only on the switch for item types without states', function () {
+      const hide = passive('hide', 'Thick hide', []);
+      assert.strictEqual(passiveInactiveReason(hide, { type: 'specialAbility', system: {} }), undefined);
+      assert.strictEqual(
+        passiveInactiveReason({ ...hide, disabled: true }, { type: 'specialAbility', system: {} }),
+        'disabled',
+      );
+    });
+
+    it('never makes effects of other roles ineligible', function () {
+      const stored = item('weapon', 'stored');
+      assert.strictEqual(passiveInactiveReason(thisItem('edge', 'Edge', []), stored), undefined);
+      assert.strictEqual(passiveInactiveReason(effect('old', 'Old effect', []), stored), undefined);
     });
   });
 

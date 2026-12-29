@@ -155,7 +155,8 @@ reload and run it again to retry.
 The editor's toolbar adds about a hundred `data-action`s, so use these selectors rather than listing them:
 
 1. `[data-action=addEffect]` in the actor's Effects tab or an item's Effects section creates the effect and opens its
-   editor (`effect.sheet`). An item effect gets its sheet's role (`thisItem` on weapons).
+   editor (`effect.sheet`). An item sheet has one button per role it
+   offers: pick by `[data-role=thisItem]` or `[data-role=ownerWhileActive]`.
 2. `[data-action=addEffectChange]` adds a change row; the editor re-renders, so query fields again after it.
 3. Fields: `name`, `system.sourceName`, `disabled`, and per row `oqChanges.<n>.target`, `oqChanges.<n>.operation`,
    `oqChanges.<n>.value` (a number input, or text for formula targets such as `weaponDamage`). Set each value and fire

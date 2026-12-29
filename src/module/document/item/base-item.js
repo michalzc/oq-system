@@ -130,7 +130,12 @@ export class OQBaseItem extends Item {
   getTestOptions() {
     const test = this.effectTest;
     if (!test || !this.parent) return {};
-    return skillTestOptions(test, this.parent.getDataForItems().effectChanges, this.parent.effects, this.effects);
+    return skillTestOptions(
+      test,
+      this.parent.getDataForItems().effectChanges,
+      this.parent.changingEffects,
+      this.effects,
+    );
   }
 
   get hasDamage() {

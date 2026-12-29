@@ -13,6 +13,7 @@ import {
   isManagedChange,
   changeSelector,
   isChosen,
+  passiveInactiveReason,
   withSelector,
   withCondition,
   withMinimum,
@@ -29,16 +30,17 @@ function displayValue(value) {
  * @param {object} [owner]
  * @param {Array<{id: string, name: string, slug?: string}>} [owner.skills] the skills of the actor owning the effect,
  *   against which named and standard skill selectors are resolved; without them no target is reported missing
+ * @param {{type: string, system: object}} [owner.item] the item bearing the effect, whose state a passive depends on
  * @returns {{name: string, img: string, sourceName: string, rulesText: string,
- *   state: 'enabled'|'disabled'|'missingTarget'|'noSkillChosen', enabled: boolean, changes: Array<{target: string,
- *   type: string, value: number|string, selector?: object, conditional?: true, condition?: string, skillName?: string,
- *   missingTarget?: true, noSkillChosen?: true}>,
+ *   state: 'enabled'|'disabled'|'ineligible'|'missingTarget'|'noSkillChosen', enabled: boolean,
+ *   changes: Array<{target: string, type: string, value: number|string, selector?: object, conditional?: true,
+ *   condition?: string, skillName?: string, missingTarget?: true, noSkillChosen?: true}>,
  *   otherChanges: Array<{key: string, type: string, value: string}>}} a change bound to a skill the owner has gets its
  *   `skillName`; one bound to a skill the owner no longer has is marked `missingTarget`, one bound to none yet
  *   `noSkillChosen`. The effect takes the first of these states, enabled or not: it contributes nothing to those
- *   tests until repaired
+ *   tests until repaired. `ineligible` is a passive that is switched on while its item is in no eligible state
  */
-export function effectListEntry(effect, targets = ACTOR_TARGETS, { skills } = {}) {
+export function effectListEntry(effect, targets = ACTOR_TARGETS, { skills, item } = {}) {
   const changes = effect.system?.changes ?? [];
   const role = effect.system?.role;
   const managed = (change) => isManagedChange(change, targets);
@@ -69,7 +71,7 @@ export function effectListEntry(effect, targets = ACTOR_TARGETS, { skills } = {}
     img: effect.img,
     sourceName: effect.system?.sourceName ?? '',
     rulesText: effect.description ?? '',
-    state: unboundState ?? (enabled ? 'enabled' : 'disabled'),
+    state: unboundState ?? (enabled ? (item && passiveInactiveReason(effect, item)) ?? 'enabled' : 'disabled'),
     enabled,
     changes: entryChanges,
     // Made by a macro or module (keeping core behaviour), or naming a target this version does not know.

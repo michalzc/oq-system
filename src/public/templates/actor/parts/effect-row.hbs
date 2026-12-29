@@ -1,0 +1,44 @@
+{{!-- One effect of the effects list: the actor's own or, with `effect.item`, a passive of that item. --}}
+<div class="item effect{{#if (or (not effect.enabled) (eq effect.state 'ineligible'))}} effect-disabled{{/if}}{{#if (or (eq effect.state 'missingTarget') (eq effect.state 'noSkillChosen'))}} effect-unbound{{/if}}" data-effect-id="{{effect.id}}"
+     {{#if effect.item}}data-item-id="{{effect.item.id}}"{{/if}}>
+  <img class="effect-icon" src="{{effect.img}}" alt="{{effect.name}}">
+  <a class="item-name" data-action="toggleEffectRulesText" aria-expanded="{{effect.expanded}}"
+     data-tooltip="{{ localize 'OQ.Effects.ShowRulesText' }}">
+    <i class="fas {{#if effect.expanded}}fa-caret-down{{else}}fa-caret-right{{/if}}"></i> {{effect.name}}
+  </a>
+  {{#if effect.item}}
+    <div class="effect-source source-item">
+      <span class="source-name">{{effect.item.name}}</span>
+      {{#if effect.item.state}}
+        <span>({{ localize (concat 'OQ.Labels.ItemStates.' effect.item.state) }})</span>
+      {{/if}}
+    </div>
+  {{else}}
+    <div class="effect-source">{{effect.sourceName}}</div>
+  {{/if}}
+  <div class="effect-state"{{#if effect.ineligibleHint}} data-tooltip="{{effect.ineligibleHint}}"{{/if}}>{{ localize (concat 'OQ.Effects.States.' effect.state) }}</div>
+  {{#if @root.editable}}
+    <a class="effect-toggle" data-action="toggleEffect"
+       data-tooltip="{{ localize (ifThen effect.enabled 'OQ.Effects.Disable' 'OQ.Effects.Enable') }}">
+      <i class="fas {{#if effect.enabled}}fa-toggle-on{{else}}fa-toggle-off{{/if}}"></i></a>
+  {{/if}}
+  <a class="item-edit" data-action="editEffect" data-tooltip="{{ localize 'OQ.Effects.EditEffect' }}"><i
+      class="fas fa-edit"></i></a>
+  {{#if (and @root.editable (not effect.item))}}
+    <a class="item-delete" data-action="deleteEffect" data-tooltip="{{ localize 'OQ.Effects.DeleteEffect' }}"><i
+        class="fas fa-trash"></i></a>
+  {{/if}}
+</div>
+{{#if effect.markers.length}}
+  <div class="effect-conditions{{#if (or (not effect.enabled) (eq effect.state 'ineligible'))}} effect-disabled{{/if}}">
+    {{#each effect.markers as |marker|}}
+      <span class="condition-marker"><img src="{{marker.img}}" alt="">{{ localize marker.label }}</span>
+    {{/each}}
+  </div>
+{{/if}}
+{{#if effect.expanded}}
+  <div class="effect-rules-text" data-effect-id="{{effect.id}}"
+       {{#if effect.item}}data-item-id="{{effect.item.id}}"{{/if}}>
+    {{#if effect.rulesText}}{{{effect.enrichedRulesText}}}{{else}}<p class="hint">{{ localize 'OQ.Effects.NoRulesText' }}</p>{{/if}}
+  </div>
+{{/if}}

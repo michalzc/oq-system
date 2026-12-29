@@ -1,5 +1,5 @@
 import { DURATION_CLOCKS, TIME_UNITS } from '../utils/applied-effects.js';
-import { EFFECT_ROLES, SKILL_TEST_SELECTORS } from '../utils/effect-vocabulary.js';
+import { EFFECT_ROLES, ITEM_STATES, SKILL_TEST_SELECTORS } from '../utils/effect-vocabulary.js';
 
 const fields = foundry.data.fields;
 
@@ -56,6 +56,12 @@ export class OQEffectDataModel extends foundry.data.ActiveEffectTypeDataModel {
       // What an item-borne effect does (`EFFECT_ROLES`), which also fixes its `transfer`. Absent on actor effects and
       // on item effects stored before v0.9.
       role: new fields.StringField({ required: false, blank: false, choices: () => Object.keys(EFFECT_ROLES) }),
+      // On owner passives: the item states in which the passive works (`eligibleStates`). Absent means the defaults of
+      // the item's type; empty means none. Absent on other effects.
+      eligibleStates: new fields.SetField(
+        new fields.StringField({ blank: false, choices: () => [...new Set(Object.values(ITEM_STATES).flat())] }),
+        { required: false, initial: undefined },
+      ),
       // How long an applied copy of a template lasts. Kept out of core's duration fields so core never tracks or
       // expires a template. Absent on other effects.
       templateDuration: new fields.SchemaField(

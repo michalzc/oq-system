@@ -146,6 +146,12 @@
     text. The toggle enables or disables the effect, the edit icon opens the effect editor and the trash icon deletes
     the effect immediately, without confirmation. Disabled effects stay in the list, marked <em>Disabled</em>, and
     change nothing until enabled again.</p>
+<p>Below them, <strong>Effects from items</strong> lists the owner passives of the actor's weapons, armour and
+    equipment, when it has any (see <em>Owner passives</em> on the <em>Items</em> page). Each row shows the item it
+    comes from with the item's state, such as <em>Ring of protection (Carried)</em>, and whether the effect works:
+    <em>Disabled</em> when its switch is off, <em>Ineligible</em> when the item is in none of the states in which it
+    works; hover over <em>Ineligible</em> to see those states. The toggle and the edit icon change the effect on the
+    item itself. To delete it, open the item.</p>
 <p>When the actor has active conditions, the list opens with a <strong>condition summary</strong>: one chip per
     condition, with its icon and name. Hover over a chip to read the condition's rules summary and what supplies it:
     its standalone marker, another effect in the list, or an effect of one of the actor's items,
@@ -161,10 +167,12 @@
 <ul>
     <li><strong>Name</strong> and <strong>icon</strong> in the header.</li>
     <li><strong>Source</strong>: where the effect came from, such as the spell's name. It is plain text, so it stays
-        readable even when the spell is gone.</li>
+        readable even when the spell is gone. An owner passive has no such field: its source is its item.</li>
     <li><strong>Disabled</strong>: the same as the toggle in the effects list.</li>
     <li><strong>Rules text</strong>: what the effect does in play, shown when the row is expanded in the effects
         list.</li>
+    <li><strong>Works while</strong>, on an owner passive only: the item states in which it works. See <em>Owner
+        passives</em> on the <em>Items</em> page.</li>
     <li><strong>Changes</strong>: the values the effect changes. <strong>Add change</strong> adds a row; the trash
         icon removes one. Each row has a target, an operation and a value. The editor offers only the targets the
         system supports: <strong>Armour points</strong>, <strong>Movement rate</strong>, each characteristic, from
@@ -255,13 +263,15 @@
 <p>A negative change lowers the current points the same way, but never below zero, and points lost to that limit are
     not remembered: −8 on HP 6/10 gives 0/2, and ending the effect gives 8/10. Likewise, a creature that dropped to 2/14
     under the +4 effect is at 0/10 when it ends.</p>
-<p>Points move only when an effect is created, edited, enabled, disabled or deleted. Reloading the world never
-    repeats the adjustment, and temporary Hit Points and Magic Points are never touched. Changing a characteristic or a
-    modifier in the Characteristics or Attributes dialogue (or a characteristic on the NPC sheet) is not an effect: it
-    changes the maximum, and only lowers the current points shown if they would be above it.</p>
+<p>Points move only when an effect on the actor is created, edited, enabled, disabled or deleted. Reloading the world
+    never repeats the adjustment, and temporary Hit Points and Magic Points are never touched. Changing a characteristic
+    or a modifier in the Characteristics or Attributes dialogue (or a characteristic on the NPC sheet) is not an effect:
+    it changes the maximum, and only lowers the current points shown if they would be above it.</p>
 <p>The points that move are those of the actor holding the effect. An effect on an actor in the sidebar also changes
     the maximum of its unlinked tokens, but a token whose own Hit Points or Magic Points were already changed keeps its
     current points: adjust them by hand, or put the effect on the token instead.</p>
+<p>An owner passive of an item (see the <em>Items</em> page) changes the maximum only: the current points do not move
+    with it, and are only shown lower if they would be above the maximum. Adjust them by hand if you need to.</p>
 <p>POW is different: effects on POW change neither the maximum nor the current Magic Points. Use <em>Magic Points
     maximum</em> when a rule changes the capacity itself.</p>
 

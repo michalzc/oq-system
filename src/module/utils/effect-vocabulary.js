@@ -209,14 +209,20 @@ export const ACTOR_TARGETS = TEMPLATE_TARGETS;
 
 /**
  * The roles an item-borne effect may have, each with whether it transfers to the item's owner and the targets it may
- * name. "This item" changes only the weapon bearing it. "Apply to recipient" is a dormant template: it never counts
- * anywhere, enabled or not, until a cast places a copy of it on a recipient.
+ * name. "This item" changes only the weapon bearing it. "Owner while active" is an owner passive: it changes the actor
+ * owning the item while the item is in an eligible state (`passiveInactiveReason`). "Apply to recipient" is a dormant
+ * template: it never counts anywhere, enabled or not, until a cast places a copy of it on a recipient.
  */
 export const EFFECT_ROLES = Object.freeze({
   thisItem: {
     label: 'OQ.Effects.Roles.thisItem',
     transfer: false,
     targets: Object.freeze(['weaponHit', 'weaponDamage']),
+  },
+  ownerWhileActive: {
+    label: 'OQ.Effects.Roles.ownerWhileActive',
+    transfer: true,
+    targets: ACTOR_TARGETS,
   },
   applyToRecipient: {
     label: 'OQ.Effects.Roles.applyToRecipient',
@@ -234,6 +240,73 @@ export const EFFECT_ROLES = Object.freeze({
  */
 export function isTemplate(effect) {
   return EFFECT_ROLES[effect.system?.role]?.dormant ?? false;
+}
+
+/** The states each item type with states may be in, in the order the sheets list them. */
+export const ITEM_STATES = Object.freeze({
+  weapon: Object.freeze(['readied', 'carried', 'stored', 'natural']),
+  armour: Object.freeze(['worn', 'carried', 'stored', 'natural']),
+  equipment: Object.freeze(['readied', 'carried', 'stored']),
+});
+
+/** The states in which each item type's passives work unless their definition says otherwise. */
+const DEFAULT_ELIGIBLE_STATES = Object.freeze({
+  weapon: Object.freeze(['readied', 'natural']),
+  armour: Object.freeze(['worn', 'natural']),
+  equipment: Object.freeze(['readied']),
+});
+
+/**
+ * Whether an effect is an owner passive, which an item supplies to the actor owning it.
+ * @param {object} effect plain effect data or an effect document
+ * @returns {boolean}
+ */
+export function isPassive(effect) {
+  return effect.system?.role === 'ownerWhileActive';
+}
+
+/**
+ * The item states in which a passive works: those its definition stores, or the defaults of its item's type.
+ * @param {object} effect plain effect data or an effect document
+ * @param {string} itemType
+ * @returns {string[]|undefined} undefined for item types without states, whose passives only their switch turns off
+ */
+export function eligibleStates(effect, itemType) {
+  if (!ITEM_STATES[itemType]) return undefined;
+  return [...(effect.system?.eligibleStates ?? DEFAULT_ELIGIBLE_STATES[itemType])];
+}
+
+/**
+ * Why a passive does not work: its switch is off, or its item is in no eligible state.
+ * @param {object} effect plain effect data or an effect document
+ * @param {{type: string, system: {state?: string}}} item the item bearing it, plain data or a document
+ * @returns {'disabled'|'ineligible'|undefined} undefined for a working passive and for effects of other roles
+ */
+export function passiveInactiveReason(effect, item) {
+  if (!isPassive(effect)) return undefined;
+  if (effect.disabled) return 'disabled';
+  const states = eligibleStates(effect, item.type);
+  return !states || states.includes(item.system.state) ? undefined : 'ineligible';
+}
+
+/**
+ * What tells an effect apart among all those reaching one actor. Copies of an item keep the IDs of its effects, so a
+ * passive's includes its item's.
+ * @param {object} effect plain effect data or an effect document
+ * @returns {string}
+ */
+export function effectKey(effect) {
+  const id = effect.id ?? effect._id;
+  return isPassive(effect) && effect.parent ? `${effect.parent.id}.${id}` : id;
+}
+
+/**
+ * Where an effect is shown to come from: the item of a passive, the stored source name of any other effect.
+ * @param {object} effect plain effect data or an effect document
+ * @returns {string}
+ */
+export function effectSource(effect) {
+  return (isPassive(effect) && effect.parent?.name) || (effect.system?.sourceName ?? '');
 }
 
 /**

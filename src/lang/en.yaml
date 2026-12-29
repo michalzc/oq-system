@@ -241,8 +241,12 @@ OQ:
     EditEffect: Edit effect
     EditorLabel: OpenQuest effect editor
     Effects: Effects
+    EligibleStates: Works while
+    EligibleStatesHint: The item states in which its owner gets the effect. With none ticked it never works.
     Enable: Enable
+    IneligibleHint: 'The item is not in an eligible state. The effect works while the item is: {states}.'
     InvalidDamageTerms: 'Not a damage term: {terms}. Use dice and numbers, such as 1D4, +2 or -1.'
+    ItemPassives: Effects from items
     Learned: Learned, without effects
     Minimum: Minimum
     MissingSkillOption: Missing skill (deleted)
@@ -255,6 +259,7 @@ OQ:
     NewEffect: New effect
     NoChanges: No changes. The effect is a reminder only.
     NoEffects: No effects
+    NoEligibleStatesHint: No eligible state is ticked in the effect, so it never works.
     NoRulesText: No rules text.
     Operation: Operation
     Operations:
@@ -269,11 +274,13 @@ OQ:
     Roles:
       none: No role
       applyToRecipient: Apply to recipient
+      ownerWhileActive: Owner while active
       thisItem: This item
     RoleHint:
       applyToRecipient: >-
         A template, dormant on this spell: neither the spell nor its owner is affected. A successful cast records it,
         and applying the cast gives the recipient its own copy.
+      ownerWhileActive: Changes the actor owning this item, while the item is in one of the states ticked below.
       thisItem: Changes only this item, wherever it goes. Its owner is unaffected.
     RulesText: Rules text
     Selector: Applies to
@@ -324,6 +331,7 @@ OQ:
     States:
       disabled: Disabled
       enabled: Enabled
+      ineligible: Ineligible
       missingTarget: Missing target
       noSkillChosen: No skills chosen
     Target: Target

@@ -1,6 +1,9 @@
 <section class="tab effect-details scrollable{{#if tab.active}} active{{/if}}" data-group="{{tab.group}}" data-tab="{{tab.id}}">
-  {{formGroup systemFields.sourceName name='system.sourceName' value=source.system.sourceName rootId=rootId
-              label=(localize 'OQ.Effects.SourceName') hint=(localize 'OQ.Effects.SourceNameHint')}}
+  {{!-- A passive is shown to come from its item. --}}
+  {{#unless isPassive}}
+    {{formGroup systemFields.sourceName name='system.sourceName' value=source.system.sourceName rootId=rootId
+                label=(localize 'OQ.Effects.SourceName') hint=(localize 'OQ.Effects.SourceNameHint')}}
+  {{/unless}}
   {{formGroup fields.disabled value=source.disabled rootId=rootId label=(localize 'OQ.Effects.States.disabled')}}
   {{formGroup fields.description value=source.description rootId=rootId label=(localize 'OQ.Effects.RulesText')}}
   {{#if role}}
@@ -11,6 +14,12 @@
     </div>
   {{else if isItemEffect}}
     {{formGroup fields.transfer value=source.transfer rootId=rootId}}
+  {{/if}}
+
+  {{#if eligibleStates}}
+    {{formGroup systemFields.eligibleStates name='system.eligibleStates' type='checkboxes' localize=true rootId=rootId
+                value=eligibleStates.value choices=eligibleStates.choices
+                label=(localize 'OQ.Effects.EligibleStates') hint=(localize 'OQ.Effects.EligibleStatesHint')}}
   {{/if}}
 
   {{#if templateDuration}}

@@ -10,7 +10,7 @@ import {
 } from '../src/module/utils/effect-calculations.js';
 import { ACTOR_TARGETS } from '../src/module/utils/effect-vocabulary.js';
 import { SrdRules } from '../src/module/consts/rules-config.js';
-import { effect, ap, mr, weaponDamageChange, thisItem, skillTest, selectedTest } from './helpers/effects.js';
+import { effect, ap, mr, weaponDamageChange, thisItem, passive, skillTest, selectedTest } from './helpers/effects.js';
 
 function characteristic(target, type, value, minimum) {
   return { key: '', target, type, value, ...(minimum === undefined ? {} : { minimum }), phase: 'initial' };
@@ -51,6 +51,36 @@ describe('effect-calculations.js', function () {
       const changes = activeEffectChanges([effect('new', 'New effect', [ap('add', 0), ap('multiply', 1)])]);
 
       assert.deepStrictEqual(changes, []);
+    });
+  });
+
+  describe('#activeEffectChanges() for owner passives', function () {
+    const ringOf = (id, definition) => ({ ...definition, parent: { id, name: `Ring ${id}` } });
+    const ward = passive('ward', 'Protection', [ap('add', 2)], { sourceName: 'Temple' });
+
+    it('names the item as the source and tells copies of one definition on two items apart', function () {
+      const changes = activeEffectChanges([ringOf('A', ward), ringOf('B', ward)]);
+
+      assert.deepStrictEqual(
+        changes.map(({ effectId, sourceName }) => [effectId, sourceName]),
+        [
+          ['A.ward', 'Ring A'],
+          ['B.ward', 'Ring B'],
+        ],
+      );
+      assert.strictEqual(attributeContribution('ap', 1, changes).value, 5);
+    });
+
+    it('leaves out a suppressed passive', function () {
+      assert.deepStrictEqual(activeEffectChanges([{ ...ringOf('A', ward), active: false }]), []);
+    });
+
+    it("adds a weapon's own passive to every weapon once, not again as its item-local term", function () {
+      const fury = { ...passive('fury', 'Fury', [weaponDamageChange('+1')]), parent: { id: 'axe', name: 'Axe' } };
+      const changes = activeEffectChanges([fury]);
+
+      assert.strictEqual(weaponDamage({ formula: '1d8', dm: '' }, changes, [fury]).formula, '1d8 +1');
+      assert.strictEqual(weaponDamage({ formula: '1d6', dm: '' }, changes, []).formula, '1d6 +1');
     });
   });
 

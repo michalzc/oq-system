@@ -1,6 +1,13 @@
 import { endedReceiptTime } from '../utils/applied-effects.js';
 import { effectListEntry } from '../utils/effect-editing.js';
-import { effectTargets, isOpenQuestChange, roleTransfer } from '../utils/effect-vocabulary.js';
+import {
+  effectTargets,
+  eligibleStates,
+  isOpenQuestChange,
+  isPassive,
+  passiveInactiveReason,
+  roleTransfer,
+} from '../utils/effect-vocabulary.js';
 import { skillIdentity } from '../utils/utils.js';
 
 /**
@@ -38,11 +45,17 @@ export class OQActiveEffect extends foundry.documents.ActiveEffect {
     return super._fromStatusEffect(statusId, effectData, options);
   }
 
-  /** An effect with a role transfers as its role requires, whatever its data says. */
+  /**
+   * An effect with a role transfers as its role requires, whatever its data says. A new passive on an item stores the
+   * default eligible states of the item's type.
+   */
   async _preCreate(data, options, user) {
     if ((await super._preCreate(data, options, user)) === false) return false;
     const transfer = roleTransfer(this._source);
     if (transfer !== undefined && transfer !== this._source.transfer) this.updateSource({ transfer });
+    if (this.parent?.documentName !== 'Item' || !isPassive(this._source) || this._source.system.eligibleStates) return;
+    const states = eligibleStates(this._source, this.parent.type);
+    if (states) this.updateSource({ system: { eligibleStates: states } });
   }
 
   /** An update never gives an effect with a role another `transfer` than its role requires. */
@@ -103,17 +116,43 @@ export class OQActiveEffect extends foundry.documents.ActiveEffect {
     return !isOpenQuestChange(change) && super.shouldApplyChange(change, options);
   }
 
+  /**
+   * A passive is also suppressed while its item is in no eligible state. The item's stored state is read, as the actor
+   * collects passives before its items are prepared.
+   * @override
+   */
+  get isSuppressed() {
+    if (super.isSuppressed) return true;
+    return this.parent?.documentName === 'Item' && passiveInactiveReason(this, this.parent._source) === 'ineligible';
+  }
+
   /** The change targets this effect may name, by its role or its parent. See `effectTargets`. */
   get targets() {
     return effectTargets(this._source, this.parent?.documentName);
   }
 
   /**
-   * What the effects list and the editor show, read from the stored data. On an actor, named skill selectors are
-   * resolved against its skills. See `effectListEntry`.
+   * What the effects list and the editor show, read from the stored data. On an actor, and on a passive of its item,
+   * named skill selectors are resolved against its skills. See `effectListEntry`.
    */
   get listEntry() {
-    return effectListEntry(this._source, this.targets, { skills: this.ownerSkills });
+    const item = this.parent?.documentName === 'Item' ? this.parent._source : undefined;
+    return effectListEntry(this._source, this.targets, { skills: this.ownerSkills, item });
+  }
+
+  /**
+   * For a passive that its item's state alone keeps from working, a sentence naming the states in which it works.
+   * @returns {string|undefined}
+   */
+  get ineligibleHint() {
+    if (this.parent?.documentName !== 'Item') return undefined;
+    if (passiveInactiveReason(this._source, this.parent._source) !== 'ineligible') return undefined;
+    const states = eligibleStates(this._source, this.parent.type);
+    if (!states.length) return game.i18n.localize('OQ.Effects.NoEligibleStatesHint');
+    const labels = states.map((state) => game.i18n.localize(`OQ.Labels.ItemStates.${state}`));
+    return game.i18n.format('OQ.Effects.IneligibleHint', {
+      states: game.i18n.getListFormatter({ type: 'disjunction' }).format(labels),
+    });
   }
 
   /**
@@ -141,13 +180,14 @@ export class OQActiveEffect extends foundry.documents.ActiveEffect {
   }
 
   /**
-   * The skills of the actor owning this effect, by name, which named and standard skill selectors may resolve against.
-   * Undefined on an item effect.
+   * The skills of the actor this effect changes, by name, which named and standard skill selectors may resolve against:
+   * the actor holding it or, for a passive, owning its item. Undefined on other item effects.
    * @returns {Array<{id: string, name: string, slug: string}>|undefined}
    */
   get ownerSkills() {
-    return owningActor(this.parent)
-      ?.items.filter((item) => item.type === 'skill')
+    const actor = isPassive(this) ? this.actor : owningActor(this.parent);
+    return actor?.items
+      .filter((item) => item.type === 'skill')
       .map(skillIdentity)
       .sort((a, b) => a.name.localeCompare(b.name));
   }

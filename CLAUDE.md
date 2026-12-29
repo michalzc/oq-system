@@ -76,8 +76,8 @@ config maps, `documentTypes` in `src/system.yaml`, and `src/lang/en.yaml` (`TYPE
 
 **Data preparation order** (`document/actor/base-actor.js`) is deliberate:
 
-1. `prepareBaseData` — reads the actor's active effect changes once (`effectChanges`), then attributes that need only
-   characteristics and those changes (e.g. movement rate).
+1. `prepareBaseData` — reads the active changes of the actor's effects and its items' owner passives once
+   (`effectChanges`), then attributes that need only characteristics and those changes (e.g. movement rate).
 2. `prepareEmbeddedDocuments` — items prepared in dependency order (skills before weapons/spells that reference them).
    Items may read only `actor.getDataForItems()` (level-1 attributes plus skills prepared so far).
 3. `prepareDerivedData` — attributes that need prepared items (e.g. armour points).

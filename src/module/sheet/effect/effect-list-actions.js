@@ -1,6 +1,7 @@
 /**
  * Action handlers of the effects lists on actor and item sheets, called with the sheet as `this`. Each row carries
- * `data-effect-id`, naming an effect of the sheet's document.
+ * `data-effect-id`, naming an effect of the sheet's document or, with `data-item-id`, of that item of the sheet's
+ * actor.
  */
 
 /**
@@ -10,8 +11,9 @@
  * @returns {ActiveEffect|undefined}
  */
 export function effectFromElement(sheet, element) {
-  const effectId = element.closest('[data-effect-id]')?.dataset.effectId;
-  return effectId ? sheet.document.effects.get(effectId) : undefined;
+  const { effectId, itemId } = element.closest('[data-effect-id]')?.dataset ?? {};
+  const bearer = itemId ? sheet.document.items.get(itemId) : sheet.document;
+  return effectId ? bearer?.effects.get(effectId) : undefined;
 }
 
 export function editEffect(event, target) {

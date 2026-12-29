@@ -7,6 +7,7 @@ import {
   mr,
   weaponDamageChange,
   thisItem,
+  passive,
   skillTest,
   selectedTest,
   onAthletics,
@@ -52,6 +53,16 @@ describe('effect-editing.js', function () {
         changes: [],
         otherChanges: [],
       });
+    });
+
+    it('shows a passive as ineligible while its item is in another state, and as disabled when switched off', function () {
+      const ward = passive('ward', 'Protection', [ap('add', 2)]);
+      const stateOf = (definition, state) =>
+        effectListEntry(definition, undefined, { item: { type: 'equipment', system: { state } } }).state;
+
+      assert.strictEqual(stateOf(ward, 'readied'), 'enabled');
+      assert.strictEqual(stateOf(ward, 'carried'), 'ineligible');
+      assert.strictEqual(stateOf({ ...ward, disabled: true }, 'carried'), 'disabled');
     });
 
     it('keeps a disabled effect listed with a disabled state', function () {

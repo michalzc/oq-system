@@ -504,7 +504,7 @@ describe('Spell casting', function () {
         effectTest,
         getRollValues: () => ({ value: 50, mod: 0, ...skillTestContributions(effectTest, effectChanges) }),
       };
-      return Object.assign(caster, { effects, getDataForItems: () => ({ effectChanges }) });
+      return Object.assign(caster, { effects, items: { contents: [] }, getDataForItems: () => ({ effectChanges }) });
     }
 
     const ironmind = effect('Ironmind', [change(20, { conditional: true, condition: 'Against mental magic' })]);

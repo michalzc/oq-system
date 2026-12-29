@@ -8,7 +8,7 @@ import {
   effectiveCharacteristics,
   normalMaximums,
 } from '../../utils/effect-calculations.js';
-import { ACTOR_TARGETS } from '../../utils/effect-vocabulary.js';
+import { ACTOR_TARGETS, isPassive } from '../../utils/effect-vocabulary.js';
 import { declaredOrder, getDeclaration } from '../../utils/initiative.js';
 import {
   adjustForMaximumChange,
@@ -90,10 +90,27 @@ export class OQBaseActor extends Actor {
    */
   prepareBaseData() {
     super.prepareBaseData();
-    // The OpenQuest changes of the actor's own effects, read once per preparation. Items read their own effects.
-    this.effectChanges = activeEffectChanges(this.effects, ACTOR_TARGETS);
+    // The OpenQuest changes of the effects changing this actor, read once per preparation. Items read their own "this
+    // item" effects.
+    this.effectChanges = activeEffectChanges(this.changingEffects, ACTOR_TARGETS);
     this.applyCharacteristicEffects();
     assignAttributes(this.system.attributes, this.calculateBaseAttributes());
+  }
+
+  /**
+   * The owner passives of the actor's items, active or not. They stay on their items: the actor holds no copy.
+   * @returns {OQActiveEffect[]}
+   */
+  get itemPassives() {
+    return this.items.contents.flatMap((item) => item.effects.filter(isPassive));
+  }
+
+  /**
+   * The effects whose OpenQuest changes and reminders reach this actor, active or not: its own and its items' passives.
+   * @returns {OQActiveEffect[]}
+   */
+  get changingEffects() {
+    return [...this.effects, ...this.itemPassives];
   }
 
   /**

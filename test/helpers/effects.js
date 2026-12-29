@@ -21,6 +21,16 @@ export function thisItem(id, name, changes, extra = {}) {
   return { ...definition, transfer: false, system: { ...definition.system, role: 'thisItem' } };
 }
 
+/** A definition on an item that applies to the item's owner while the item is in an eligible state. */
+export function passive(id, name, changes, { eligibleStates, ...extra } = {}) {
+  const definition = effect(id, name, changes, extra);
+  return {
+    ...definition,
+    transfer: true,
+    system: { ...definition.system, role: 'ownerWhileActive', ...(eligibleStates && { eligibleStates }) },
+  };
+}
+
 /** A test modifier on the skill with the given item ID. */
 export function skillTest(skillId, value) {
   return {

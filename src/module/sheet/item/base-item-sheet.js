@@ -1,5 +1,6 @@
 import _ from 'lodash-es';
 import { OQActiveEffect } from '../../document/active-effect.js';
+import { EFFECT_ROLES } from '../../utils/effect-vocabulary.js';
 import { deleteEffect, editEffect, toggleEffect } from '../effect/effect-list-actions.js';
 
 export class OQBaseItemSheet extends foundry.applications.api.HandlebarsApplicationMixin(
@@ -32,8 +33,8 @@ export class OQBaseItemSheet extends foundry.applications.api.HandlebarsApplicat
   };
 
   /**
-   * The roles (`EFFECT_ROLES`) of the effects this item type can bear. A sheet with any shows an Effects section, and
-   * new effects get the first.
+   * The roles (`EFFECT_ROLES`) of the effects this item type can bear. A sheet with any shows an Effects section, with
+   * a button for each that adds an effect of that role.
    * @type {string[]}
    */
   static EFFECT_ROLE_KEYS = [];
@@ -59,6 +60,8 @@ export class OQBaseItemSheet extends foundry.applications.api.HandlebarsApplicat
       enrichedDescription,
       bearsEffects: this.constructor.EFFECT_ROLE_KEYS.length > 0,
       effects: this.constructor.EFFECT_ROLE_KEYS.length ? this.prepareEffects() : [],
+      effectRoles: this.constructor.EFFECT_ROLE_KEYS.map((key) => ({ key, label: EFFECT_ROLES[key].label })),
+      choosesEffectRole: this.constructor.EFFECT_ROLE_KEYS.length > 1,
     });
   }
 
@@ -70,14 +73,15 @@ export class OQBaseItemSheet extends foundry.applications.api.HandlebarsApplicat
     return _.sortBy(this.item.effects.contents, (effect) => effect.name).map((effect) => ({
       ...effect.listEntry,
       id: effect.id,
+      ineligibleHint: effect.ineligibleHint,
       roleLabel: `OQ.Effects.Roles.${effect._source.system.role ?? 'none'}`,
     }));
   }
 
-  static async onAddEffect(event) {
+  static async onAddEffect(event, target) {
     event.preventDefault();
-    const [role] = this.constructor.EFFECT_ROLE_KEYS;
-    if (!this.isEditable || !role) return;
+    const { role } = target.dataset;
+    if (!this.isEditable || !this.constructor.EFFECT_ROLE_KEYS.includes(role)) return;
     await OQActiveEffect.createOn(this.item, { system: { role } });
   }
 

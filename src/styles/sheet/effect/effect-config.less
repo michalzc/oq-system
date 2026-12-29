@@ -8,6 +8,11 @@
     border: 1px solid @base-color;
   }
 
+  // Form inputs fill their column, which would push the boxes over their labels.
+  multi-checkbox input[type='checkbox'] {
+    width: auto;
+  }
+
   .oq-changes {
     ol {
       margin: 0;

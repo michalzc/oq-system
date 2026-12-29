@@ -87,7 +87,11 @@ describe('Special ability tests', function () {
 
   function ability(formula, effects) {
     const effectChanges = activeEffectChanges(effects);
-    const parent = { type: 'npc', effects, getDataForItems: () => ({ int: 12, pow: 10, effectChanges }) };
+    const parent = {
+      type: 'npc',
+      changingEffects: effects,
+      getDataForItems: () => ({ int: 12, pow: 10, effectChanges }),
+    };
     return Object.assign(new OQSpecialAbility(), { name: 'Gaze', parent, effects: [], system: { formula } });
   }
 

@@ -1,12 +1,15 @@
 ---
 id: OQ-40
 title: 'actor-effects 15: Owner passives from weapons, armour and equipment'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-25T01:33:18Z'
-updated_date: '2026-12-29T01:40:32Z'
+updated_date: '2026-12-29T02:21:14Z'
 field_updated_at:
   content: '2026-12-29T01:40:32.659Z'
+  status: '2026-12-29T02:21:14.630Z'
+  assignee: '2026-12-29T02:21:14.630Z'
 labels:
   - chunk:Itm2
   - ready-for-agent
@@ -21,6 +24,9 @@ ordinal: 40000
 workflow_history:
   - at: '2026-12-25T01:33:20Z'
     status: To Do
+  - at: '2026-12-29T02:21:14Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
