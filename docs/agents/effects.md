@@ -30,14 +30,16 @@ The pure rules live in four modules of `src/module/utils/`. Of these four, each 
 
 - `effect-vocabulary.js` has the target vocabulary (`EFFECT_TARGETS`) and target sets (`TEMPLATE_TARGETS`,
   `ACTOR_TARGETS`), selector types (`SKILL_SELECTORS`: named `skill` by item ID, `standard` by name slug, `group`,
-  `characteristic` and `all`; templates offer all but `skill`), and `STANDARD_SKILLS` (the 31 basic-skill names and slugs aligned with the basic-skills pack).
+  `characteristic` and `all`; templates offer all but `skill`), and `STANDARD_SKILLS` (the 31 basic-skill names and
+  slugs aligned with the basic-skills pack).
 - `effectListEntry` resolves list/editor state and `missingTarget`; `effectChangesToSave`/`changeSelector` normalise
   saved selectors; `activeEffectChanges` filters dormant/disabled changes; `skillTestContributions`,
   `weaponTestContributions`, `attributeContribution`, `combatOrder` and `weaponDamage` calculate results.
 - `conditional` skill test changes stay in `effectChanges` but out of every prepared modifier. `skillTestOptions` lists
   the matching ones and the test's reminders at roll time (`OQBaseItem#getTestOptions`, for items with an
-  `effectTest`: skills, weapons, spells cast with magic points and abilities whose formula gives a
-  value); `withConditionalChoices` adds the ones ticked in the dialog (`openTestDialog`) to the roll data. A selection is never stored on the effect.
+  `effectTest`: skills, weapons, spells cast with magic points and abilities whose formula gives a value);
+  `withConditionalChoices` adds the ones ticked in the dialog (`openTestDialog`) to the roll data. A selection is never
+  stored on the effect.
 - `OQBaseActor#prepareBaseData` reads actor effect changes once into `effectChanges` before items prepare. Skills
   prepare before weapons and spell casting; `OQSkill#prepareDerivedData` sets `system.slug = makeSlug(this.name)` before
   `calculateRollValues`, and `skillIdentity()` supplies `{ id, slug }` to the test descriptor (`EffectTest`), which also
@@ -47,6 +49,9 @@ The pure rules live in four modules of `src/module/utils/`. Of these four, each 
   `OQActiveEffect#ownerSkills` includes `slug` for list resolution.
 - `OQActiveEffect` and item docs apply OpenQuest changes only through `effect-calculations.js`, never core key-path
   application (`shouldApplyChange` skips changes with an OpenQuest target). Follow `CLAUDE.md` data preparation order.
+- `OQBaseActor#effectAttribute` gives an attribute's effective value and its tooltip breakdown. Current HP and MP follow
+  a maximum changed by an effect: the client that created, updated or deleted the effect calls
+  `OQBaseActor#followMaximums` once; preparation never moves points.
 
 ## Adding a change target
 

@@ -5,6 +5,7 @@
 // effect editor to the damage card, and that the buttons of a dialog taller than the screen stay visible. No card is
 // posted: a hook keeps its content and prevents the message.
 import { fixtureActors } from './fixture-actors.mjs';
+import { cutOffButtons } from './visible-buttons.mjs';
 
 const SKILL = 'QA Lift';
 const DIALOGS = [
@@ -63,18 +64,6 @@ export default async function rollDialog({ check, defer, until, section, note })
   const target = (card) => Number(/(\d+)$/.exec(text(card?.querySelector('.dice-formula')))?.[1]);
   const modifiers = (element) => text(element.querySelector('.chosen-modifiers'));
 
-  /** The buttons not wholly inside both the screen and their window, which clips what does not fit. */
-  const cutOff = (element) => {
-    const frame = element.getBoundingClientRect();
-    const top = Math.max(frame.top, 0);
-    const bottom = Math.min(frame.bottom, globalThis.innerHeight);
-    return [...element.querySelectorAll('.form-footer button')]
-      .map((button) => ({ action: button.dataset.action, rect: button.getBoundingClientRect() }))
-      .filter(({ rect }) => !rect.height || rect.top < top || rect.bottom > bottom)
-      .map(({ action, rect }) => `${action} at ${rect.top}-${rect.bottom} of ${top}-${bottom}`)
-      .join('; ');
-  };
-
   await section('visible buttons', async () => {
     const actor = await fixtures.create({ name: 'QA tall dialogs', type: 'character' }, (id) => {
       actorIds.add(id);
@@ -116,7 +105,7 @@ export default async function rollDialog({ check, defer, until, section, note })
         dialog.setPosition({ top: globalThis.innerHeight });
         const before = element.offsetHeight;
         await tie(element);
-        return { by: element.offsetHeight - before, cutOff: cutOff(element) };
+        return { by: element.offsetHeight - before, cutOff: cutOffButtons(element) };
       },
       'cancel',
     );
@@ -132,14 +121,14 @@ export default async function rollDialog({ check, defer, until, section, note })
       const tall = await withDialog(
         actor.items.getName(name),
         async (element) => {
-          const opened = cutOff(element);
+          const opened = cutOffButtons(element);
           await tie(element);
           const content = element.querySelector('.dialog-content');
           content.scrollTop = content.scrollHeight;
           const end = element.querySelector('.reminder:last-child').getBoundingClientRect().bottom;
           return {
             opened,
-            tied: cutOff(element),
+            tied: cutOffButtons(element),
             overflows: content.scrollHeight > content.clientHeight,
             endVisible: end <= content.getBoundingClientRect().bottom,
           };

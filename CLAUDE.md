@@ -8,7 +8,8 @@ Plain ES modules bundled by Vite; no TypeScript. Node.js 24 and Yarn 1.
 ## Commands
 
 Work on a topic branch off `master`, for example `feature/OQ-<N>-<slug>`; `master` is protected and the pre-commit
-hook refuses commits there.
+hook refuses commits there. In a new git worktree run `node tools/worktree-setup.mjs` first (Foundry references and
+dependencies); in-world QA needs the main checkout, which holds `foundryvtt-data/`.
 
 ```sh
 yarn install --frozen-lockfile
@@ -81,13 +82,9 @@ config maps, `documentTypes` in `src/system.yaml`, and `src/lang/en.yaml` (`TYPE
    Items may read only `actor.getDataForItems()` (level-1 attributes plus skills prepared so far).
 3. `prepareDerivedData` — attributes that need prepared items (e.g. armour points).
 
-OpenQuest effect changes (those with a `target`) are applied only by the pure `utils/effect-calculations.js`, never by
-core key-path application, and never written back to source; `OQBaseActor#effectAttribute` gives an attribute's
-effective value and its tooltip breakdown. Current HP and MP follow a maximum changed by an effect: the client that
-created, updated or deleted the effect calls `OQBaseActor#followMaximums` once; preparation never moves points. Effect
-data, selectors, applied-effect plans, the Apply dialog and the path of a test roll from item to chat card are mapped in
-[docs/agents/effects.md](docs/agents/effects.md): read it before changing effects, templates, application or test
-dialogs and cards.
+OpenQuest effect changes (those with a `target`) are applied only by the pure `utils/effect-calculations.js` and never
+written back to source. Read [docs/agents/effects.md](docs/agents/effects.md) before changing effects, effect templates,
+the Apply dialog, or test dialogs and cards.
 
 Items compute `system.rollValues` / `system.damageRollValues` in their own `prepareDerivedData`.
 
@@ -142,7 +139,8 @@ references; `test/test-legacy-icons.js` checks they match the themed set.
 
 Mocha with Node `assert` / `expect.js`, run in plain Node without Foundry. Tests import pure modules from
 `src/module/` and stub the globals they need (e.g. `globalThis.CONFIG = { OQ: { RollConfig } }`), so logic meant to
-be tested should stay free of direct Foundry API calls at import time. Recovery code follows
+be tested should stay free of direct Foundry API calls at import time. Take stubs of Foundry classes from
+`test/helpers/foundry.js`: item classes keep the first `Item` stub loaded in a mocha run as their base. Recovery code follows
 `CODING_STANDARDS.md` (Recovery keeps state until success); its tests exercise each failure path named there.
 
 ## Agent skills

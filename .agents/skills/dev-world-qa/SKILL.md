@@ -34,8 +34,9 @@ card's content. Extend it for a change to test dialogs or cards instead of drivi
 
 `effect` creates a disposable actor with leather armour, loads Protection from the spell compendium and applies
 magnitude 2 through a cast card's Apply effect button and dialog, checks the AP change and the stored effect and receipt
-source, then opens Fear, checks its unchecked alternative templates and a disabled Confirm, ticks Shaken, double-clicks
-Apply to check one deterministic effect and receipt are written, and removes the actor. `allowedWorlds` limits it to
+source, then opens Fear, checks its unchecked alternative templates and a disabled Confirm, ticks Shaken, checks
+that Confirm stays visible beside overflowing content, double-clicks it to check one deterministic effect and receipt are
+written, and removes the actor. `allowedWorlds` limits it to
 `oq-dev`. The runner compares document ids, tokens and open windows before and after; both suites record their actor ids
 in the QA fixture record (`localStorage['oq-qa-fixtures:oq-dev:oq']`) before creating them and clear only their own
 entries after deletion succeeds. If fixture cleanup fails, the report names the leftover actor id and keeps that record,
@@ -118,7 +119,8 @@ below remain for exploration and checks that are not automated.
      `a.content-link`, then `drop` on the sheet's `.window-content` with the same `dt`. Check the new item's
      `_stats.compendiumSource`.
 
-   Remove only what your scripts created, by the IDs they returned. The world holds the user's and other tickets'
+   Name hand-made fixtures after the ticket (`QA OQ-36 caster`), so a leftover shows whose it is. Remove only what your
+   scripts created, by the IDs they returned. The world holds the user's and other tickets'
    fixtures, such as encounters in `game.combats` and tokens on the active scene.
 5. **Verify** each step:
    - Prepared values (`actor.system...`) and stored data (`actor.toObject()`). To prove "no stored field changes",
@@ -133,6 +135,8 @@ below remain for exploration and checks that are not automated.
      first: `game.tooltip.activate(element)`. Shoot every sheet type a changed template appears on, one at a time
      and unobstructed: a layout bug hidden behind an overlapping window goes unseen. Fill one row with a long name and
      several values of whatever can repeat; short data hides clipping.
+   - Each dialog the change touches, at `viewport: '1366x768x1'` in its tallest state (long rules text, every choice
+     ticked): its buttons are on the screen and its content scrolls to the end.
    - Every control of a form the change touches, not only the ones the scenario needs: set each `select`/`input`
      and fire `change` on it while a `window` `error` listener records exceptions. Core listeners that throw on a
      change (see `foundry-dev-docs/foundry-14-notes.md`, Active Effects) leave no console warning and no visible trace.
