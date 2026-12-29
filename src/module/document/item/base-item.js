@@ -4,6 +4,7 @@ import { promptTestRoll } from '../../application/test-roll-dialog.js';
 import { promptDamageRoll } from '../../application/damage-roll-dialog.js';
 import { renderTemplate } from '../../utils/utils.js';
 import { skillTestOptions } from '../../utils/effect-calculations.js';
+import { followMaximums } from '../owning-actor.js';
 
 /**
  * @typedef {object} ItemRollValue
@@ -35,6 +36,24 @@ export class OQBaseItem extends Item {
     if (this.parent && this.flags?.oq?.newActor !== undefined) {
       this.updateSource({ flags: { oq: { newActor: new foundry.data.operators.ForcedDeletion() } } });
     }
+  }
+
+  /** @override */
+  static async _onCreateOperation(documents, operation, user) {
+    await super._onCreateOperation(documents, operation, user);
+    await followMaximums(operation, user);
+  }
+
+  /** @override */
+  static async _onUpdateOperation(documents, operation, user) {
+    await super._onUpdateOperation(documents, operation, user);
+    await followMaximums(operation, user);
+  }
+
+  /** @override */
+  static async _onDeleteOperation(documents, operation, user) {
+    await super._onDeleteOperation(documents, operation, user);
+    await followMaximums(operation, user);
   }
 
   prepareDerivedData() {

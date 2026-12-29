@@ -2,8 +2,9 @@
 // ring of protection in the effect editor and checks its AP in every item state, the eligible states ticked in the
 // editor, the "Effects from items" group (state, switch, delete, no clipped text), a missing skill, copies of the
 // ring on the same and another actor, a passive copied onto an actor and, on a temporary scene, two unlinked tokens
-// of one actor. Also a special ability's passive: its section and editor without states, its switch, and a named-skill
-// change copied to another actor and rebound in the editor. Reloads are not covered.
+// of one actor. A ring of life moves current HP with the maximum on a character, an NPC and an unlinked token of each.
+// Also a special ability's passive: its section and editor without states, its switch, and a named-skill change copied
+// to another actor and rebound in the editor. Reloads are not covered.
 import { fixtureActors } from './fixture-actors.mjs';
 
 const RING = 'QA Ring of protection with a long name';
@@ -23,6 +24,8 @@ function ringData(changes = [change('ap', 2)]) {
   };
 }
 
+const hp = ({ system }) => `${system.attributes.hp.value}/${system.attributes.hp.max}`;
+
 const setState = (item, state) => item.update({ 'system.state': state });
 
 /** The rows of the "Effects from items" group whose content does not fit in them. */
@@ -36,6 +39,65 @@ function clippedRows(rows) {
 export default async function itemPassives({ check, defer, until, section, note }) {
   const fixtures = fixtureActors({ defer });
   const createActor = (name, type) => fixtures.create({ name, type }, (id) => note(name, { actorId: id }));
+
+  /** The actors of new unlinked tokens of one actor, on a temporary scene. */
+  async function unlinkedActors(actor, names) {
+    // Not in the fixture record: after a reload in the middle of the suite, delete the scene by hand.
+    const scene = await globalThis.foundry.documents.Scene.implementation.create({
+      name: 'QA item passives',
+      active: false,
+      navigation: false,
+    });
+    defer(() => scene.delete());
+    note(`scene of ${names.join(', ')}`, { sceneId: scene.id });
+    const tokens = [];
+    for (const name of names) {
+      const token = await actor.getTokenDocument({ name, x: 0, y: 0, actorLink: false }, { parent: scene });
+      tokens.push(...(await scene.createEmbeddedDocuments('Token', [token.toObject()])));
+    }
+    return tokens.map((token) => token.actor);
+  }
+
+  /** A ring with +4 HP maximum on an actor at HP 6/10 with 3 temporary HP: each step moves the points once. */
+  async function checkRingOfLife(label, actor) {
+    const steps = [];
+    let updates = 0;
+    const hook = globalThis.Hooks.on('updateActor', (updated) => (updates += updated === actor ? 1 : 0));
+    const step = async (name, operation) => {
+      updates = 0;
+      await operation();
+      steps.push(`${name} ${hp(actor)} (${updates})`);
+    };
+    let ring;
+    const theSwitch = (disabled) => ring.effects.contents[0].update({ disabled });
+    try {
+      await step('create', async () => {
+        [ring] = await actor.createEmbeddedDocuments('Item', [ringData([change('hpMax', 4)])]);
+      });
+      await step('store', () => setState(ring, 'stored'));
+      await step('carry', () => setState(ring, 'carried'));
+      await step('ready', () => setState(ring, 'readied'));
+      await step('switch off', () => theSwitch(true));
+      await step('switch on', () => theSwitch(false));
+      await step('prepare again', () => actor.reset());
+      await step('delete', () => ring.delete());
+    } finally {
+      globalThis.Hooks.off('updateActor', hook);
+    }
+    const expected = [
+      'create 10/14 (1)',
+      'store 6/10 (1)',
+      'carry 6/10 (0)',
+      'ready 10/14 (1)',
+      'switch off 6/10 (1)',
+      'switch on 10/14 (1)',
+      'prepare again 10/14 (0)',
+      'delete 6/10 (1)',
+    ];
+    check(`${label}: a ring of life moves current HP`, steps.join() === expected.join(), steps.join(', '));
+    const { temporary } = actor.system.attributes.hp;
+    check(`${label}: and leaves temporary HP alone`, temporary === 3, `temporary ${temporary}`);
+  }
 
   await section('effect editor', async () => {
     const actor = await createActor('QA passive editor', 'character');
@@ -129,6 +191,23 @@ export default async function itemPassives({ check, defer, until, section, note 
       await until(() => !rows().length, 5000, 'the row to go');
       check(`${type}: deleting the row deletes the effect on the item`, ring.effects.size === 0);
       await actor.sheet.close();
+    });
+  }
+
+  for (const type of KINDS) {
+    await section(`${type} HP`, async () => {
+      const actor = await createActor(`QA passive HP ${type}`, type);
+      await actor.update({
+        'system.characteristics.con': { base: 10, mod: 0 },
+        'system.characteristics.siz': { base: 10, mod: 0 },
+      });
+      await actor.setOrdinaryHp(6);
+      await actor.grantTemporaryPoints('hp', 3);
+      check(`${type}: starts at HP 6/10`, hp(actor) === '6/10', hp(actor));
+      const [unlinked] = await unlinkedActors(actor, [`QA token HP ${type}`]);
+      await checkRingOfLife(type, actor);
+      await checkRingOfLife(`${type}, unlinked token`, unlinked);
+      check(`${type}: the token's ring leaves the actor alone`, hp(actor) === '6/10', hp(actor));
     });
   }
 
@@ -247,20 +326,7 @@ export default async function itemPassives({ check, defer, until, section, note 
     const data = ringData();
     data.system.state = 'carried';
     await actor.createEmbeddedDocuments('Item', [data]);
-    // Not in the fixture record: after a reload in the middle of the suite, delete the scene by hand.
-    const scene = await globalThis.foundry.documents.Scene.implementation.create({
-      name: 'QA item passives',
-      active: false,
-      navigation: false,
-    });
-    defer(() => scene.delete());
-    note('unlinked tokens', { sceneId: scene.id });
-    const tokens = [];
-    for (const name of ['QA token one', 'QA token two']) {
-      const token = await actor.getTokenDocument({ name, x: 0, y: 0, actorLink: false }, { parent: scene });
-      tokens.push(...(await scene.createEmbeddedDocuments('Token', [token.toObject()])));
-    }
-    const [one, two] = tokens.map((token) => token.actor);
+    const [one, two] = await unlinkedActors(actor, ['QA token one', 'QA token two']);
     const rings = [one, two].map((owner) => owner.items.getName(RING));
     check('the tokens share the ring ID', rings[0].id === rings[1].id);
     await setState(rings[0], 'readied');

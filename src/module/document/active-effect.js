@@ -9,17 +9,7 @@ import {
   roleTransfer,
 } from '../utils/effect-vocabulary.js';
 import { skillIdentity } from '../utils/utils.js';
-
-/**
- * The actor whose own effects a parent holds: the parent itself or, for an unlinked token, the synthetic actor of the
- * ActorDelta that core works on. Undefined for an item.
- * @param {Document} [parent]
- * @returns {OQBaseActor|undefined}
- */
-function owningActor(parent) {
-  const actor = parent?.documentName === 'ActorDelta' ? parent.syntheticActor : parent;
-  return actor?.documentName === 'Actor' ? actor : undefined;
-}
+import { followMaximums, owningActor } from './owning-actor.js';
 
 export class OQActiveEffect extends foundry.documents.ActiveEffect {
   /** Core uses it as the initial `img` of new effects; icons come only from the themed set. */
@@ -87,29 +77,19 @@ export class OQActiveEffect extends foundry.documents.ActiveEffect {
   /** @override */
   static async _onCreateOperation(documents, operation, user) {
     await super._onCreateOperation(documents, operation, user);
-    await OQActiveEffect.#followMaximums(operation, user);
+    await followMaximums(operation, user);
   }
 
   /** @override */
   static async _onUpdateOperation(documents, operation, user) {
     await super._onUpdateOperation(documents, operation, user);
-    await OQActiveEffect.#followMaximums(operation, user);
+    await followMaximums(operation, user);
   }
 
   /** @override */
   static async _onDeleteOperation(documents, operation, user) {
     await super._onDeleteOperation(documents, operation, user);
-    await OQActiveEffect.#followMaximums(operation, user);
-  }
-
-  /**
-   * After an operation on an actor's own effects, the client that made it moves current HP and MP with their maximums.
-   * Core awaits the operation callbacks, so whoever awaits the operation finds the points already moved.
-   */
-  static async #followMaximums({ parent }, user) {
-    if (!user?.isSelf) return;
-    const actor = owningActor(parent);
-    if (actor) await actor.followMaximums();
+    await followMaximums(operation, user);
   }
 
   /**

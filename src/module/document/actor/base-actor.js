@@ -496,34 +496,38 @@ export class OQBaseActor extends Actor {
     return this.#updateResource(resource, before, setOrdinaryPoints(before, value).state);
   }
 
-  /** Each resource's points before the operation on this actor's effects that this client is applying, if any. */
-  #statesBeforeEffects;
+  /**
+   * Each resource's points before the operation this client is applying on this actor's items or effects or on its
+   * items' effects, if any.
+   */
+  #statesBeforeOperation;
 
   /** @override */
   _preCreateDescendantDocuments(parent, collection, data, options, userId) {
     super._preCreateDescendantDocuments(parent, collection, data, options, userId);
-    this.#recordStatesBeforeEffects(parent, collection, userId);
+    this.#recordStates(userId);
   }
 
   /** @override */
   _preUpdateDescendantDocuments(parent, collection, changes, options, userId) {
     super._preUpdateDescendantDocuments(parent, collection, changes, options, userId);
-    this.#recordStatesBeforeEffects(parent, collection, userId);
+    this.#recordStates(userId);
   }
 
   /** @override */
   _preDeleteDescendantDocuments(parent, collection, ids, options, userId) {
     super._preDeleteDescendantDocuments(parent, collection, ids, options, userId);
-    this.#recordStatesBeforeEffects(parent, collection, userId);
+    this.#recordStates(userId);
   }
 
   /**
-   * Core calls the `_pre…DescendantDocuments` methods on every client right before it applies an operation, and applies
-   * no other operation until the callback on the effect class, which calls `followMaximums`.
+   * Core calls the `_pre…DescendantDocuments` methods on every client right before it applies an operation, for items,
+   * effects and the effects of items, and applies no other operation until the callback on the item or effect class,
+   * which calls `followMaximums`.
    */
-  #recordStatesBeforeEffects(parent, collection, userId) {
-    if (parent !== this || collection !== 'effects' || userId !== game.user.id) return;
-    this.#statesBeforeEffects = _.fromPairs(
+  #recordStates(userId) {
+    if (userId !== game.user.id) return;
+    this.#statesBeforeOperation = _.fromPairs(
       TEMPORARY_POINT_RESOURCES.map((resource) => {
         const state = this.resourceState(resource);
         return [resource, { ...state, value: this.#pendingPoints.get(resource)?.value ?? state.value }];
@@ -538,14 +542,15 @@ export class OQBaseActor extends Actor {
   #pendingPoints = new Map();
 
   /**
-   * Moves ordinary HP and MP with their normal maximums after this client created, updated or deleted effects of this
-   * actor, in at most one update. Called once per operation by `OQActiveEffect`, and does nothing outside one;
-   * preparation, reloads and other clients never move points.
+   * Moves ordinary HP and MP with their normal maximums after this client created, updated or deleted effects or
+   * items of this actor or effects of its items, in at most one update. Called once per operation by the callbacks of
+   * `OQActiveEffect` and `OQBaseItem` (`document/owning-actor.js`), and does nothing outside one; preparation, reloads
+   * and other clients never move points.
    * @returns {Promise<OQBaseActor|undefined>} undefined when no points moved
    */
   async followMaximums() {
-    const states = this.#statesBeforeEffects;
-    this.#statesBeforeEffects = undefined;
+    const states = this.#statesBeforeOperation;
+    this.#statesBeforeOperation = undefined;
     const changes = {};
     const sent = new Map();
     for (const [resource, before] of Object.entries(states ?? {})) {
