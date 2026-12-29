@@ -128,8 +128,11 @@ The in-world suite `tools/foundry/roll-dialog.mjs` covers the path from dialog t
   Coverage rows live in `docs/packs/documentation/spell-and-ability-coverage/`; system documentation (Magic, Actors,
   Rolls) lives under `docs/packs/documentation/system-documentation/`. Edit those sources, then run `yarn build:docs`
   and commit regenerated `src/packs/documentation/*.yml`. `GLOSSARY.md` defines terms such as **standard skill**.
-- Relevant tests: `test/test-effect-contributions.js` (vocabulary, editing and calculations),
-  `test/test-effect-value-kinds.js`, `test/test-applied-effects.js`, `test/test-apply-transaction.js`,
+- Relevant tests: `test/test-effect-vocabulary.js`; `test/test-effect-editing.js`, `test/test-effect-calculations.js`
+  (attributes, maximums, skill values and weapon damage), `test/test-effect-calculations-skill-tests.js` (modifiers,
+  multipliers, choices and reminders of skill and weapon tests), the last three with fixtures from
+  `test/helpers/effects.js`; `test/test-effect-value-kinds.js`, `test/test-applied-effects.js`,
+  `test/test-apply-transaction.js`,
   `test/test-apply-effect-dialog.js` and `test/test-qa-effect-suite.js` (mock of the `effect` suite). The in-world
   `effect` suite is `tools/foundry/apply-effect.mjs`, run with `start-dev test`; it applies Protection and Fear's
   alternative branch through the real dialog and removes its fixture. Manual recipes live in

@@ -1,5 +1,5 @@
 import assert from 'assert';
-import { VALUE_KINDS } from '../src/module/utils/effect-value-kinds.js';
+import { formatContribution, VALUE_KINDS } from '../src/module/utils/effect-value-kinds.js';
 import { EFFECT_TARGETS } from '../src/module/utils/effect-vocabulary.js';
 import { isReadableValue } from '../src/module/utils/effect-calculations.js';
 
@@ -47,5 +47,26 @@ describe('effect-value-kinds.js', function () {
     assert.strictEqual(damageTerm.applied('0', 'add'), undefined);
     assert.strictEqual(damageTerm.applied('', 'add'), undefined);
     assert.strictEqual(damageTerm.applied('1d4', 'add'), '+1D4');
+  });
+
+  describe('#formatContribution()', function () {
+    it('shows each operation with its amount', function () {
+      assert.deepStrictEqual(
+        [
+          ['add', 3],
+          ['add', -2],
+          ['multiply', 0.5],
+          ['override', 8],
+        ].map(([type, value]) => formatContribution({ type, value })),
+        ['+3', '−2', '×0.5', '= 8'],
+      );
+    });
+
+    it('shows damage terms signed, as the damage formula does', function () {
+      assert.deepStrictEqual(
+        ['1d6', '+2', '-1D4+1', ''].map((value) => formatContribution({ type: 'add', value })),
+        ['+1D6', '+2', '-1D4+1', ''],
+      );
+    });
   });
 });
