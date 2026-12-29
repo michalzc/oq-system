@@ -8,11 +8,13 @@ import {
   isPassive,
   isTemplate,
   ITEM_STATES,
+  roleTransfer,
   selectorTypes,
   SKILL_SELECTORS,
 } from '../../utils/effect-vocabulary.js';
 
 const FormDataExtended = foundry.applications.ux.FormDataExtended;
+const SHOW_ICON = CONST.ACTIVE_EFFECT_SHOW_ICON;
 
 /**
  * The system effect editor, registered as the default sheet for every Active Effect. It edits name, icon, enabled,
@@ -24,7 +26,8 @@ const FormDataExtended = foundry.applications.ux.FormDataExtended;
  * conditions and clocks chunks add them. A skill test change applies to a named skill among the owner's skills, a
  * standard skill from the SRD basic skills, a skill group, the skills based on a characteristic or all skills; a
  * template offers all but the named skill. It may be conditional, with a text saying when it applies. One bound to a
- * deleted or missing skill shows a missing target until repaired.
+ * deleted or missing skill shows a missing target until repaired. Effects that may reach an actor also choose when
+ * their icon shows.
  */
 export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffectConfig {
   static DEFAULT_OPTIONS = {
@@ -137,6 +140,13 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
         perMagnitude,
         templateDuration: isTemplate(this.document._source) && this.#templateDurationContext(perMagnitude),
         isPassive: isPassive(this.document._source),
+        // "This item" effects and templates never reach an actor, so no token would show their icon.
+        offersShowIcon: roleTransfer(this.document._source) !== false,
+        showIconOptions: [
+          { value: SHOW_ICON.ALWAYS, label: game.i18n.localize('OQ.Effects.ShowIconOptions.always') },
+          { value: SHOW_ICON.CONDITIONAL, label: game.i18n.localize('OQ.Effects.ShowIconOptions.conditional') },
+          { value: SHOW_ICON.NEVER, label: game.i18n.localize('OQ.Effects.ShowIconOptions.never') },
+        ],
         eligibleStates: this.#eligibleStatesContext(),
         systemFields: this.document.system.schema.fields,
         offersChanges: this.offersChanges,

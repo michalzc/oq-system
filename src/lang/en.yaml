@@ -326,6 +326,14 @@ OQ:
       streetwise: Streetwise
       trade: Trade
       unarmed-combat: Unarmed Combat
+    ShowIcon: Show icon
+    ShowIconHint: >-
+      Whether the token and the combat tracker show the icon while the effect works. A marked effect carries a
+      condition; a reminder has no changes.
+    ShowIconOptions:
+      always: Always
+      conditional: When temporary, marked or a reminder
+      never: Never
     ShowRulesText: Show or hide the rules text
     SourceName: Source
     SourceNameHint: Where the effect came from, such as a spell, a blessing or a ruling.
