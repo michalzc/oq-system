@@ -5,8 +5,7 @@ import {
   effectChangesToSave,
   isTemplate,
   selectorTypes,
-  SKILL_GROUPS,
-  STANDARD_SKILLS,
+  SKILL_SELECTORS,
   unreadableDamageTerms,
 } from '../../utils/effect-contributions.js';
 
@@ -14,13 +13,14 @@ const FormDataExtended = foundry.applications.ux.FormDataExtended;
 
 /**
  * The system effect editor, registered as the default sheet for every Active Effect. It edits name, icon, enabled,
- * rules text, source name and OpenQuest changes chosen from the curated vocabulary instead of free key/type/value rows:
- * actor targets on actor effects, its role's targets on an item effect with a role (`EFFECT_ROLES`). Stored changes it
- * does not manage (made by macros or modules) are only listed, and saved back exactly as stored. A template ("apply to
- * recipient") also edits the duration its applied copies get, kept in its system data; core's statuses and duration
- * stay hidden until the conditions and clocks chunks add them. A skill test change applies to a named skill among the
- * owner's skills, a standard skill from the SRD basic skills, a skill group or all skills; a template offers the last
- * three without a named skill item. One bound to a deleted or missing skill shows a missing target until repaired.
+ * rules text, source name and OpenQuest changes chosen from the curated vocabulary instead of free key/type/value
+ * rows: actor targets on actor effects, its role's targets on an item effect with a role (`EFFECT_ROLES`). Stored
+ * changes it does not manage (made by macros or modules) are only listed, and saved back exactly as stored. A
+ * template ("apply to recipient") also edits the duration its applied copies get, kept in its system data; core's
+ * statuses and duration stay hidden until the conditions and clocks chunks add them. A skill test change applies to a
+ * named skill among the owner's skills, a standard skill from the SRD basic skills, a skill group, the skills based on
+ * a characteristic or all skills; a template offers all but the named skill. It may be conditional, with a text saying
+ * when it applies. One bound to a deleted or missing skill shows a missing target until repaired.
  */
 export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffectConfig {
   static DEFAULT_OPTIONS = {
@@ -80,59 +80,32 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
   }
 
   /**
-   * The selector of a skill test change: its type (standard skill, named skill, skill group, all skills, narrowed to
-   * the types its role allows) and, for a standard skill, the fixed basic skills list; for a named skill, the owner's
-   * skills by name with a "missing target" option keeping a binding to a skill the owner no longer has; for a group,
-   * the skill groups. All but all skills have a blank option while none is chosen.
+   * The selector of a skill test change: its type (`SKILL_SELECTORS`, narrowed to the types its role allows) and the
+   * values to choose from. A blank option shows while none is chosen, and a "missing" option keeps a value naming a
+   * skill the owner no longer has or an unknown standard skill.
    * @param {object} change from the list entry
    */
   #selectorContext(change) {
-    const role = this.document._source.system.role;
-    const types = selectorTypes(change.target, role);
+    const types = selectorTypes(change.target, this.document._source.system.role);
     if (!types.length) return { hasSelector: false };
     const selectorType = types.includes(change.selector?.type) ? change.selector.type : types[0];
-    const chosen = change.selector?.value || '';
-    const choose = (key) => (chosen ? [] : [{ value: '', label: game.i18n.localize(key) }]);
+    const { valueLabel, choose, missing, options } = SKILL_SELECTORS[selectorType];
     const context = {
       hasSelector: true,
       selectorType,
-      selectorTypeOptions: Object.fromEntries(types.map((type) => [type, `OQ.Effects.Selectors.${type}`])),
-      selectedValue: chosen,
+      selectorTypeOptions: Object.fromEntries(types.map((type) => [type, SKILL_SELECTORS[type].label])),
     };
-    if (selectorType === 'skill') {
-      const skills = this.document.ownerSkills ?? [];
-      context.valueOptions = [
-        ...choose('OQ.Effects.ChooseSkill'),
-        ...(chosen && change.missingTarget
-          ? [{ value: chosen, label: game.i18n.localize('OQ.Effects.MissingSkillOption') }]
-          : []),
-        ...skills.map(({ id, name }) => ({ value: id, label: name })),
-      ];
-      context.valueLabel = 'OQ.Effects.Skill';
-    } else if (selectorType === 'standard') {
-      const standard = STANDARD_SKILLS.map(({ slug }) => ({
-        value: slug,
-        label: game.i18n.localize(`OQ.Effects.StandardSkills.${slug}`),
-      }));
-      context.valueOptions = [
-        ...choose('OQ.Effects.ChooseStandardSkill'),
-        ...(chosen && !standard.some(({ value }) => value === chosen)
-          ? [{ value: chosen, label: game.i18n.localize('OQ.Effects.MissingStandardSkillOption') }]
-          : []),
-        ...standard,
-      ];
-      context.valueLabel = 'OQ.Effects.StandardSkill';
-    } else if (selectorType === 'group') {
-      context.valueOptions = [
-        ...choose('OQ.Effects.ChooseGroup'),
-        ...SKILL_GROUPS.map((group) => ({
-          value: group,
-          label: game.i18n.localize(`OQ.SkillTypes.${group}`),
-        })),
-      ];
-      context.valueLabel = 'OQ.Effects.SkillGroup';
+    if (!valueLabel) return context;
+    const chosen = change.selector?.value || '';
+    const localized = ({ value, label }) => ({ value, label: game.i18n.localize(label) });
+    const known =
+      options?.map(localized) ?? (this.document.ownerSkills ?? []).map(({ id, name }) => ({ value: id, label: name }));
+    const unlisted = [];
+    if (!chosen) unlisted.push(localized({ value: '', label: choose }));
+    else if (missing && !known.some(({ value }) => value === chosen)) {
+      unlisted.push(localized({ value: chosen, label: missing }));
     }
-    return context;
+    return { ...context, valueLabel, selectedValue: chosen, valueOptions: [...unlisted, ...known] };
   }
 
   async _preparePartContext(partId, context) {
@@ -165,17 +138,39 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
     return partContext;
   }
 
+  /**
+   * Saves the form outside its own submission, which alone reports a refusal in core: a value the editor cannot save
+   * leaves the form as it is and shows why.
+   * @param {() => object} [submitOptions] called with the form as it is, so it may refuse too
+   */
+  async #save(submitOptions = () => ({})) {
+    try {
+      await this.submit(submitOptions());
+    } catch (error) {
+      // Core already notifies about socket errors.
+      if (error instanceof foundry.helpers.SocketError) return;
+      ui.notifications.error(error.message, { console: false });
+    }
+  }
+
   _onChangeForm(formConfig, event) {
     super._onChangeForm(formConfig, event);
     // Another target may allow other operations or a minimum: save, so the row is drawn again for its new target.
-    if (event.target.matches('.oq-changes select.target')) this.submit();
+    if (event.target.matches('.oq-changes select.target')) {
+      // A number no damage term can be (2.5) would be refused, leaving the row drawn for its old target.
+      const value = event.target.closest('li.change').querySelector('input.value');
+      if (unreadableDamageTerms([{ target: event.target.value, value: value.value }]).length) value.value = '';
+      this.#save();
+    }
     // Another selector type chooses from other values: drop the chosen one, then draw the row again.
     if (event.target.matches('.oq-changes select.selector-type')) {
       event.target.closest('.selector').querySelector('.selector-value')?.remove();
-      this.submit();
+      this.#save();
     }
+    // Only a conditional change has a condition to describe.
+    if (event.target.matches('.oq-changes .conditional-flag')) this.#save();
     // Another clock shows other duration fields.
-    if (event.target.matches('.template-duration select.clock')) this.submit();
+    if (event.target.matches('.template-duration select.clock')) this.#save();
   }
 
   _processFormData(event, form, formData) {
@@ -209,7 +204,6 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
    * @this {OQActiveEffectConfig}
    */
   static async #onAddEffectChange() {
-    const { system } = this._processFormData(null, this.form, new FormDataExtended(this.form));
     const targets = this.document.targets;
     const [target] = targets;
     const { types, formula } = EFFECT_TARGETS[target];
@@ -219,7 +213,10 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
       targets,
       this.document._source.system.role,
     );
-    return this.submit({ updateData: { system: { changes: [...system.changes, ...added] } } });
+    await this.#save(() => {
+      const { system } = this._processFormData(null, this.form, new FormDataExtended(this.form));
+      return { updateData: { system: { changes: [...system.changes, ...added] } } };
+    });
   }
 
   /**
@@ -228,6 +225,6 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
    */
   static async #onDeleteEffectChange(event, target) {
     target.closest('li.change').remove();
-    return this.submit();
+    await this.#save();
   }
 }

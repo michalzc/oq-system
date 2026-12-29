@@ -465,6 +465,8 @@ async function entryContext(entry, now) {
       amount: formatContribution(change),
       minimum: change.minimum,
       hasMinimum: change.minimum !== undefined,
+      conditional: change.conditional ?? false,
+      condition: change.condition,
     })),
     rulesText: await enrichRules(entry.rulesText),
     duration: durationLabel(entry.duration),

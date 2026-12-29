@@ -1,0 +1,9 @@
+{{!-- The conditional choices ticked for a test, as label and value pairs on its result card. --}}
+{{#if selectedChoices.length}}
+  <div class="label">{{ localize 'OQ.Labels.ConditionalChoices' }}</div>
+  <div class="selected-choices">
+    {{#each selectedChoices as |choice|}}
+      <div class="selected-choice">{{contributionAmount choice}} {{choice.name}}{{#if choice.sourceName}} ({{choice.sourceName}}){{/if}}{{#if choice.condition}}: <span class="condition">{{choice.condition}}</span>{{/if}}</div>
+    {{/each}}
+  </div>
+{{/if}}

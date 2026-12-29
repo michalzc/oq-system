@@ -144,6 +144,7 @@ OQ:
     AllPoints: All
     Base: Base
     Cancel: Cancel
+    ConditionalChoicesHint: Tick those that apply to this roll. The strongest magic modifier counts.
     Characteristics:
       Title: Update Characteristics
     MessageMode: Visibility
@@ -211,6 +212,8 @@ OQ:
     AddChange: Add change
     AddEffect: Add effect
     ChangedByEffects: Changed by effects
+    Characteristic: Characteristic
+    ChooseCharacteristic: Choose a characteristic
     ChooseGroup: Choose a skill group
     ChooseSkill: Choose a skill
     ChooseStandardSkill: Choose a basic skill
@@ -219,6 +222,11 @@ OQ:
       none: No duration
       rounds: Rounds
       worldTime: World time
+    Condition: Condition
+    ConditionPlaceholder: When it applies, such as STR-based Athletics only
+    Conditional: Conditional
+    ConditionalHint: >-
+      Never applied automatically. The dialog of a matching test offers it, unticked, for the person rolling to choose.
     DamageTermHint: A dice or number term, such as 1D4, +2 or -1.
     Changes: Changes
     DeleteChange: Delete change
@@ -271,6 +279,7 @@ OQ:
     Selector: Applies to
     Selectors:
       all: All skills
+      characteristic: Skills based on
       group: Skill group
       skill: Named skill
       standard: Standard skill
@@ -316,7 +325,7 @@ OQ:
       disabled: Disabled
       enabled: Enabled
       missingTarget: Missing target
-      noSkillChosen: No skill or group chosen
+      noSkillChosen: No skills chosen
     Target: Target
     Targets:
       ap: Armour points
@@ -413,6 +422,7 @@ OQ:
         label: Strength
     Concept: Concept
     ConsolidateMoney: Consolidate Coins
+    ConditionalChoices: Conditional
     Cost: Cost
     Culture: Culture
     CustomDamage: Custom
@@ -476,6 +486,7 @@ OQ:
     Regain: Regain spell
     RegainAll: Regain all spells
     RemainingMagnitude: Remaining Magnitude
+    Reminders: Reminders
     Roll: Roll
     RollFormula: Roll Formula
     Skill: Skill

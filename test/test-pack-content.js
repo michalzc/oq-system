@@ -15,11 +15,12 @@ import {
   CHARACTERISTICS,
   EFFECT_ROLES,
   EFFECT_TARGETS,
-  SKILL_GROUPS,
+  SKILL_SELECTORS,
   SKILL_TEST_SELECTORS,
   STANDARD_SKILLS,
   activeEffectChanges,
   attributeContribution,
+  damageTerm,
   effectiveCharacteristics,
   effectListEntry,
   isTemplate,
@@ -370,7 +371,19 @@ const RELEASED_TEMPLATES = {
 
 // The fields an OpenQuest change may carry. A batch adding a template capability extension (a selector, a step, a
 // value entered at application) adds its field here with the module support that reads it.
-const CHANGE_FIELDS = ['key', 'target', 'type', 'value', 'minimum', 'selector', 'perMagnitude', 'phase', 'priority'];
+const CHANGE_FIELDS = [
+  'key',
+  'target',
+  'type',
+  'value',
+  'minimum',
+  'selector',
+  'conditional',
+  'condition',
+  'perMagnitude',
+  'phase',
+  'priority',
+];
 
 /** The broken selector rules of one change, as messages naming the item and the effect. */
 function selectorRuleBreaks(change, role, where) {
@@ -405,16 +418,31 @@ function selectorRuleBreaks(change, role, where) {
   }
   if (type === 'all') {
     if (value !== '') breaks.push(`${where} gives its all-skills selector the value "${value}"`);
-  } else if (type === 'group') {
-    if (!SKILL_GROUPS.includes(value)) breaks.push(`${where} names the unknown skill group "${value}"`);
   } else if (type === 'standard') {
     if (!basicSkillSlugs.has(value)) {
       breaks.push(`${where} names standard skill "${value}", which is not a slug of a basic-skills pack skill`);
     }
   } else if (type === 'skill' && !value) {
     breaks.push(`${where} has a named-skill selector with no skill`);
+  } else if (
+    SKILL_SELECTORS[type]?.options &&
+    !SKILL_SELECTORS[type].options.some((option) => option.value === value)
+  ) {
+    breaks.push(`${where} names the unknown ${type} "${value}"`);
   }
   return breaks;
+}
+
+/** The broken condition rules of one change: only a skill test change is conditional, and it says when it applies. */
+function conditionRuleBreaks(change, where) {
+  const { conditional, condition } = change;
+  if (conditional === undefined && condition === undefined) return [];
+  if (!EFFECT_TARGETS[change.target].selectors)
+    return [`${where} has a condition on ${change.target}, which takes none`];
+  if (conditional !== true) return [`${where} has a condition on a change not marked conditional: true`];
+  if (typeof condition !== 'string' || !condition.trim())
+    return [`${where} has a conditional change with no condition`];
+  return [];
 }
 
 /**
@@ -444,14 +472,15 @@ function templateRuleBreaks(item, effect) {
     const unknown = Object.keys(change).filter((field) => !CHANGE_FIELDS.includes(field));
     if (unknown.length) breaks.push(`${where} has a change on ${change.target} with unknown fields ${unknown}`);
     if (change.key) breaks.push(`${where} has a change on ${change.target} with the core key "${change.key}"`);
-    if (!vocabulary.formula && !Number.isFinite(change.value)) {
-      breaks.push(`${where} has the non-numeric value "${change.value}" on ${change.target}`);
+    if (vocabulary.formula ? !damageTerm(change.value) : !Number.isFinite(change.value)) {
+      breaks.push(`${where} has the unreadable value "${change.value}" on ${change.target}`);
     }
     if (change.minimum !== undefined && !vocabulary.allowsMinimum) {
       breaks.push(`${where} sets a minimum on ${change.target}, which allows none`);
     }
     if (change.perMagnitude && item.type !== 'spell') breaks.push(`${where} has a value per magnitude on a non-spell`);
     breaks.push(...selectorRuleBreaks(change, effect.system.role, where));
+    breaks.push(...conditionRuleBreaks(change, where));
   }
   if (!role.dormant) return breaks;
   const duration = effect.system.templateDuration;
@@ -1014,7 +1043,11 @@ describe('Pack content', function () {
       assert.deepEqual(breaks({ type: 'standard', value: 'influence' }), []);
       assert.ok(breaks({ type: 'skill', value: 'npcInfluence' }).some((message) => /allows/.test(message)));
       assert.ok(breaks({ type: 'standard', value: 'stealth' }).some((message) => /not a slug/.test(message)));
-      assert.ok(breaks({ type: 'group', value: 'custom' }).some((message) => /unknown skill group/.test(message)));
+      assert.ok(breaks({ type: 'group', value: 'custom' }).some((message) => /unknown group/.test(message)));
+      assert.deepEqual(breaks({ type: 'characteristic', value: 'int' }), []);
+      assert.ok(
+        breaks({ type: 'characteristic', value: '' }).some((message) => /unknown characteristic/.test(message)),
+      );
       assert.ok(breaks({ type: 'all', value: 'influence' }).some((message) => /all-skills/.test(message)));
       assert.ok(breaks('influence').some((message) => /malformed selector/.test(message)));
       assert.ok(
@@ -1022,6 +1055,29 @@ describe('Pack content', function () {
       );
       assert.ok(breaks({ type: 'standard', value: 20 }).some((message) => /non-string/.test(message)));
       assert.ok(templateRuleBreaks(item, probe({})).some((message) => /no selector/.test(message)));
+    });
+
+    it('Should reject unreadable values, damage terms included', function () {
+      const item = { name: 'Probe', _id: 'probe00000000001', type: 'spell' };
+      const breaks = (target, value) =>
+        templateRuleBreaks(item, { system: { role: 'applyToRecipient', changes: [{ target, type: 'add', value }] } });
+      const unreadable = (messages) => messages.some((message) => /unreadable value/.test(message));
+      assert.ok(!unreadable(breaks('weaponDamage', '1D6')));
+      assert.ok(unreadable(breaks('weaponDamage', '@str')));
+      assert.ok(unreadable(breaks('weaponDamage', '')));
+      assert.ok(unreadable(breaks('ap', '1')));
+    });
+
+    it('Should reject conditions without a text, without the mark or off skill tests', function () {
+      const all = { type: 'all', value: '' };
+      const change = (data) => ({ target: 'skillTest', type: 'add', value: 5, selector: all, ...data });
+      const breaks = (data) => conditionRuleBreaks(change(data), 'Probe');
+      assert.deepEqual(breaks({}), []);
+      assert.deepEqual(breaks({ conditional: true, condition: 'STR-based Athletics only' }), []);
+      assert.match(breaks({ conditional: true })[0], /no condition/);
+      assert.match(breaks({ conditional: true, condition: ' ' })[0], /no condition/);
+      assert.match(breaks({ condition: 'STR-based' })[0], /not marked/);
+      assert.match(breaks({ target: 'ap', conditional: true, condition: 'STR-based' })[0], /takes none/);
     });
 
     it('Should name the conflicting spells in the rules text of Fanaticism, Berserk and Demoralise', function () {

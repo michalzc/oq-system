@@ -1,7 +1,7 @@
 .oq.chat.roll {
   .roll-title {
     .header-font();
-    color: var(--oq-chat-color, @dark-color);
+    color: var(--oq-accent);
     font-size: var(--font-size-18);
     font-weight: bold;
     grid-column-start: span 2;
@@ -9,7 +9,7 @@
 
   .roll-subtitle {
     .header-font();
-    color: var(--oq-chat-color, @dark-color);
+    color: var(--oq-accent);
     font-size: var(--font-size-14);
     font-weight: bold;
     grid-column-start: span 2;
@@ -53,6 +53,10 @@
     }
   }
 
+  .selected-choices .condition {
+    font-style: italic;
+  }
+
   .roll-result {
     font-size: var(--font-size-20);
     font-weight: bold;
@@ -92,7 +96,7 @@
       .header-font();
       font-weight: bold;
       font-size: var(--font-size-18);
-      color: var(--oq-chat-color, @dark-color);
+      color: var(--oq-accent);
     }
   }
 

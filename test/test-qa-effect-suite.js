@@ -1,7 +1,11 @@
+// The `start-dev test` suite tools/foundry/apply-effect.mjs and its actors (tools/foundry/fixture-actors.mjs) against a
+// Foundry-shaped mock: forced failures, cleanup failure ids, recording before creation, record ownership, recovery
+// after a reload with tools/qa-fixtures-remove.js and session changes mid-suite.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { appliedEffectId } from '../src/module/utils/applied-effects.js';
 import applyEffect from '../tools/foundry/apply-effect.mjs';
+import { fixtureActors } from '../tools/foundry/fixture-actors.mjs';
 
 const GLOBALS = ['Actor', 'Hooks', 'document', 'foundry', 'game', 'localStorage'];
 const FIXTURES_KEY = 'oq-qa-fixtures:oq-dev:oq';
@@ -594,6 +598,7 @@ describe('tools/foundry/apply-effect.mjs', function () {
       tokens: {},
     });
     world.storage.set(FIXTURES_KEY, existing);
+    world.actors.set('existingActor', {});
     const { error, cleanupErrors } = await runSuite(world);
 
     assert.match(error?.message ?? '', /Fixtures exist already.*tools\/qa-fixtures-remove\.js/);
@@ -816,5 +821,102 @@ describe('tools/foundry/apply-effect.mjs', function () {
     assert.equal(world.actors.size, 0);
     assert.equal(world.storage.has(FIXTURES_KEY), false);
     assert.equal(world.instances.size, 0);
+  });
+});
+
+describe('tools/foundry/fixture-actors.mjs', function () {
+  before(function () {
+    savedGlobals = Object.fromEntries(GLOBALS.map((key) => [key, globalThis[key]]));
+  });
+
+  after(function () {
+    for (const key of GLOBALS) {
+      if (savedGlobals[key] === undefined) delete globalThis[key];
+      else globalThis[key] = savedGlobals[key];
+    }
+  });
+
+  const recordedActors = (world) => JSON.parse(world.storage.get(FIXTURES_KEY)).actors;
+
+  it('Should clear a left record only when everything it names is gone', function () {
+    const record = { version: 1, world: 'oq-dev', system: 'oq', actors: ['goneActor'], tokens: {} };
+    const startsWith = (stored, prepare = () => {}) => {
+      const world = makeWorld();
+      world.storage.set(FIXTURES_KEY, typeof stored === 'string' ? stored : JSON.stringify(stored));
+      prepare(world);
+      installWorld(world);
+      try {
+        fixtureActors({ defer: () => {} });
+      } catch (error) {
+        assert.match(error.message, /Fixtures exist already/);
+        assert.equal(world.storage.has(FIXTURES_KEY), true);
+        return false;
+      }
+      assert.equal(world.storage.has(FIXTURES_KEY), false);
+      return true;
+    };
+
+    assert.equal(startsWith(record), true);
+    assert.equal(startsWith({ ...record, scene: 'goneScene', combat: 'goneCombat' }), true);
+    const withScene = (world) => world.game.scenes.set('scene', {});
+    assert.equal(startsWith({ ...record, scene: 'scene' }, withScene), false);
+    const withCombat = (world) => world.game.combats.set('combat', {});
+    assert.equal(startsWith({ ...record, combat: 'combat' }, withCombat), false);
+    assert.equal(startsWith({ ...record, pendingSceneRestore: true }), false);
+    assert.equal(startsWith({ ...record, pendingCombatRestore: true }), false);
+    assert.equal(startsWith({ ...record, world: 'other' }), false);
+    assert.equal(startsWith({ ...record, actors: undefined }), false);
+    assert.equal(startsWith('not JSON'), false);
+  });
+
+  it('Should record several actors and drop each from the record as it is removed', async function () {
+    const world = makeWorld();
+    installWorld(world);
+    const defers = [];
+    const fixtures = fixtureActors({ defer: (task) => defers.push(task) });
+    const first = await fixtures.create({ name: 'First', type: 'character' });
+    const second = await fixtures.create({ name: 'Second', type: 'npc' });
+    assert.deepEqual(recordedActors(world), [first.id, second.id]);
+
+    await defers[1]();
+    assert.deepEqual(recordedActors(world), [first.id]);
+    assert.equal(world.actors.has(second.id), false);
+
+    await defers[0]();
+    assert.equal(world.storage.has(FIXTURES_KEY), false);
+    assert.equal(world.actors.size, 0);
+  });
+
+  it('Should keep only the actor whose removal failed in the record', async function () {
+    const world = makeWorld();
+    installWorld(world);
+    const defers = [];
+    const fixtures = fixtureActors({ defer: (task) => defers.push(task) });
+    const first = await fixtures.create({ name: 'First', type: 'character' });
+    await fixtures.create({ name: 'Second', type: 'npc' });
+
+    await defers[1]();
+    world.failures.deleteActor = true;
+    await assert.rejects(defers[0](), new RegExp(`Could not remove QA fixture actor ${first.id} \\(First\\)`));
+    assert.deepEqual(recordedActors(world), [first.id]);
+  });
+
+  it('Should record the id Foundry gave an actor when it is not the requested one', async function () {
+    const world = makeWorld();
+    const create = world.Actor.create;
+    world.Actor = { create: (data, options) => create({ ...data, _id: `other-${data._id}` }, options) };
+    installWorld(world);
+    const defers = [];
+    const ids = [];
+    const actor = await fixtureActors({ defer: (task) => defers.push(task) }).create(
+      { name: 'Renumbered', type: 'npc' },
+      (id) => ids.push(id),
+    );
+
+    assert.deepEqual(ids, [actor.id.replace('other-', ''), actor.id]);
+    assert.deepEqual(recordedActors(world), [actor.id]);
+    await defers[0]();
+    assert.equal(world.storage.has(FIXTURES_KEY), false);
+    assert.equal(world.actors.size, 0);
   });
 });

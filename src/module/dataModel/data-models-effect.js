@@ -10,7 +10,8 @@ const fields = foundry.data.fields;
  *
  * An OpenQuest change names a `target` from the curated vocabulary (`EFFECT_TARGETS` in
  * `utils/effect-contributions.js`) and uses `type` as its operation and `value` as its amount. Where the target allows
- * it, `minimum` is the floor of the effective value; on skill test changes, `selector` names the tests it applies to.
+ * it, `minimum` is the floor of the effective value; on skill test changes, `selector` names the tests it applies to
+ * and `conditional` leaves applying it to the person rolling.
  * Its `key` stays blank, so core key-path application ignores it. Changes without a target are macro or module
  * changes and keep core behaviour.
  */
@@ -33,7 +34,8 @@ export class OQEffectDataModel extends foundry.data.ActiveEffectTypeDataModel {
           // On skill test changes: the tests the change applies to. `{type: 'skill', value}` names one skill by its
           // item ID, so it never attaches to another skill of the same name; `{type: 'standard', value}` a standard
           // skill by its name slug, matched on the recipient; `{type: 'group', value}` a skill group;
-          // `{type: 'all', value: ''}` every skill. A blank value has no skill or group chosen yet.
+          // `{type: 'characteristic', value}` the skills whose own formula references a characteristic;
+          // `{type: 'all', value: ''}` every skill. A blank value has nothing chosen yet.
           selector: new fields.SchemaField(
             {
               type: new fields.StringField({ required: true, blank: false, choices: SKILL_TEST_SELECTORS }),
@@ -41,6 +43,10 @@ export class OQEffectDataModel extends foundry.data.ActiveEffectTypeDataModel {
             },
             { required: false, nullable: true, initial: undefined },
           ),
+          // On skill test changes: the change is only offered in the dialog of a matching test, with the condition text
+          // telling people when it applies. Absent when not set.
+          conditional: new fields.BooleanField({ required: false, initial: undefined }),
+          condition: new fields.StringField({ required: false, blank: true, trim: true }),
           // On spell templates: the value counts once per point of the cast magnitude. Absent when not set.
           perMagnitude: new fields.BooleanField({ required: false, initial: undefined }),
         }),

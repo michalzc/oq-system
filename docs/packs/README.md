@@ -28,8 +28,9 @@ pages: # listed order is the page order
 New journals and pages need an `_id`. Leave it out and `yarn build:docs` fails, suggesting a generated one to paste;
 nothing is written until all metadata is valid.
 
-Page HTML is wrapped by hand at 120 columns, with each table cell on one line however long; `yarn build:docs` and
-`yarn check:docs` fail on a longer line outside a cell.
+Page HTML is wrapped at 120 columns, with each table cell on one line however long; `yarn build:docs` and
+`yarn check:docs` fail on a longer line outside a cell. `yarn build:docs --wrap` wraps such lines first, with the rest
+of their paragraph.
 
 A table whose cells hold `@UUID` links takes `<table class="oq-coverage">` (`src/styles/journal/coverage.less`):
 core content links break mid-word and don't wrap, so under the default layout the table spills past the page. The

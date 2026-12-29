@@ -1,10 +1,11 @@
 import { OQBaseItem } from './base-item.js';
-import { minMaxValue, mostSignificantModifier, skillIdentity } from '../../utils/utils.js';
+import { minMaxValue, mostSignificantModifier } from '../../utils/utils.js';
 import { weaponDamage, weaponTestContributions } from '../../utils/effect-contributions.js';
 
 export class OQWeapon extends OQBaseItem {
   /**
-   * The damage formula with the Damage Modifier and, after it, the damage terms of the weapon's "this item" effects.
+   * The damage formula with the Damage Modifier and, after it, the damage terms of the weapon's "this item" effects and
+   * of the actor's effects.
    * `formula` is the whole formula as written, which the damage roll dialog starts from; `effects` holds the breakdown
    * when effects add terms.
    */
@@ -14,7 +15,11 @@ export class OQWeapon extends OQBaseItem {
       const dmValue = this.parent.system.attributes.dm.value;
       const damageFormula = damage.damageFormula;
       const includeDM = !!damage.includeDamageMod;
-      const result = weaponDamage({ formula: damageFormula, dm: includeDM ? dmValue : '' }, this.effects);
+      const result = weaponDamage(
+        { formula: damageFormula, dm: includeDM ? dmValue : '' },
+        this.parent.getDataForItems().effectChanges,
+        this.effects,
+      );
       if (result.formula) {
         return {
           damageFormula,
@@ -30,18 +35,28 @@ export class OQWeapon extends OQBaseItem {
     }
   }
 
+  /** The skill item weapon tests roll, if the owner has it. */
+  get skill() {
+    const skillReference = this.system.correspondingSkill?.skillReference;
+    return (skillReference && this.parent?.system.skillsBySlug?.[skillReference]) || undefined;
+  }
+
+  /** @override */
+  get testedSkill() {
+    return this.skill?.testedSkill;
+  }
+
   calculateRollValues() {
     const correspondingSkill = this.system.correspondingSkill;
     if (this.parent && correspondingSkill?.skillReference) {
       // Skills are prepared before weapons, so their roll values can be read as they are.
-      const skill = this.parent.system.skillsBySlug?.[correspondingSkill.skillReference];
+      const skill = this.skill;
       if (skill) {
         const skillRollValues = skill.getRollValues();
         const { value, learnedValue } = skillRollValues;
 
         const mod = mostSignificantModifier(skillRollValues.mod ?? 0, correspondingSkill?.skillMod ?? 0);
         const valueWithMod = mod && minMaxValue(skillRollValues.value + mod);
-        const { id, slug } = skillIdentity(skill);
         return {
           value,
           learnedValue,
@@ -49,11 +64,7 @@ export class OQWeapon extends OQBaseItem {
           valueWithMod,
           // Tests with the weapon get the skill multiplier of tests of its skill, and a magic modifier chosen from its
           // skill's modifiers and the weapon's own hit modifiers.
-          ...weaponTestContributions(
-            { id, group: skill.system.type, slug },
-            this.parent.getDataForItems().effectChanges,
-            this.effects,
-          ),
+          ...weaponTestContributions(skill.testedSkill, this.parent.getDataForItems().effectChanges, this.effects),
         };
       }
     }
@@ -64,22 +75,18 @@ export class OQWeapon extends OQBaseItem {
   getTestRollData() {
     const context = super.getTestRollData();
 
-    const skillReference = this.system.correspondingSkill?.skillReference;
-    const skill = this.parent?.system.skillsBySlug[skillReference];
-    const skillName = skill?.name;
     return {
       ...context,
       rollType: 'weapon',
-      skillName,
+      skillName: this.skill?.name,
     };
   }
 
   getItemDataForChat() {
     const context = super.getItemDataForChat();
 
-    const { correspondingSkill, hands, encumbrance, rangeFormula, rate, cost, damage } = this.system;
-    const parentSystem = this.parent?.system;
-    const skillName = parentSystem?.skillsBySlug?.[correspondingSkill?.skillReference]?.name;
+    const { hands, encumbrance, rangeFormula, rate, cost, damage } = this.system;
+    const skillName = this.skill?.name;
 
     const fields = [
       skillName && { label: `OQ.Labels.Skill`, value: skillName },

@@ -3,12 +3,15 @@ import { readFile, readdir, rm, writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import yaml from 'js-yaml';
+import { isTooLong, MAX_LINE, wrapHtml } from './wrap-html.mjs';
 
 // Generates journal pack sources from HTML documentation. Run manually and commit the output:
 // docs/packs/<pack>/<journal>/journal.yml + *.html -> src/packs/<pack>/<Name>_<id>.yml
 // With --check, writes nothing and exits 1 when the committed sources differ from what would be generated. Sources
 // are compared as parsed YAML, so formatting alone (Prettier in the pre-commit hook) is not a difference.
+// With --wrap, first wraps the page lines that are too long (`wrap-html.mjs`).
 const CHECK = process.argv.includes('--check');
+const WRAP = !CHECK && process.argv.includes('--wrap');
 const DOCS_PACKS = join('docs', 'packs');
 const SRC_PACKS = join('src', 'packs');
 const JOURNAL_META = 'journal.yml';
@@ -16,9 +19,6 @@ const JOURNAL_META = 'journal.yml';
 const ID_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const ID_PATTERN = /^[a-zA-Z0-9]{16}$/;
 const PAGE_SORT_STEP = 100000;
-// Page HTML is wrapped by hand (Prettier skips it). Table cells stay one per line, however long.
-const MAX_LINE = 120;
-const TABLE_CELL_LINE = /^\s*<t[dh]>/;
 
 const randomId = () => Array.from({ length: 16 }, () => ID_CHARS[randomInt(ID_CHARS.length)]).join('');
 // Same rule the Foundry CLI uses for extracted file names.
@@ -27,6 +27,8 @@ const subdirs = async (path) =>
   (await readdir(path, { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
 
 const errors = [];
+/** The pages --wrap changes, by path, written once everything is valid. */
+const wrappedPages = new Map();
 
 function checkId(entry, label, metaPath, seenIds) {
   if (entry._id === undefined) {
@@ -51,11 +53,14 @@ async function loadPage(page, index, journalDir, metaPath, seenIds) {
   let content = '';
   if (page.file) {
     try {
-      const source = await readFile(join(journalDir, page.file), 'utf8');
+      const path = join(journalDir, page.file);
+      const stored = await readFile(path, 'utf8');
+      const source = WRAP ? wrapHtml(stored) : stored;
+      if (source !== stored) wrappedPages.set(path, source);
       source.split('\n').forEach((line, lineIndex) => {
-        if ([...line].length > MAX_LINE && !TABLE_CELL_LINE.test(line)) {
-          errors.push(`${join(journalDir, page.file)}:${lineIndex + 1}: longer than ${MAX_LINE} columns; wrap it`);
-        }
+        if (!isTooLong(line)) return;
+        const remedy = WRAP ? 'shorten it by hand' : 'run `yarn build:docs --wrap`';
+        errors.push(`${path}:${lineIndex + 1}: longer than ${MAX_LINE} columns; ${remedy}`);
       });
       content = source.trim();
     } catch (e) {
@@ -148,6 +153,11 @@ if (CHECK) {
   }
   console.log('Journal pack sources are up to date.');
   process.exit(0);
+}
+
+for (const [path, source] of wrappedPages) {
+  console.log(`Wrapping ${path}`);
+  await writeFile(path, source);
 }
 
 for (const { destPack, files } of outputs) {

@@ -2,6 +2,7 @@ import assert from 'assert';
 import {
   activeEffectChanges,
   attributeContribution,
+  ACTOR_TARGETS,
   EFFECT_TARGETS,
   effectChangesToSave,
   effectTargets,
@@ -15,10 +16,12 @@ import {
   skillTestContributions,
   skillTestModifier,
   skillTestMultiplier,
+  skillTestOptions,
   skillValues,
   unreadableDamageTerms,
   weaponDamage,
   weaponTestContributions,
+  withConditionalChoices,
 } from '../src/module/utils/effect-contributions.js';
 import { SrdRules } from '../src/module/consts/rules-config.js';
 
@@ -63,6 +66,11 @@ function skillTest(skillId, value) {
 /** A test modifier or multiplier on tests matching the selector, such as `{type: 'group', value: 'combat'}`. */
 function selectedTest(selector, value, type = 'add') {
   return { key: '', target: 'skillTest', type, value, selector, phase: 'initial' };
+}
+
+/** A conditional test change on tests matching the selector: offered in the test dialog, never applied by itself. */
+function conditionalTest(selector, value, condition, type = 'add') {
+  return { ...selectedTest(selector, value, type), conditional: true, condition };
 }
 
 function characteristic(target, type, value, minimum) {
@@ -155,10 +163,10 @@ describe('effect-contributions.js', function () {
   });
 
   describe('item effects in the editor', function () {
-    it('offers "this item" definitions only the weapon hit and damage targets, and actor effects only actor targets', function () {
+    it('offers "this item" definitions only the weapon hit and damage targets, and actor effects no hit modifier', function () {
       assert.deepStrictEqual(effectTargets({ system: { role: 'thisItem' } }, 'Item'), ['weaponHit', 'weaponDamage']);
       assert.ok(effectTargets({ system: {} }, 'Actor').includes('ap'));
-      assert.ok(!effectTargets({ system: {} }, 'Actor').includes('weaponDamage'));
+      assert.ok(effectTargets({ system: {} }, 'Actor').includes('weaponDamage'));
       assert.ok(!effectTargets({ system: {} }, 'Actor').includes('weaponHit'));
     });
 
@@ -217,6 +225,38 @@ describe('effect-contributions.js', function () {
           targets,
         ),
         [stray, { key: '', target: 'weaponDamage', type: 'add', value: '1d6', phase: 'initial' }],
+      );
+    });
+
+    it('gives a row whose new target does not allow its operation an allowed one, without a value', function () {
+      const saved = effectChangesToSave(
+        [],
+        [
+          { target: 'weaponDamage', type: 'multiply', value: 2 },
+          { target: 'hpMax', type: 'override', value: 8 },
+        ],
+      );
+
+      assert.deepStrictEqual(
+        saved.map(({ target, type, value }) => ({ target, type, value })),
+        [
+          { target: 'weaponDamage', type: 'add', value: '' },
+          { target: 'hpMax', type: 'add', value: 0 },
+        ],
+      );
+      assert.strictEqual(effectListEntry({ system: { changes: saved } }).changes.length, 2);
+    });
+
+    it('keeps every row it saves editable, whatever operation the row had when its target was chosen', function () {
+      const targets = Object.keys(EFFECT_TARGETS);
+      const operations = [...new Set(targets.flatMap((target) => EFFECT_TARGETS[target].types))];
+      const rows = targets.flatMap((target) => operations.map((type) => ({ target, type, value: 2 })));
+      const entry = effectListEntry({ system: { changes: effectChangesToSave([], rows, targets) } }, targets);
+
+      assert.deepStrictEqual(entry.otherChanges, []);
+      assert.deepStrictEqual(
+        entry.changes.map(({ target }) => target),
+        rows.map(({ target }) => target),
       );
     });
 
@@ -721,6 +761,13 @@ describe('effect-contributions.js', function () {
         ['+3', '−2', '×0.5', '= 8'],
       );
     });
+
+    it('shows damage terms signed, as the damage formula does', function () {
+      assert.deepStrictEqual(
+        ['1d6', '+2', '-1D4+1', ''].map((value) => formatContribution({ type: 'add', value })),
+        ['+1D6', '+2', '-1D4+1', ''],
+      );
+    });
   });
 
   describe('#weaponDamage()', function () {
@@ -729,7 +776,7 @@ describe('effect-contributions.js', function () {
     it("adds sword A's local +1D4 after the Damage Modifier and lists it", function () {
       const enchanted = thisItem('ench', 'Enchanted edge', [weaponDamageChange('1D4')], { sourceName: 'Smith' });
 
-      assert.deepStrictEqual(weaponDamage(sword, [enchanted]), {
+      assert.deepStrictEqual(weaponDamage(sword, [], [enchanted]), {
         formula: '1D8 +1D4 +1D4',
         unmodified: '1D8 +1D4',
         contributions: [{ effectId: 'ench', name: 'Enchanted edge', sourceName: 'Smith', term: '+1D4' }],
@@ -739,8 +786,8 @@ describe('effect-contributions.js', function () {
     it("keeps sword A's local term off sword B, which shares its skill", function () {
       const swordA = [thisItem('ench', 'Enchanted edge', [weaponDamageChange('1D4')])];
 
-      assert.strictEqual(weaponDamage(sword, swordA).formula, '1D8 +1D4 +1D4');
-      assert.deepStrictEqual(weaponDamage(sword, []), {
+      assert.strictEqual(weaponDamage(sword, [], swordA).formula, '1D8 +1D4 +1D4');
+      assert.deepStrictEqual(weaponDamage(sword, [], []), {
         formula: '1D8 +1D4',
         unmodified: '1D8 +1D4',
         contributions: [],
@@ -752,14 +799,14 @@ describe('effect-contributions.js', function () {
       const disabled = thisItem('off', 'Dormant edge', [weaponDamageChange('1D4')], { disabled: true });
       const suppressed = { ...thisItem('sup', 'Suppressed edge', [weaponDamageChange('1D4')]), active: false };
 
-      assert.strictEqual(weaponDamage(sword, [legacy, disabled, suppressed]).formula, '1D8 +1D4');
+      assert.strictEqual(weaponDamage(sword, [], [legacy, disabled, suppressed]).formula, '1D8 +1D4');
     });
 
     it('adds terms to a weapon without the Damage Modifier, and to one with no formula of its own', function () {
       const edge = [thisItem('ench', 'Enchanted edge', [weaponDamageChange('1D4')])];
 
-      assert.strictEqual(weaponDamage({ formula: '1D6', dm: '' }, edge).formula, '1D6 +1D4');
-      assert.strictEqual(weaponDamage({ formula: '', dm: '' }, edge).formula, '+1D4');
+      assert.strictEqual(weaponDamage({ formula: '1D6', dm: '' }, [], edge).formula, '1D6 +1D4');
+      assert.strictEqual(weaponDamage({ formula: '', dm: '' }, [], edge).formula, '+1D4');
     });
 
     it('writes terms signed, without spaces, with capital dice, and skips blank or unreadable ones', function () {
@@ -773,7 +820,53 @@ describe('effect-contributions.js', function () {
         ]),
       ];
 
-      assert.strictEqual(weaponDamage({ formula: '1D8', dm: '' }, edge).formula, '1D8 +1D4+1 -1');
+      assert.strictEqual(weaponDamage({ formula: '1D8', dm: '' }, [], edge).formula, '1D8 +1D4+1 -1');
+    });
+
+    describe('with actor-wide damage terms', function () {
+      const strength = effect('str', 'Strength 2', [weaponDamageChange('2')], { sourceName: 'Strength' });
+      const changes = (...effects) => activeEffectChanges(effects, ACTOR_TARGETS);
+
+      it('adds Strength +2 after the Damage Modifier and lists it', function () {
+        assert.deepStrictEqual(weaponDamage(sword, changes(strength), []), {
+          formula: '1D8 +1D4 +2',
+          unmodified: '1D8 +1D4',
+          contributions: [{ effectId: 'str', name: 'Strength 2', sourceName: 'Strength', term: '+2' }],
+        });
+      });
+
+      it("combines several sources, the weapon's own terms first", function () {
+        const unit = effect('unit', 'Enhance Unit', [weaponDamageChange('1D6')]);
+        const edge = thisItem('ench', 'Enchanted edge', [weaponDamageChange('1D4')]);
+        const result = weaponDamage(sword, changes(strength, unit), [edge]);
+
+        assert.strictEqual(result.formula, '1D8 +1D4 +1D4 +2 +1D6');
+        assert.deepStrictEqual(
+          result.contributions.map(({ name }) => name),
+          ['Enchanted edge', 'Strength 2', 'Enhance Unit'],
+        );
+      });
+
+      it('ignores other changes and disabled effects', function () {
+        const disabled = effect('off', 'Ended', [weaponDamageChange('1D6')], { disabled: true });
+        const armour = effect('ap', 'Protection', [ap('add', 3)]);
+
+        assert.strictEqual(weaponDamage(sword, changes(disabled, armour), []).formula, '1D8 +1D4');
+      });
+
+      it('adds nothing to a weapon with a blank damage formula, whatever the Damage Modifier', function () {
+        const edge = thisItem('ench', 'Enchanted edge', [weaponDamageChange('1D4')]);
+
+        assert.strictEqual(weaponDamage({ formula: '', dm: '' }, changes(strength), []).formula, '');
+        assert.strictEqual(weaponDamage({ formula: '', dm: '+1D4' }, changes(strength), []).formula, '+1D4');
+        assert.strictEqual(weaponDamage({ formula: '', dm: '' }, changes(strength), [edge]).formula, '+1D4');
+      });
+
+      it('adds nothing for a zero, such as a row whose target was just chosen', function () {
+        const added = effect('new', 'New effect', [weaponDamageChange('0')]);
+
+        assert.deepStrictEqual(weaponDamage(sword, changes(added), []).contributions, []);
+      });
     });
   });
 
@@ -976,6 +1069,91 @@ describe('effect-contributions.js', function () {
     });
   });
 
+  describe('characteristic-based selectors', function () {
+    const onCharacteristic = (value) => ({ type: 'characteristic', value });
+    const lore = { id: 'lore', slug: 'lore', group: 'knowledge', formula: '@int' };
+    const fixed = { id: 'fixed', slug: 'int-lore', group: 'knowledge', formula: '70' };
+    const dodge = { id: 'dodge', slug: 'dodge', group: 'resistance', formula: '@dex+10' };
+    const athletics = { id: 'ath', slug: 'athletics', group: 'resistance', formula: '@dex+@str' };
+    const persistence = { id: 'per', slug: 'persistence', group: 'resistance', formula: '@pow+10' };
+    const befuddle = effect('bef', 'Befuddle', [selectedTest(onCharacteristic('int'), -20)]);
+
+    it('applies Befuddle to INT-based skills only, not to a fixed percentage or a DEX-based skill', function () {
+      const changes = activeEffectChanges([befuddle]);
+
+      assert.deepStrictEqual(
+        [lore, fixed, dodge].map((skill) => skillTestModifier(skill, changes).value),
+        [-20, 0, 0],
+      );
+    });
+
+    it('reads only the own formula: a skill reference does not count, a cancelling or braced one does', function () {
+      const changes = activeEffectChanges([befuddle]);
+      const modifier = (formula) => skillTestModifier({ id: 's', formula }, changes).value;
+
+      assert.deepStrictEqual(
+        ['@skills.lore.value', '@int - @int + 50', '@{int} + 10', '', undefined].map(modifier),
+        [0, -20, -20, 0, 0],
+      );
+    });
+
+    it('offers the conditional choices of both characteristics on Athletics, and not those of another skill', function () {
+      const effects = [
+        effect('str', 'Strength', [conditionalTest(onCharacteristic('str'), 20, 'STR-based Athletics only')]),
+        effect('coo', 'Coordination', [conditionalTest(onCharacteristic('dex'), 10, 'DEX-based Athletics only')]),
+        effect('iro', 'Ironmind', [conditionalTest({ type: 'standard', value: 'persistence' }, 30, 'Mental magic')]),
+      ];
+      const choices = (skill) =>
+        skillTestOptions(skill, activeEffectChanges(effects), effects).choices.map(({ name }) => name);
+
+      assert.deepStrictEqual(choices(athletics), ['Strength', 'Coordination']);
+      assert.deepStrictEqual(choices(persistence), ['Ironmind']);
+    });
+
+    it('multiplies, and reaches weapon tests through the formula of their skill', function () {
+      const changes = activeEffectChanges([
+        befuddle,
+        effect('half', 'Halved', [selectedTest(onCharacteristic('int'), 0.5, 'multiply')]),
+      ]);
+
+      const { magicModifier, skillMultiplier } = weaponTestContributions(lore, changes, []);
+      assert.deepStrictEqual([magicModifier.value, skillMultiplier.value], [-20, 0.5]);
+      assert.strictEqual(weaponTestContributions(dodge, changes, []).skillMultiplier, undefined);
+    });
+
+    it('matches a rolled special ability against its own formula', function () {
+      const changes = activeEffectChanges([befuddle]);
+
+      assert.strictEqual(skillTestModifier({ formula: '@int+@pow' }, changes).value, -20);
+      assert.strictEqual(skillTestModifier({ formula: '@pow*3' }, changes).value, 0);
+    });
+
+    it('lists a chosen characteristic as bound whatever skills the owner has, and marks one not chosen', function () {
+      const state = (value) =>
+        effectListEntry(effect('e', 'E', [selectedTest(onCharacteristic(value), -20)]), undefined, { skills: [] })
+          .state;
+
+      assert.strictEqual(state('int'), 'enabled');
+      assert.strictEqual(state(''), 'noSkillChosen');
+    });
+
+    it('saves the characteristic on actor effects and templates, and drops an unknown one', function () {
+      const edited = ['int', 'luck', undefined].map((value) => ({
+        target: 'skillTest',
+        type: 'add',
+        value: -20,
+        selector: onCharacteristic(value),
+      }));
+
+      for (const role of [undefined, 'applyToRecipient']) {
+        assert.deepStrictEqual(
+          effectChangesToSave([], edited, undefined, role).map(({ selector }) => selector),
+          ['int', '', ''].map(onCharacteristic),
+        );
+      }
+    });
+  });
+
   describe('#skillTestMultiplier()', function () {
     const closeCombat = { id: 'cc', group: 'combat' };
     const dodge = { id: 'dodge', group: 'resistance' };
@@ -1108,6 +1286,213 @@ describe('effect-contributions.js', function () {
     });
   });
 
+  describe('conditional skill test changes', function () {
+    const athletics = { id: 'ath', slug: 'athletics', group: 'resistance' };
+    const stealth = { id: 'ste', slug: 'stealth', group: 'practical' };
+    const onAthletics = { type: 'standard', value: 'athletics' };
+    const strength = effect('str', 'Strength', [conditionalTest(onAthletics, 20, 'STR-based Athletics only')], {
+      sourceName: 'Priest of the Bull',
+    });
+    const choicesOf = (test, effects) => skillTestOptions(test, activeEffectChanges(effects), effects).choices;
+
+    it('never applies a conditional change by itself, neither a modifier nor a multiplier', function () {
+      const changes = activeEffectChanges([
+        strength,
+        effect('dem', 'Weakness', [conditionalTest(onAthletics, 0.5, 'Lifting only', 'multiply')]),
+      ]);
+
+      const { magicModifier, skillMultiplier } = skillTestContributions(athletics, changes);
+      assert.deepStrictEqual({ value: magicModifier.value, skillMultiplier }, { value: 0, skillMultiplier: undefined });
+      assert.strictEqual(weaponTestContributions(athletics, changes, []).magicModifier.value, 0);
+    });
+
+    it('lists a conditional change with its source, condition and contribution on matching tests only', function () {
+      assert.deepStrictEqual(choicesOf(athletics, [strength]), [
+        {
+          effectId: 'str',
+          name: 'Strength',
+          sourceName: 'Priest of the Bull',
+          condition: 'STR-based Athletics only',
+          type: 'add',
+          value: 20,
+        },
+      ]);
+      assert.deepStrictEqual(choicesOf(stealth, [strength]), []);
+    });
+
+    it('lists each matching conditional change, and none of a disabled effect or an unconditional change', function () {
+      const two = effect('two', 'Blessing', [
+        conditionalTest(onAthletics, 10, 'Climbing'),
+        conditionalTest({ type: 'all', value: '' }, 30, 'In the temple'),
+        selectedTest({ type: 'all', value: '' }, 5),
+      ]);
+
+      assert.deepStrictEqual(
+        choicesOf(athletics, [two, { ...strength, disabled: true }]).map(({ condition }) => condition),
+        ['Climbing', 'In the temple'],
+      );
+      assert.deepStrictEqual(
+        choicesOf(stealth, [two]).map(({ condition }) => condition),
+        ['In the temple'],
+      );
+    });
+
+    it('lists and saves the conditional flag and condition of skill test changes only', function () {
+      const saved = effectChangesToSave(
+        [],
+        [
+          { target: 'skillTest', type: 'add', value: 20, selector: onAthletics, conditional: true, condition: ' STR ' },
+          { target: 'skillTest', type: 'add', value: 5, selector: onAthletics, conditional: false, condition: 'old' },
+          { target: 'skillTest', type: 'add', value: 5, selector: onAthletics, conditional: true, condition: '' },
+          { target: 'ap', type: 'add', value: 1, conditional: true, condition: 'STR' },
+        ],
+      );
+      const flags = (changes) =>
+        changes.map((change) => ['conditional', 'condition'].filter((key) => key in change).map((key) => change[key]));
+      const expected = [[true, 'STR'], [], [true], []];
+
+      assert.deepStrictEqual(flags(saved), expected);
+      assert.deepStrictEqual(flags(effectListEntry(effect('fx', 'Fx', saved)).changes), expected);
+    });
+  });
+
+  describe('test reminders', function () {
+    const closeCombat = { id: 'cc', slug: 'close-combat', group: 'combat' };
+    const dodge = { id: 'dod', slug: 'dodge', group: 'resistance' };
+    const onCombat = { type: 'group', value: 'combat' };
+    const described = (id, name, changes, extra) =>
+      effect(id, name, changes, { description: `<p>${name} rules</p>`, ...extra });
+    const reminders = (test, effects, itemEffects) =>
+      skillTestOptions(test, activeEffectChanges(effects), effects, itemEffects).reminders;
+    const names = (...args) => reminders(...args).map(({ name }) => name);
+
+    it('lists effects contributing unconditionally to the test, once each, with their rules text', function () {
+      const demoralise = described(
+        'dem',
+        'Demoralise',
+        [selectedTest(onCombat, 0.5, 'multiply'), selectedTest(onCombat, -5)],
+        { sourceName: 'Hag' },
+      );
+
+      assert.deepStrictEqual(reminders(closeCombat, [demoralise]), [
+        { effectId: 'dem', name: 'Demoralise', sourceName: 'Hag', rulesText: '<p>Demoralise rules</p>' },
+      ]);
+      assert.deepStrictEqual(reminders(dodge, [demoralise]), []);
+    });
+
+    it('lists active reminder-only effects on every test', function () {
+      const blinded = described('bli', 'Blinded', []);
+
+      assert.deepStrictEqual(names(closeCombat, [blinded]), ['Blinded']);
+      assert.deepStrictEqual(names(dodge, [blinded]), ['Blinded']);
+    });
+
+    it('leaves out conditional, disabled and unrelated effects, and those without rules text', function () {
+      const effects = [
+        described('con', 'Conditional', [conditionalTest(onCombat, 10, 'Mounted')]),
+        described('off', 'Disabled', [], { disabled: true }),
+        described('pro', 'Protection', [ap('add', 3)]),
+        described('mac', 'Macro', [{ key: 'system.x', type: 'add', value: '1' }]),
+        effect('non', 'Wordless', []),
+        effect('emp', 'Empty paragraph', [], { description: '<p></p>' }),
+      ];
+
+      assert.deepStrictEqual(names(closeCombat, effects), []);
+    });
+
+    it("lists the weapon's own hit modifiers and reminders, not its damage terms or templates", function () {
+      const own = (id, name, changes) => thisItem(id, name, changes, { description: `<p>${name}</p>` });
+      const template = described('tpl', 'Template', []);
+      template.system.role = 'applyToRecipient';
+
+      assert.deepStrictEqual(
+        names(
+          closeCombat,
+          [],
+          [
+            own('hit', 'Edge', [weaponHitChange(2)]),
+            own('dmg', 'Keen', [weaponDamageChange('1D4')]),
+            own('rem', 'Cursed grip', []),
+            template,
+          ],
+        ),
+        ['Edge', 'Cursed grip'],
+      );
+    });
+  });
+
+  describe('#withConditionalChoices()', function () {
+    const all = { type: 'all', value: '' };
+    const anySkill = { id: 'any', group: 'practical' };
+    /** The test with one unconditional modifier and conditional choices of the given values, some of them ticked. */
+    const choose = (unconditional, choices, selected) => {
+      const effects = [
+        ...unconditional.map((value, i) => effect(`u${i}`, `Always ${value}`, [selectedTest(all, value)])),
+        ...choices.map((value, i) => effect(`c${i}`, `Choice ${value}`, [conditionalTest(all, value, 'When so')])),
+      ];
+      const changes = activeEffectChanges(effects);
+      return withConditionalChoices(
+        skillTestContributions(anySkill, changes),
+        selected.map((i) => skillTestOptions(anySkill, changes, effects).choices[i]),
+      );
+    };
+
+    it('leaves the test as it was with nothing ticked', function () {
+      const { magicModifier, selectedChoices } = choose([10], [20], []);
+      assert.deepStrictEqual(
+        { value: magicModifier.value, name: magicModifier.applied.name, selectedChoices },
+        { value: 10, name: 'Always 10', selectedChoices: [] },
+      );
+    });
+
+    it('applies a ticked choice only when it is the strongest modifier, and reports it either way', function () {
+      const stronger = choose([10], [20], [0]);
+      assert.strictEqual(stronger.magicModifier.applied.name, 'Choice 20');
+      assert.strictEqual(stronger.magicModifier.value, 20);
+
+      const weaker = choose([-30], [20], [0]);
+      assert.strictEqual(weaker.magicModifier.value, -30);
+      assert.deepStrictEqual(
+        weaker.selectedChoices.map(({ name, value }) => ({ name, value })),
+        [{ name: 'Choice 20', value: 20 }],
+      );
+    });
+
+    it('takes the strongest of several ticked choices, and ties equal and opposite ones', function () {
+      assert.strictEqual(choose([], [10, 20], [0, 1]).magicModifier.value, 20);
+      const tied = choose([-20], [20], [0]).magicModifier;
+      assert.deepStrictEqual(
+        { value: tied.value, tie: tied.tie.map(({ name }) => name) },
+        { value: 0, tie: ['Choice 20', 'Always -20'] },
+      );
+    });
+
+    it('breaks a tie of unconditional modifiers with a stronger choice, not a weaker one', function () {
+      assert.strictEqual(choose([20, -20], [30], [0]).magicModifier.value, 30);
+      const { value, tie } = choose([20, -20], [10], [0]).magicModifier;
+      assert.deepStrictEqual({ value, sources: tie.length }, { value: 0, sources: 2 });
+    });
+
+    it('multiplies a ticked multiplier with the unconditional ones', function () {
+      const effects = [
+        effect('dem', 'Demoralise', [selectedTest(all, 0.5, 'multiply')]),
+        effect('exh', 'Exhausted', [conditionalTest(all, 0.5, 'After a run', 'multiply')]),
+      ];
+      const changes = activeEffectChanges(effects);
+      const { skillMultiplier, magicModifier } = withConditionalChoices(
+        skillTestContributions(anySkill, changes),
+        skillTestOptions(anySkill, changes, effects).choices,
+      );
+
+      assert.strictEqual(skillMultiplier.value, 0.25);
+      assert.deepStrictEqual(
+        skillMultiplier.contributions.map(({ name }) => name),
+        ['Demoralise', 'Exhausted'],
+      );
+      assert.strictEqual(magicModifier.value, 0);
+    });
+  });
+
   describe('combat order', function () {
     const order = (value) => ({ key: '', target: 'combatOrder', type: 'add', value, phase: 'initial' });
 
@@ -1181,9 +1566,14 @@ describe('effect-contributions.js', function () {
     ];
     const influenceTest = (value = 20) => selectedTest({ type: 'standard', value: 'influence' }, value);
 
-    it('offers templates standard, group and all skill selectors, never a named skill item', function () {
-      assert.deepStrictEqual(selectorTypes('skillTest', 'applyToRecipient'), ['standard', 'group', 'all']);
-      assert.deepStrictEqual(selectorTypes('skillTest'), ['skill', 'standard', 'group', 'all']);
+    it('offers templates standard, group, characteristic and all skill selectors, never a named skill item', function () {
+      assert.deepStrictEqual(selectorTypes('skillTest', 'applyToRecipient'), [
+        'standard',
+        'group',
+        'characteristic',
+        'all',
+      ]);
+      assert.deepStrictEqual(selectorTypes('skillTest'), ['skill', 'standard', 'group', 'characteristic', 'all']);
       assert.deepStrictEqual(selectorTypes('ap', 'applyToRecipient'), []);
     });
 

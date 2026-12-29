@@ -169,9 +169,9 @@
         icon removes one. Each row has a target, an operation and a value. The editor offers only the targets the
         system supports: <strong>Armour points</strong>, <strong>Movement rate</strong>, each characteristic, from
         <strong>Strength</strong> to <strong>Charisma</strong>, <strong>Hit Points maximum</strong>,
-        <strong>Magic Points maximum</strong>, <strong>Combat order</strong> and
-        <strong>Skill test modifier</strong>. The characteristics, armour points and movement rate have these
-        operations:
+        <strong>Magic Points maximum</strong>, <strong>Combat order</strong>,
+        <strong>Skill test modifier</strong> and <strong>Weapon damage</strong>. The characteristics, armour points and
+        movement rate have these operations:
         <ul>
             <li><strong>Add</strong>: adds the value; a negative value subtracts.</li>
             <li><strong>Multiply by</strong>: multiplies the value without effects. For example 0.5 halves it. Armour
@@ -184,19 +184,27 @@
         The <strong>Hit Points</strong> and <strong>Magic Points maximum</strong> only add, and move the current points
         too: see <em>Effects on maximums</em> below.
         <strong>Combat order</strong> only adds: see <em>Recipe: Coordination</em> below.
-        A <strong>Skill test modifier</strong> row changes tests without changing the skill itself. Its
-        <strong>Applies to</strong> list chooses the tests: a <em>Standard skill</em>, one of the SRD basic skills,
-        matched by the skill's name slug on whoever owns the effect; a <em>Named skill</em>, picked in the list next
-        to it and bound to that very skill item; a <em>Skill group</em>, such as Combat; or <em>All skills</em>, which
-        also covers rolled special abilities. A standard skill matches any skill with the same name slug, so it works
-        on a hand-built NPC with an ordinary skill name and keeps working when copied to another actor. A standard
-        skill the owner does not have, a named skill the owner no longer has, or a row with no skill or group chosen
-        shows <em>Missing target</em> or <em>No skill or group chosen</em> and changes nothing. Templates offer
-        <em>Standard skill</em>, <em>Skill group</em> and <em>All skills</em>, without <em>Named skill</em>. It
-        either adds its value (see <em>Recipe: Enhance Skill</em>) or multiplies the skill for the test (see
-        <em>Recipe: Demoralise</em>). Changing <strong>Applies to</strong> saves the effect and clears the chosen
-        skill or group.
-        Changing a row's target saves the effect, so the row shows the fields of its new target.
+        <strong>Weapon damage</strong> only adds too: a dice or number term, such as <code>1D6</code>, <code>+2</code>
+        or <code>-1</code>, that every weapon of the actor with a damage formula adds to it: see <em>Recipe:
+        Strength</em> below. The editor refuses anything else; a blank value adds nothing. A <strong>Skill test
+        modifier</strong> row changes tests without changing the skill itself. Its <strong>Applies to</strong> list
+        chooses the tests: a <em>Standard skill</em>, one of the SRD basic skills, matched by the skill's name slug on
+        whoever owns the effect; a <em>Named skill</em>, picked in the list next to it and bound to that very skill
+        item; a <em>Skill group</em>, such as Combat; <em>Skills based on</em> a characteristic; or <em>All skills</em>.
+        The last two also cover rolled special abilities. A skill is based on a characteristic when its own formula
+        names it: Athletics (<code>@dex+@str</code>) is based on both DEX and STR, while a skill with the fixed formula
+        <code>70</code> is based on none. The characteristics of another skill that the formula refers to do not count
+        (see <em>Recipe: Befuddle</em>). A standard skill matches any skill with the same name slug, so it works on a
+        hand-built NPC with an ordinary skill name and keeps working when copied to another actor. A standard skill the
+        owner does not have, a named skill the owner no longer has, or a row with nothing chosen shows <em>Missing
+        target</em> or <em>No skills chosen</em> and changes nothing. Templates offer every choice but <em>Named
+        skill</em>. It either adds its value (see <em>Recipe: Enhance Skill</em>) or multiplies the skill for the test
+        (see <em>Recipe: Demoralise</em>). Changing <strong>Applies to</strong> saves the effect and clears the chosen
+        skill, group or characteristic. Tick <strong>Conditional</strong> when the change applies only in some
+        situations, and say when in the text next to it: the change is then never applied automatically, but offered in
+        the dialogue of matching skill and weapon tests; see <em>Conditional choices and reminders</em> on the
+        <em>Rolls</em> page. Unticking the box discards the text. Changing a row's target saves the effect, so the row
+        shows the fields of its new target.
     </li>
 </ul>
 <p>When several changes affect the same value, multipliers apply first to the value without effects, then additions,
@@ -217,8 +225,9 @@
     spells may stack.</p>
 <p>Effect armour points are added on top of the Armour Worn calculation above: the best Worn or Natural armour plus
     the mod.</p>
-<p>A weapon's damage changed by the weapon's own effects shows the wand icon too; see <em>Item effects</em> on the
-    <em>Items</em> page.</p>
+<p>A weapon's damage formula shows the wand icon when effects add terms to it, whether the actor's effects or the
+    weapon's own (see <em>Item effects</em> on the <em>Items</em> page). Its tooltip shows the formula without effects
+    and each effect's term.</p>
 
 <h3>Effective and learned values</h3>
 <p>A characteristic changed by effects has two values. The <strong>unmodified</strong> value is base plus mod, as
@@ -292,6 +301,20 @@
 <p>Enhance CON or SIZ changes the Hit Points maximum, and the current Hit Points with it: see <em>Effects on
     maximums</em> above. Enhance POW changes neither the maximum nor the current Magic Points.</p>
 
+<h3>Recipe: Strength</h3>
+<p>Strength adds 1 to the target's damage and 10% to its Strength-based Athletics tests per point of magnitude. It does
+    not change STR. To record Strength 2, create an effect named <em>Strength 2</em> with source <em>Strength</em> and
+    add two changes: <em>Weapon damage</em>, <em>Add</em>, <em>2</em>; and <em>Skill test modifier</em>, <em>Add</em>,
+    <em>20</em> on the named skill <em>Athletics</em>, with <strong>Conditional</strong> ticked and the condition
+    <em>STR-based Athletics only</em>. Put the rest of the spell in the rules text: the increased damage is not magical
+    damage.</p>
+<p>On a character with damage modifier +1d4, a sword dealing <code>1d8</code> with <em>Include DM</em> now shows
+    <code>1d8 + 1d4 + 2</code> with the wand icon, and rolling damage uses that formula. STR and the Damage Modifier
+    stay as they were. The term comes last, after the Damage Modifier and the terms of the weapon's own effects, and a
+    weapon that does not include the Damage Modifier gets it too. A weapon whose damage formula is blank gets nothing,
+    and the damage of special abilities is unchanged: edit the formula in the damage dialogue when the bonus should
+    count there.</p>
+
 <h3>Recipe: Enhance Skill</h3>
 <p>Enhance Skill adds 10% per point of magnitude to tests of one skill. To record Enhance Skill 1 on Stealth, create
     an effect named <em>Enhance Stealth</em> with source <em>Enhance Skill</em>, click <strong>Add change</strong>,
@@ -307,8 +330,8 @@
     <em>Missing target</em> in the effects list and in the editor and changes nothing, even when a skill of the same
     name is added later. To repair it, open the editor and choose the skill again in the list next to
     <strong>Applies to</strong>. Choose <em>Standard skill</em> instead when the change should follow the skill's
-    name slug on any owner, such as on a template or a hand-built NPC. A change whose skill or group was never chosen
-    shows <em>No skill or group chosen</em> and changes nothing either.</p>
+    name slug on any owner, such as on a template or a hand-built NPC. A change whose skill, group or characteristic was
+    never chosen shows <em>No skills chosen</em> and changes nothing either.</p>
 
 <h3>Recipe: Demoralise</h3>
 <p>The target of Demoralise has all combat skills halved. Create an effect named <em>Demoralise</em> with source
@@ -327,11 +350,23 @@
     change for a particular skill item), plus +50 on <em>Persistence</em>, and put its ban on casting spells in the
     rules text. The Fanaticism spell's own template uses standard skills this way, so it works on any recipient.</p>
 
+<h3>Recipe: Befuddle</h3>
+<p>The target of Befuddle has every skill based on INT at -20%. Create an effect named <em>Befuddle</em> with source
+    <em>Befuddle</em>, click <strong>Add change</strong>, choose <em>Skill test modifier</em>, <em>Add</em>,
+    <em>-20</em>, then <em>Skills based on</em> and <em>Intelligence</em>. Put the rest of the spell in the rules text:
+    the target may not cast spells and may only take non-offensive actions, but may run, dodge and normally parry; the
+    spell affects only humanoids and natural creatures.</p>
+<p>The system reads each skill's own formula, so you need not list the skills. Lore (<code>@int</code>) is tested at
+    -20. Dodge (<code>@dex+10</code>) is not, nor is a creature's Lore entered as a fixed <code>70</code>: when the
+    penalty should count there too, add a <em>Named skill</em> change for that skill. Weapons and spells follow the
+    skill they use, and a rolled special ability follows its own formula.</p>
+
 <h3>Recipe: Coordination</h3>
 <p>Coordination adds 10% per point of magnitude to the target's combat order and to Dodge or DEX based Athletics
-    tests. For Coordination 2, create an effect with source <em>Coordination</em> and add two changes:
-    <em>Combat order</em>, <em>Add</em>, <em>20</em>, and <em>Skill test modifier</em>, <em>Add</em>, <em>20</em> on
-    the named skill <em>Dodge</em>. Mention Athletics in the rules text and apply it when DEX is what counts. With
+    tests. For Coordination 2, create an effect with source <em>Coordination</em> and add three changes:
+    <em>Combat order</em>, <em>Add</em>, <em>20</em>; <em>Skill test modifier</em>, <em>Add</em>, <em>20</em> on
+    the named skill <em>Dodge</em>; and the same on <em>Athletics</em>, with <strong>Conditional</strong> ticked and
+    the condition <em>DEX-based Athletics only</em>. The Athletics dialogue then offers it for you to tick. With
     Close Combat 50 declared, the initiative is 70: the sheet's initiative value shows the wand icon and its tooltip
     lists Coordination. Dodge tests get +20; Close Combat tests are unchanged. Test modifiers and multipliers never
     change combat order: a Demoralised fighter declaring Close Combat keeps its full value in the order.</p>

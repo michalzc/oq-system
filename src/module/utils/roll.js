@@ -27,6 +27,11 @@ import { CriticalRules, FumbleRules } from '../consts/rules-config.js';
  *   in `value` applied to `value` (rounded down) before difficulty, with its sources in `contributions`
  * @property {object|undefined} magicModifier The magic modifier of effects, from `skillTestModifier`: the applied
  *   `value`, its source in `applied`, or a `tie` of equal and opposite modifiers, of which neither applies
+ * @property {object[]|undefined} choices The conditional choices matching the test, from `skillTestOptions`, for its
+ *   dialog to offer; none counts by being listed here
+ * @property {object[]|undefined} reminders The reminders relevant to the test, from `skillTestOptions`, for its dialog
+ * @property {object[]|undefined} selectedChoices The choices ticked in the dialog, already counted in `magicModifier`
+ *   and `skillMultiplier` (`withConditionalChoices`), for the card
  * @property {string|undefined} messageMode Defaults to the mode selected in the chat log.
  */
 

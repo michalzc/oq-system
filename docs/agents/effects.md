@@ -8,29 +8,65 @@ the code and the invariants the checks enforce.
 
 - Every ActiveEffect stores OpenQuest data in `system` (`src/module/dataModel/data-models-effect.js`): `role`,
   `sourceName`, `changes`, `templateDuration` and `applied`. Change fields (`target`, operation `type`, `value`,
-  `minimum`, `selector`, `perMagnitude`) are defined there and read through the pure helpers.
+  `minimum`, `selector`, `conditional`, `condition`, `perMagnitude`) are defined there and read through the pure
+  helpers.
 - `EFFECT_ROLES` in `src/module/utils/effect-contributions.js` lists item roles. `thisItem` changes only its own weapon
   (`weaponHit`, `weaponDamage`); `applyToRecipient` is a dormant template until a cast applies a copy to a recipient.
-  Actor effects have no role and use `ACTOR_TARGETS`.
+  Actor effects have no role and use `ACTOR_TARGETS`, where `weaponDamage` adds to every weapon of the actor that has a damage formula.
 - Templates carry `templateDuration` even when `clock: none`. Applied copies keep the source in `system.applied`
   (`templateKey`, `sourceName`, `messageId`, `applicationId`, `magnitude`, `duration`, `start`).
 
 ## Selectors, contributions and preparation
 
 - `src/module/utils/effect-contributions.js` is the pure rules module: the target vocabulary (`EFFECT_TARGETS`) and
-  target sets (`TEMPLATE_TARGETS`, `ACTOR_TARGETS`), selector types (`SKILL_TEST_SELECTORS`: named `skill` by item
-  ID, `standard` by name slug, `group` and `all`; templates only offer standard/group/all), and `STANDARD_SKILLS`
+  target sets (`TEMPLATE_TARGETS`, `ACTOR_TARGETS`), selector types (`SKILL_SELECTORS`: named `skill` by item ID,
+  `standard` by name slug, `group`, `characteristic` and `all`; templates offer all but `skill`), and `STANDARD_SKILLS`
   (the 31 basic-skill names and slugs aligned with the basic-skills pack).
 - `effectListEntry` resolves list/editor state and `missingTarget`; `effectChangesToSave`/`changeSelector` normalise
   saved selectors; `activeEffectChanges` filters dormant/disabled changes; `skillTestContributions`,
   `weaponTestContributions`, `attributeContribution`, `combatOrder` and `weaponDamage` calculate results.
+- `conditional` skill test changes stay in `effectChanges` but out of every prepared modifier. `skillTestOptions` lists
+  the matching ones and the test's reminders at roll time (`OQBaseItem#getTestOptions`, for items with a
+  `testedSkill`: skills and weapons); `withConditionalChoices` adds the ones ticked in `promptTestRoll` to the roll
+  data. A selection is never stored on the effect.
 - `OQBaseActor#prepareBaseData` reads actor effect changes once into `effectChanges` before items prepare. Skills
-  prepare before weapons and spell casting; `OQSkill#prepareDerivedData` sets `system.slug = makeSlug(this.name)`
-  before `calculateRollValues`, and `skillIdentity()` supplies `{ id, slug }` to the test descriptor. Standard
-  selectors match a recipient skill by `slug`; named selectors compare item IDs and intentionally become missing when
-  copied to another actor. `OQActiveEffect#ownerSkills` includes `slug` for list resolution.
+  prepare before weapons and spell casting; `OQSkill#prepareDerivedData` sets `system.slug = makeSlug(this.name)` before
+  `calculateRollValues`, and `skillIdentity()` supplies `{ id, slug }` to the test descriptor (`EffectTest`), which also
+  carries the group and the skill's own `formula`. Characteristic selectors match that formula through
+  `referencedCharacteristics`; a rolled ability's descriptor has only its formula. Standard selectors match a recipient
+  skill by `slug`; named selectors compare item IDs and intentionally become missing when copied to another actor.
+  `OQActiveEffect#ownerSkills` includes `slug` for list resolution.
 - `OQActiveEffect` and item docs apply OpenQuest changes only through `effect-contributions.js`, never core key-path
   application (`shouldApplyChange` skips changes with an OpenQuest target). Follow `CLAUDE.md` data preparation order.
+
+## Adding a change target
+
+`EFFECT_TARGETS` puts a target in the vocabulary; each of these also has to know it:
+
+- **Who may name it:** `TEMPLATE_TARGETS` (also `ACTOR_TARGETS`: a target for actors is offered on spell templates too)
+  or the role's `targets`, and its label under `OQ.Effects.Targets` in `src/lang/en.yaml`.
+- **What it changes:** a function in `effect-contributions.js`, called from the preparation level that owns the value,
+  and the value's marker and tooltip (`src/module/sheet/actor/actor-base-sheet.js`).
+- **A value that is not a plain number** (`formula`): `changeValue`, `savedOperation`, `unreadableDamageTerms`,
+  `valueAtMagnitude` (per magnitude), `isReadableValue` (cast snapshots), `formatContribution` (tooltips, Apply dialog),
+  the editor's input and the value rule in `templateRuleBreaks` (`test/test-pack-content.js`).
+- **Pages that list targets:** Actors (Effect editor, a recipe), Magic (templates), Items ("This item" targets, or the
+  field it changes).
+
+## Test rolls
+
+A skill, weapon or special ability test runs through four stops; a spell has its own dialog (`promptSpellCast`) and
+calls the last two itself:
+
+1. `OQBaseItem#rollItemTest` and `#getTestRollData` (`src/module/document/item/base-item.js`) gather the roll data: the
+   prepared roll values plus, for items with a `testedSkill`, choices and reminders.
+2. `promptTestRoll` (`src/module/application/test-roll-dialog.js`, template `applications/test-roll-dialog.hbs`) returns
+   what the person chose. A skipped dialog goes straight to the next stop.
+3. `evaluateTestRoll` (`src/module/utils/roll.js`) works out the Modified skill and the result.
+4. `postTestRoll` (same file) renders the card: `chat/parts/skill-ability-roll.hbs`, `weapon-roll.hbs` or
+   `spell-cast.hbs`, which share `magic-modifier.hbs` with the dialogs.
+
+The in-world suite `tools/foundry/roll-dialog.mjs` covers the path from dialog to card.
 
 ## Editor
 
@@ -62,14 +98,14 @@ the code and the invariants the checks enforce.
 - Spell and ability templates are embedded `effects` in `src/packs/spells/*.yml` (and later ability packs): stable
   `_id`, exact `_key`, role `applyToRecipient`, themed `img`, rules text, valid changes and `templateDuration`.
 - `test/test-pack-content.js` enforces template invariants, selector validation (standard slugs in the basic-skills
-  pack; named `skill` rejected on templates), treatment vs template numeric changes, coverage rows,
-  `RELEASED_TEMPLATES`, `CHANGE_FIELDS` and worked examples in `WORKED_EXAMPLES` (skill-aware actor fixtures and
-  missing-target rows).
+  pack; named `skill` rejected on templates), treatment vs template numeric changes and coverage rows. A content batch
+  adds its acceptance examples to `WORKED_EXAMPLES` (skill-aware actor fixtures and missing-target rows), its shipped
+  template ids to `RELEASED_TEMPLATES` and any new change field to `CHANGE_FIELDS`.
   Coverage rows live in `docs/packs/documentation/spell-and-ability-coverage/`; system documentation (Magic, Actors,
   Rolls) lives under `docs/packs/documentation/system-documentation/`. Edit those sources, then run `yarn build:docs`
   and commit regenerated `src/packs/documentation/*.yml`. `GLOSSARY.md` defines terms such as **standard skill**.
-- Relevant tests: `test/test-effect-contributions.js`, `test/test-applied-effects.js`,
-  `test/test-apply-transaction.js`, `test/test-apply-effect-dialog.js` and `test/test-qa-effect-suite.js` (mock of the
-  in-world suite). The in-world suite is `tools/foundry/apply-effect.mjs`, run with `start-dev test`; it applies
-  Protection and Fear's alternative branch through the real dialog and removes its fixture. Manual recipes live in
+- Relevant tests: `test/test-effect-contributions.js`, `test/test-applied-effects.js`, `test/test-apply-transaction.js`,
+  `test/test-apply-effect-dialog.js` and `test/test-qa-effect-suite.js` (mock of the `effect` suite). The in-world
+  `effect` suite is `tools/foundry/apply-effect.mjs`, run with `start-dev test`; it applies Protection and Fear's
+  alternative branch through the real dialog and removes its fixture. Manual recipes live in
   `.agents/skills/dev-world-qa/SKILL.md`.

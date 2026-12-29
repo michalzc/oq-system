@@ -47,6 +47,24 @@
       }
     }
 
+    // Whether the change is only offered in the test dialog, and when it applies, on a line under the selector.
+    .conditional {
+      display: flex;
+      flex: 1 0 100%;
+      gap: 0.5em;
+      align-items: center;
+
+      label {
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
+      }
+
+      .condition {
+        flex: 1;
+      }
+    }
+
     .target {
       flex: 2;
     }

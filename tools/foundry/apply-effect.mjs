@@ -1,68 +1,11 @@
 // Browser suite for `start-dev test` in oq-dev: creates a disposable actor with armour, applies Protection and a
 // chosen Fear alternative through cast cards' Apply effect buttons and dialogs, checks their effects, deterministic
 // ids and receipts, and removes the fixture even after a failure.
-// Its actor id is recorded in the QA fixture record before creation, kept until deletion succeeds, and can be retried
-// after a reload with tools/qa-fixtures-remove.js. The shared runner compares the world before and after.
+// The shared runner compares the world before and after.
 import { appliedEffectId, castSnapshot } from '../../src/module/utils/applied-effects.js';
+import { assertSession, fixtureActors } from './fixture-actors.mjs';
 
-const WORLD = 'oq-dev';
-const SYSTEM = 'oq';
 const FIXTURE_NAME = 'QA apply effect';
-const FIXTURES_KEY = `oq-qa-fixtures:${WORLD}:${SYSTEM}`;
-
-function assertSession(game) {
-  if (
-    !game?.ready ||
-    game.release?.generation !== 14 ||
-    game.world?.id !== WORLD ||
-    game.system?.id !== SYSTEM ||
-    game.user?.isGM !== true
-  ) {
-    throw new Error('Requires a ready Foundry 14 GM in oq-dev using the oq system');
-  }
-}
-
-function fixtureStorage() {
-  const storage = globalThis.localStorage;
-  if (
-    typeof storage?.getItem !== 'function' ||
-    typeof storage.setItem !== 'function' ||
-    typeof storage.removeItem !== 'function'
-  ) {
-    throw new Error('localStorage is unavailable; the QA fixture record cannot be saved for recovery');
-  }
-  return storage;
-}
-
-function assertNoFixtures(storage) {
-  if (storage.getItem(FIXTURES_KEY) !== null) {
-    throw new Error(
-      `Fixtures exist already in localStorage['${FIXTURES_KEY}']: reload and run tools/qa-fixtures-remove.js first`,
-    );
-  }
-}
-
-function fixtureRecord(actorId) {
-  return {
-    version: 1,
-    world: WORLD,
-    system: SYSTEM,
-    previousScene: null,
-    previousCombat: null,
-    actors: [actorId],
-    tokens: {},
-  };
-}
-
-function readFixtureRecord(storage) {
-  const raw = storage.getItem(FIXTURES_KEY);
-  if (raw === null) return null;
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return undefined;
-  }
-}
 
 async function spellSnapshot(game, actor, name, magnitude) {
   const pack = game.packs?.get('oq.oq-system-spells');
@@ -103,87 +46,8 @@ function findDialog(messageId) {
 }
 
 export default async function applyEffect({ check, defer, until, section, note }) {
-  assertSession(globalThis.game);
-  const storage = fixtureStorage();
-  assertNoFixtures(storage);
+  const fixtures = fixtureActors({ defer });
   let actor;
-  let activeId = null;
-  let recorded = false;
-
-  async function removeFixture() {
-    if (!actor && !activeId) return;
-    const id = actor?.id ?? activeId;
-    const name = actor?.name ?? FIXTURE_NAME;
-    const recoveryHint = () => {
-      try {
-        const stored = readFixtureRecord(fixtureStorage());
-        if (Array.isArray(stored?.actors) && stored.actors.includes(id)) {
-          return (
-            `The fixture record is kept in localStorage['${FIXTURES_KEY}']; ` +
-            'reload and run tools/qa-fixtures-remove.js to retry.'
-          );
-        }
-      } catch {
-        // Fall back to manual recovery below.
-      }
-      return `No fixture record was saved; delete actor ${id} in ${WORLD} manually.`;
-    };
-    const failure = (detail, cause) =>
-      new Error(
-        `Could not remove QA fixture actor ${id} (${name}): ${detail}. ${recoveryHint()}`,
-        cause ? { cause } : undefined,
-      );
-    try {
-      assertSession(globalThis.game);
-      const collection = globalThis.game.actors;
-      if (typeof collection?.has !== 'function') throw new Error('the actor collection is unavailable');
-      let target = actor;
-      if (!target && typeof collection.get !== 'function') {
-        throw new Error('the actor collection cannot be read');
-      }
-      target ??= collection.get?.(id) ?? null;
-      if (target) {
-        const deleted = await target.delete();
-        if (!deleted) throw new Error('Foundry refused to delete it');
-        const current = globalThis.game.actors;
-        if (typeof current?.has !== 'function') {
-          throw new Error('the actor collection is unavailable after delete');
-        }
-        if (current.has(id)) throw new Error('it is still present after delete');
-      }
-    } catch (error) {
-      throw failure(error?.message ?? error, error);
-    }
-    if (!recorded) return;
-    try {
-      assertSession(globalThis.game);
-      const currentStorage = fixtureStorage();
-      const stored = readFixtureRecord(currentStorage);
-      if (stored === null) return;
-      if (
-        !stored ||
-        stored.version !== 1 ||
-        stored.world !== WORLD ||
-        stored.system !== SYSTEM ||
-        !Array.isArray(stored.actors) ||
-        !stored.actors.includes(id)
-      ) {
-        throw new Error(`the record no longer lists actor ${id}`);
-      }
-      const remaining = stored.actors.filter((actorId) => actorId !== id);
-      if (remaining.length) {
-        currentStorage.setItem(FIXTURES_KEY, JSON.stringify({ ...stored, actors: remaining }));
-      } else {
-        currentStorage.removeItem(FIXTURES_KEY);
-      }
-    } catch (error) {
-      throw new Error(
-        `Removed QA fixture actor ${id} (${name}) but could not clear its record in localStorage['${FIXTURES_KEY}']: ` +
-          `${error?.message ?? error}. The record was left unchanged for manual recovery.`,
-        { cause: error },
-      );
-    }
-  }
 
   async function closeDialog(messageId) {
     const app = findDialog(messageId);
@@ -212,25 +76,7 @@ export default async function applyEffect({ check, defer, until, section, note }
   }
 
   await section('fixtures', async () => {
-    defer(removeFixture);
-    activeId = globalThis.foundry.utils.randomID();
-    assertSession(globalThis.game);
-    assertNoFixtures(storage);
-    storage.setItem(FIXTURES_KEY, JSON.stringify(fixtureRecord(activeId)));
-    recorded = true;
-    note('fixture', { actorId: activeId });
-    actor = await globalThis.Actor.create(
-      { _id: activeId, name: FIXTURE_NAME, type: 'character' },
-      { renderSheet: false, keepId: true },
-    );
-    if (!actor) throw new Error('The fixture actor was not created');
-    if (actor.id !== activeId) {
-      assertSession(globalThis.game);
-      activeId = actor.id;
-      storage.setItem(FIXTURES_KEY, JSON.stringify(fixtureRecord(activeId)));
-      note('fixture', { actorId: activeId });
-    }
-    assertSession(globalThis.game);
+    actor = await fixtures.create({ name: FIXTURE_NAME, type: 'character' }, (actorId) => note('fixture', { actorId }));
     const [armour] = await actor.createEmbeddedDocuments('Item', [
       { name: 'Leather', type: 'armour', system: { ap: 2, state: 'worn' } },
     ]);
@@ -255,7 +101,7 @@ export default async function applyEffect({ check, defer, until, section, note }
     const submit = form.querySelector('button[type=submit]');
     if (!submit) throw new Error('The Apply effect dialog has no confirmation button');
     await until(() => !submit.disabled, 5000, 'the Apply button to enable');
-    assertSession(globalThis.game);
+    assertSession();
     submit.click();
     await until(() => !form.isConnected && !findDialog(messageId), 5000, 'the Apply effect dialog to close');
     const effect = actor.effects.find((candidate) => candidate.name === 'Protection');
@@ -337,7 +183,7 @@ export default async function applyEffect({ check, defer, until, section, note }
       'the chosen Fear alternative to enable Confirm',
     );
     const enabledSubmit = form.querySelector('button[type=submit]');
-    assertSession(globalThis.game);
+    assertSession();
     // Two synchronous clicks must still write one effect.
     enabledSubmit.click();
     enabledSubmit.click();
