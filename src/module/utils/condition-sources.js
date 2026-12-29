@@ -99,7 +99,7 @@ export function conditionSummary(conditions) {
  * The conditions one effect carries, whether or not it is active: palette conditions in palette order, then other
  * stored statuses.
  * @param {readonly object[]} palette
- * @param {EffectRecord} record
+ * @param {{statuses: string[], img: string}} record an `EffectRecord`, or a cast snapshot's template
  * @returns {ConditionInfo[]}
  */
 export function effectMarkers(palette, record) {

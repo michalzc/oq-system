@@ -1,18 +1,18 @@
 ---
 id: OQ-62
 title: 'conditions 05: Markers on effect templates and applied effects'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-25T01:33:58Z'
-updated_date: '2026-12-29T18:52:50Z'
+updated_date: '2026-12-29T19:02:09Z'
 field_updated_at:
-  content: '2026-12-25T01:35:27.304Z'
-  status: '2026-12-29T18:52:50.402Z'
+  status: '2026-12-29T19:02:09.016Z'
   assignee: '2026-12-29T18:52:50.402Z'
+  content: '2026-12-29T19:02:09.016Z'
+  labels: '2026-12-29T19:02:09.016Z'
 labels:
   - chunk:Cnd1
-  - ready-for-agent
 milestone: m-5
 dependencies:
   - OQ-60
@@ -26,6 +26,10 @@ workflow_history:
   - at: '2026-12-29T18:52:50Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-29T19:02:09Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5, 6, 7, 8]}
 ---
 
 ## Description
@@ -51,12 +55,44 @@ which creates the cast snapshot and applied effects
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The Conditions field is available on every "apply to recipient" template, so spell templates have it now and ability templates (application 07 (OQ-49)) get it without further work, whichever lands first.
-- [ ] #2 The cast snapshot records each template's markers; the applied effect carries them.
-- [ ] #3 Editing or deleting the template after the cast does not change the markers applied from that card.
-- [ ] #4 A snapshot without markers (older cards) applies without error and without markers.
-- [ ] #5 Applied-effects module tests: snapshot resolution keeps a template's markers; a snapshot without markers resolves to none.
-- [ ] #6 The Magic documentation page mentions markers on templates.
-- [ ] #7 Manual: apply a template carrying Paralysed from a card; the recipient shows the Paralysed icon, chip and row marker; delete the spell and apply the card again to a second recipient with the same result.
-- [ ] #8 `yarn test`, `yarn lint` and `yarn build` pass.
+- [x] #1 The Conditions field is available on every "apply to recipient" template, so spell templates have it now and ability templates (application 07 (OQ-49)) get it without further work, whichever lands first.
+- [x] #2 The cast snapshot records each template's markers; the applied effect carries them.
+- [x] #3 Editing or deleting the template after the cast does not change the markers applied from that card.
+- [x] #4 A snapshot without markers (older cards) applies without error and without markers.
+- [x] #5 Applied-effects module tests: snapshot resolution keeps a template's markers; a snapshot without markers resolves to none.
+- [x] #6 The Magic documentation page mentions markers on templates.
+- [x] #7 Manual: apply a template carrying Paralysed from a card; the recipient shows the Paralysed icon, chip and row marker; delete the spell and apply the card again to a second recipient with the same result.
+- [x] #8 `yarn test`, `yarn lint` and `yarn build` pass.
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-12-29T19:02:09Z
+
+---
+
+Manual QA 2026-12-29, Foundry 14.371, world oq-dev, GM client. All fixtures removed.
+- Divine spell with a template built in the editor (Prone, Heavily fatigued, Paralysed), cast from the linked character. Applied from its card to an unlinked character; spell deleted; applied again from the same card to an unlinked NPC. Both, after a reload: chips, row markers, token and tracker icon; the other token of each actor unmarked. The dialog lists the conditions.
+- Token and tracker draw the icon of the applied effect (OQ-61); the icon of Paralysed itself is in the chip and the row marker.
+- Older card without markers: applies, with no conditions (effect-editor suite).
+- start-dev test on the final code: effect 14/14, effect-editor 62/62, item-passives 69/69, roll-dialog 109/109.
+Not covered: a player client.
+
+---
+
+created: 2026-12-29T19:02:09Z
+
+---
+
+Review 2026-12-29 (standards and spec): no blocking findings. Fixed: a change of conditions on an effect marked to end or replace now asks for a new review; the Conditions hint and the Magic and Conditions pages on templates and Dead; a shared style for condition labels; a shared applyTo helper of the browser suites.
+Added beyond the criteria: the Apply dialog lists the conditions of each template.
+
+---
+<!-- COMMENTS:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Templates have the Conditions field; the cast snapshot records their statuses (absent on older cards, version unchanged) and the applied effect carries them.
+<!-- SECTION:FINAL_SUMMARY:END -->

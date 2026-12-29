@@ -16,6 +16,21 @@
 @item-row-height: 26px;
 @header-underline-color: #782e22;
 
+// A condition's icon and name.
+.condition-label() {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  white-space: nowrap;
+
+  img {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    border: 0;
+  }
+}
+
 // System icons drawn in the PC palette, recolored with the filter from `init/icon-filters.js`.
 .npc-themed-icons() {
   img[src*='systems/oq/assets/icons/themed/'] {

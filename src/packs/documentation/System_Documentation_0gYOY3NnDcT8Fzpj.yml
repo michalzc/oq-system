@@ -774,10 +774,11 @@ pages:
             <strong>Conditional</strong> too: its applied copies are then offered in the recipient's test dialogues instead of
             applying by themselves. A named skill selector stays bound to one skill item and is only for effects on
             actors and owner passives of items.</p>
-        <p>The template's <strong>Conditions</strong> are the conditions its applied copies carry, such as <em>Paralysed</em>
-            for a paralysing spell. The template marks no one itself; the recipient has the condition while the applied copy is
-            active, with the effect's own icon on the token and in the combat tracker and the condition above the effects list.
-            Conditions change no values; see the <em>Conditions</em> page.</p>
+        <p>The template's <strong>Conditions</strong> are the conditions its applied copies carry: tick <em>Paralysed</em>
+            on a template you add to a paralysing spell of your own, for example. The template marks no one itself; the
+            recipient has the condition while the applied copy is active, with the effect's own icon on the token and in the
+            combat tracker and the condition above the effects list. Conditions change no values; see the <em>Conditions</em>
+            page. (An effect that carries Dead shows the combatant as defeated in the tracker instead of an icon.)</p>
         <p>The template's <strong>Duration</strong> says how long an applied copy lasts. The template itself never runs
             out.</p>
         <ul>
@@ -1236,7 +1237,8 @@ pages:
         <p>A condition can also come from what caused it. The effect editor has a <strong>Conditions</strong> field: tick
             <em>Paralysed</em> on an effect named <em>Ghoul venom</em> and the creature is Paralysed while that effect is
             active, with the venom's name, source and rules text on record. Every active effect that carries a condition, and a
-            standalone marker too, is a <strong>source</strong> of it:</p>
+            standalone marker too, is a <strong>source</strong> of it. A spell's template can carry conditions as well: it marks
+            no one, but each copy applied from a cast does (see <em>Effect templates</em> on the <em>Magic</em> page).</p>
         <ul>
             <li>Use a <strong>standalone marker</strong> for a state with no cause worth recording, such as a creature knocked
                 Prone.</li>

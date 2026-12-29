@@ -36,7 +36,7 @@ async function spellSnapshot(game, actor, name, magnitude) {
 
 export default async function applyEffect({ check, defer, until, section, note }) {
   const fixtures = fixtureActors({ defer });
-  const { openCard, findDialog, dialogForm } = castCards({ defer });
+  const { openCard, findDialog, dialogForm, applyTo } = castCards({ defer, until });
   let actor;
 
   await section('fixtures', async () => {
@@ -57,17 +57,7 @@ export default async function applyEffect({ check, defer, until, section, note }
     const apBefore = actor.system.attributes.ap.value;
     const snapshot = await spellSnapshot(globalThis.game, actor, 'Protection', magnitude);
     const messageId = openCard(snapshot);
-    await until(() => findDialog(messageId), 5000, 'the Apply effect dialog');
-    const form = await until(() => dialogForm(messageId), 5000, 'the Apply effect form');
-    const recipient = form.querySelector(`input[name=recipient][value="${actor.uuid}"]`);
-    if (!recipient) throw new Error(`The Apply effect dialog did not offer recipient ${actor.uuid}`);
-    recipient.click();
-    const submit = form.querySelector('button[type=submit]');
-    if (!submit) throw new Error('The Apply effect dialog has no confirmation button');
-    await until(() => !submit.disabled, 5000, 'the Apply button to enable');
-    assertSession();
-    submit.click();
-    await until(() => !form.isConnected && !findDialog(messageId), 5000, 'the Apply effect dialog to close');
+    await applyTo(messageId, actor.uuid);
     const effect = actor.effects.find((candidate) => candidate.name === 'Protection');
     const stored = actor.toObject();
     const storedEffect = stored.effects?.find((entry) => (entry._id ?? entry.id) === effect?.id);

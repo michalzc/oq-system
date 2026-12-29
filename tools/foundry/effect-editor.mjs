@@ -150,7 +150,7 @@ export default async function effectEditor({ check, defer, until, section, note 
   });
 
   await section('conditions of a template', async () => {
-    const { openCard, findDialog, dialogForm } = castCards({ defer });
+    const { openCard, dialogForm, applyTo } = castCards({ defer, until });
     const caster = await createActor('QA editor caster', 'character');
     const npc = await createActor('QA editor recipient', 'npc');
     const [unlinked] = await unlinkedActors({ defer, note }, npc, ['QA editor recipient token']);
@@ -176,19 +176,16 @@ export default async function effectEditor({ check, defer, until, section, note 
       ['older card', caster, cast({ actorUuid: caster.uuid }), ''],
     ];
     delete cards.at(-1)[2].templates[0].statuses;
+    const paralysed = globalThis.game.i18n.localize('OQ.Conditions.paralysis.Label');
     await template.update({ statuses: ['prone'] });
     await spell.delete();
 
     for (const [label, recipient, snapshot, expected] of cards) {
       const messageId = openCard(snapshot);
       const form = await until(() => dialogForm(messageId), 5000, `the Apply effect form, ${label}`);
-      const listed = form.querySelectorAll('.applied-entry .condition-marker').length;
-      check(`${label}: the dialog lists the conditions`, listed === (expected ? 1 : 0), `${listed} listed`);
-      form.querySelector('input[name=recipient]').click();
-      const button = form.querySelector('button[type=submit]');
-      await until(() => !button.disabled, 5000, 'the Apply button to enable');
-      button.click();
-      await until(() => !findDialog(messageId), 5000, 'the Apply effect dialog to close');
+      const listed = [...form.querySelectorAll('.applied-entry .condition-marker')].map(text).join();
+      check(`${label}: the dialog lists the conditions`, listed === (expected && paralysed), listed);
+      await applyTo(messageId, recipient.token?.uuid ?? recipient.uuid);
       const effect = recipient.effects.find(({ name }) => name === 'QA venom');
       check(
         `${label}: the applied effect has them`,

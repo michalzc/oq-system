@@ -698,6 +698,16 @@ describe('applied-effects', function () {
       }
     });
 
+    it('requires review when the conditions of a marked effect changed', function () {
+      const withStatuses = (statuses) => [...review.effects.slice(0, 2), { ...review.effects[2], statuses }];
+      const decisions = { key: 'alongside', name: 'replace', other: 'end' };
+      const confirmed = plan({ ...review, effects: withStatuses(['paralysis']), decisions });
+      const check = (statuses) =>
+        revalidateApplication(confirmed, plan({ ...review, effects: withStatuses(statuses) }), true);
+      assert.strictEqual(check(['paralysis']), 'ready');
+      assert.strictEqual(check(['dead']), 'needsReview');
+    });
+
     it('ignores order and unrelated removals but rechecks new effects and lost duplicates', function () {
       const confirmed = plan({ ...review, decisions: { key: 'alongside', name: 'replace' } });
       const check = (effects) => revalidateApplication(confirmed, plan({ ...review, effects }), true);

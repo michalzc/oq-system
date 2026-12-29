@@ -378,6 +378,7 @@ export function applicationPlan({
         name: effect.name,
         rulesText: effect.description ?? '',
         state: effectState(effect),
+        statuses: [...(effect.statuses ?? [])],
         // Preserve the reviewed values even if the actor updates the same objects in place.
         system: structuredClone(effect.system),
         duplicate: templates.some((entry) => (templateKey && templateKey === entry.key) || effect.name === entry.name),

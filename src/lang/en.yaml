@@ -224,7 +224,7 @@ OQ:
       worldTime: World time
     Condition: Condition
     Conditions: Conditions
-    ConditionsHint: The creature has them while the effect is active. They change no values.
+    ConditionsHint: A creature has them while the effect is active on it. They change no values.
     ConditionPlaceholder: When it applies, such as STR-based Athletics only
     Conditional: Conditional
     ConditionalHint: >-
