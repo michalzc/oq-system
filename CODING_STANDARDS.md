@@ -66,6 +66,9 @@ made elsewhere since it rendered is neither shown stale nor overwritten.
 A value a dialog derives from its own inputs is redrawn when they change, so the person sees the outcome they are about
 to confirm (ticking a conditional choice shows the tie it makes before the roll).
 
+A test or cast dialog is the exception for effects: it rolls with the modifiers, choices and reminders it listed when it
+opened, so the person gets the roll they were shown. Resources it spends (MP) are still read at confirmation.
+
 ## Writes use values without effects
 
 A document update computed from prepared data reads the values without effects (a characteristic's `base` and
