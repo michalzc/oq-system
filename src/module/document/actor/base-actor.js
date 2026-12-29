@@ -505,19 +505,35 @@ export class OQBaseActor extends Actor {
   /** @override */
   _preCreateDescendantDocuments(parent, collection, data, options, userId) {
     super._preCreateDescendantDocuments(parent, collection, data, options, userId);
+    this.#relinkItemSource(parent);
     this.#recordStates(userId);
   }
 
   /** @override */
   _preUpdateDescendantDocuments(parent, collection, changes, options, userId) {
     super._preUpdateDescendantDocuments(parent, collection, changes, options, userId);
+    this.#relinkItemSource(parent);
     this.#recordStates(userId);
   }
 
   /** @override */
   _preDeleteDescendantDocuments(parent, collection, ids, options, userId) {
     super._preDeleteDescendantDocuments(parent, collection, ids, options, userId);
+    this.#relinkItemSource(parent);
     this.#recordStates(userId);
+  }
+
+  /**
+   * On an unlinked token, makes the token's delta store an item's own source again before an operation on the item's
+   * effects. After a load they are separate copies and core changes only the item's, so the next write to the actor,
+   * which rebuilds it from the delta, would revert the operation (`docs/foundry-v14-notes.md`, Unlinked tokens). Runs
+   * on every client. Items the delta does not hold yet are added by core.
+   * @param {Document} parent the direct parent of the documents being changed
+   */
+  #relinkItemSource(parent) {
+    if (!this.isToken || parent?.documentName !== 'Item') return;
+    const { items } = this.token.delta;
+    if (items.manages(parent.id)) items.set(parent.id, parent);
   }
 
   /**

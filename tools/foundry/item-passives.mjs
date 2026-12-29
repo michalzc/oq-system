@@ -4,7 +4,8 @@
 // ring on the same and another actor, a passive copied onto an actor and, on a temporary scene, two unlinked tokens
 // of one actor. A ring of life moves current HP with the maximum on a character, an NPC and an unlinked token of each.
 // Also a special ability's passive: its section and editor without states, its switch, and a named-skill change copied
-// to another actor and rebound in the editor. Reloads are not covered.
+// to another actor and rebound in the editor. Real reloads are not covered; the state one leaves the items of an
+// unlinked token in is, by `unlinkSources`.
 import { fixtureActors } from './fixture-actors.mjs';
 
 const RING = 'QA Ring of protection with a long name';
@@ -27,6 +28,15 @@ function ringData(changes = [change('ap', 2)]) {
 const hp = ({ system }) => `${system.attributes.hp.value}/${system.attributes.hp.max}`;
 
 const setState = (item, state) => item.update({ 'system.state': state });
+
+/**
+ * Leaves an unlinked token's items as a page load does: their sources are copies of the entries in the token's delta,
+ * not the same objects (`docs/foundry-v14-notes.md`, Unlinked tokens).
+ */
+function unlinkSources(actor) {
+  const sources = actor.token.delta._source.items;
+  sources.splice(0, sources.length, ...globalThis.foundry.utils.deepClone(sources));
+}
 
 /** The rows of the "Effects from items" group whose content does not fit in them. */
 function clippedRows(rows) {
@@ -58,13 +68,17 @@ export default async function itemPassives({ check, defer, until, section, note 
     return tokens.map((token) => token.actor);
   }
 
-  /** A ring with +4 HP maximum on an actor at HP 6/10 with 3 temporary HP: each step moves the points once. */
-  async function checkRingOfLife(label, actor) {
+  /**
+   * A ring with +4 HP maximum on an actor at HP 6/10 with 3 temporary HP: each step moves the points once.
+   * `beforeStep` runs before each of them.
+   */
+  async function checkRingOfLife(label, actor, beforeStep = () => {}) {
     const steps = [];
     let updates = 0;
     const hook = globalThis.Hooks.on('updateActor', (updated) => (updates += updated === actor ? 1 : 0));
     const step = async (name, operation) => {
       updates = 0;
+      beforeStep(actor);
       await operation();
       steps.push(`${name} ${hp(actor)} (${updates})`);
     };
@@ -207,6 +221,7 @@ export default async function itemPassives({ check, defer, until, section, note 
       const [unlinked] = await unlinkedActors(actor, [`QA token HP ${type}`]);
       await checkRingOfLife(type, actor);
       await checkRingOfLife(`${type}, unlinked token`, unlinked);
+      await checkRingOfLife(`${type}, unlinked token as loaded`, unlinked, unlinkSources);
       check(`${type}: the token's ring leaves the actor alone`, hp(actor) === '6/10', hp(actor));
     });
   }
@@ -334,5 +349,16 @@ export default async function itemPassives({ check, defer, until, section, note 
     check('readying one ring changes only its token', values === '2,0,0', values);
     await rings[0].effects.contents[0].update({ disabled: true });
     check('so does its switch', ap(one) === 0 && !rings[1].effects.contents[0].disabled, `AP ${ap(one)}`);
+
+    // Every write to a token's actor rebuilds it from the token's delta.
+    const writeActor = () => one.update({ name: `${one.name}+` });
+    unlinkSources(one);
+    const [added] = await rings[0].createEmbeddedDocuments('ActiveEffect', [ringData([change('ap', 3)]).effects[0]]);
+    await writeActor();
+    check('as loaded, a passive added to its ring outlasts a write to the actor', ap(one) === 3, `AP ${ap(one)}`);
+    unlinkSources(one);
+    await rings[0].effects.get(added.id)?.delete();
+    await writeActor();
+    check('and so does its deletion', ap(one) === 0 && rings[0].effects.size === 1, `AP ${ap(one)}`);
   });
 }

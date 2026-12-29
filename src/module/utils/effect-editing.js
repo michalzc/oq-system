@@ -12,7 +12,7 @@ import {
   ACTOR_TARGETS,
   isManagedChange,
   isPassive,
-  ITEM_STATES,
+  eligibleStates,
   changeSelector,
   isChosen,
   passiveInactiveReason,
@@ -33,7 +33,8 @@ function displayValue(value) {
  * @returns {string} localization key
  */
 export function roleHint(effect, itemType) {
-  const key = isPassive(effect) && !ITEM_STATES[itemType] ? 'ownerWhileEnabled' : effect.system.role;
+  const key =
+    isPassive(effect) && eligibleStates(effect, itemType) === undefined ? 'ownerWhileEnabled' : effect.system.role;
   return `OQ.Effects.RoleHint.${key}`;
 }
 

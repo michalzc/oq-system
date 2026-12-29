@@ -61,7 +61,9 @@ The pure rules live in four modules of `src/module/utils/`. Of these four, each 
   the effects of its items: `OQBaseActor` records its points in core's `_pre…DescendantDocuments`, and the operation
   callbacks of `OQActiveEffect` and `OQBaseItem` make the client that started the operation call
   `OQBaseActor#followMaximums` once (`src/module/document/owning-actor.js`). Preparation never moves points, nor does
-  creating an actor with items or changing the base actor of an unlinked token. Tests: `test/test-maximum-transitions.js`
+  creating an actor with items or changing the base actor of an unlinked token. A `modifyBatch` combining an item or
+  effect change with an HP or MP write on the same actor is not supported: core stores the whole batch before the
+  callbacks of its first result, so `followMaximums` can overwrite the batch's points. Tests: `test/test-maximum-transitions.js`
   (in the order of core's operations) and the arithmetic in `test/test-resource-points.js`.
 
 ## Adding a change target

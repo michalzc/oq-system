@@ -67,6 +67,16 @@ General behaviour and the 14.371 live verification are in the
 - The Apply effect dialog creates all effects of one application in one call
   (`src/module/application/apply-effect-dialog.js`). On a fresh unlinked token named like its actor, a multi-effect
   application can show until reload and then disappear (OQ-59).
+- **Effects of a token's own items after a load.** `BaseActorDelta.applyDelta`
+  (`common/documents/actor-delta.mjs:98`) builds the synthetic actor from a copy of the delta, so the `_source` of an
+  item held by the delta is not its entry in `token.delta._source.items`. An operation on the item itself links them
+  again (`collection.set` in `client/data/client-backend.mjs`), but one on its effects changes only the item's copy:
+  `ActorDelta#_handleDeltaCollectionUpdates` (`client/documents/actor-delta.mjs`) skips items the delta already manages.
+  Every write to the token's actor then rebuilds the actor from the delta (`ActorDeltaField#_updateCommit`,
+  `common/documents/token.mjs:1029`) and reverts the effect on that client until the next load; the server's data stays
+  right. `OQBaseActor#relinkItemSource`, called by its `_pre…DescendantDocuments` on every client, links the two before
+  each operation on an item's effects. Items still inherited from the base actor have no entry; core adds the item
+  itself, already linked.
 
 ## Status effects
 

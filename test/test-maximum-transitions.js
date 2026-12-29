@@ -119,6 +119,8 @@ async function operate(action, parent, documentClass, changes, userId = ME) {
       collection.set(name === 'items' ? createItem(holder, change) : createEffect(holder, change));
     } else applyUpdate(collection.get(change._id), change);
   }
+  if (name === 'effects')
+    holder._source.effects?.splice(0, Infinity, ...collection.contents.map((each) => each._source));
   parent.reset();
   dispatch(`on${action}`);
   await documentClass[`_on${action}Operation`]([], { parent }, { id: userId, isSelf: userId === ME });
@@ -129,6 +131,40 @@ function applyUpdate(document, { state, disabled, amount, effects = [] }) {
   if (disabled !== undefined) document.disabled = document._source.disabled = disabled;
   if (amount !== undefined) document.system.changes = document._source.system.changes = [hpMax(amount)];
   effects.forEach(({ _id, ...change }) => applyUpdate(document.effects.get(_id), change));
+}
+
+/**
+ * An unlinked token's actor as a page load leaves it. Core builds it from a copy of the delta's data
+ * (`BaseActorDelta.applyDelta`), so the items' sources are not the delta's entries, and every later write to the actor
+ * copies the delta's entries back over them (`ActorDeltaField#_updateCommit`, `ActorDelta#updateSyntheticActor`).
+ */
+function createLoadedTokenActor({ items, hp }) {
+  const actor = createActor({ items, hp });
+  const sources = structuredClone(items);
+  const indexOf = (id) => sources.findIndex(({ _id }) => _id === id);
+  const delta = {
+    items: {
+      manages: (id) => indexOf(id) >= 0,
+      set: (id, { _source }) => sources.splice(indexOf(id), 1, _source),
+    },
+  };
+  // An item's effects are stored in its source, in the same objects as the effects' own sources.
+  for (const item of actor.items) item._source.effects = item.effects.contents.map(({ _source }) => _source);
+  const update = actor.update;
+  Object.assign(actor, {
+    isToken: true,
+    token: { delta },
+    async update(changes) {
+      for (const source of structuredClone(sources)) {
+        const item = this.items.get(source._id);
+        item.system = Object.assign(item._source.system, source.system);
+        item._source.effects.splice(0, Infinity, ...source.effects);
+        item.effects = new Collection(source.effects.map((each) => createEffect(item, each)));
+      }
+      return update.call(this, changes);
+    },
+  });
+  return actor;
 }
 
 const updateItems = (parent, changes, user) => operate('Update', parent, OQBaseItem, changes, user);
@@ -214,6 +250,41 @@ describe('Item-driven maximum transitions', function () {
       });
     });
   }
+
+  describe("on an unlinked token's actor after a reload", function () {
+    const passives = (actor) => actor.items.get('ring').effects.contents;
+
+    it("keeps an operation on an item's passives through the update that moves the points", async function () {
+      const actor = createLoadedTokenActor({ items: [ring()], hp: 10 });
+      const item = actor.items.get('ring');
+      await operate('Update', item, OQActiveEffect, [{ _id: 'life', disabled: true }]);
+      assert.equal(passives(actor)[0].disabled, true);
+      assert.equal(hpOf(actor), '6/10');
+    });
+
+    for (const [action, change, expected] of [
+      ['Create', ringPassive([maximum('ap', 2)], { _id: 'second' }), ['life', 'second']],
+      ['Delete', 'life', []],
+    ]) {
+      it(`keeps the ${action.toLowerCase()} of a passive made by another client`, async function () {
+        const actor = createLoadedTokenActor({ items: [ring()], hp: 10 });
+        await operate(action, actor.items.get('ring'), OQActiveEffect, [change], 'other');
+        await actor.update({});
+        assert.deepEqual(
+          passives(actor).map(({ id }) => id),
+          expected,
+        );
+      });
+    }
+
+    it('leaves an item inherited from the base actor to core, which adds it to the delta', async function () {
+      const actor = createLoadedTokenActor({ items: [ring()], hp: 10 });
+      const added = [];
+      actor.token.delta.items = { manages: () => false, set: (id) => added.push(id) };
+      await operate('Update', actor.items.get('ring'), OQActiveEffect, [{ _id: 'life', disabled: true }], 'other');
+      assert.deepEqual(added, []);
+    });
+  });
 
   it("still moves points with the actor's own effects", async function () {
     const actor = createActor();

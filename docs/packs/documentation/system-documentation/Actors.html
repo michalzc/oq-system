@@ -274,8 +274,9 @@
     or a modifier in the Characteristics or Attributes dialogue (or a characteristic on the NPC sheet) is not an effect:
     it changes the maximum, and only lowers the current points shown if they would be above it.</p>
 <p>The points that move are those of the actor holding the effect or the item. An effect on an actor in the sidebar, or
-    on its item, also changes the maximum of its unlinked tokens, but a token whose own Hit Points or Magic Points were
-    already changed keeps its current points: adjust them by hand, or put the effect on the token instead. An actor
+    on its item, also changes the maximum of its unlinked tokens, except a token with its own changed copy of that
+    effect or item: the copy stays as it is. A token whose own Hit Points or Magic Points were already changed keeps its
+    current points when its maximum changes: adjust them by hand, or put the effect on the token instead. An actor
     created with its items already in use, such as a duplicate or an import, keeps the current points it was created
     with.</p>
 <p>POW is different: effects on POW change neither the maximum nor the current Magic Points. Use <em>Magic Points

@@ -24,18 +24,17 @@ export function withFoundrySlugify(run) {
 }
 
 /** The document callbacks of an operation, which core's own versions of these classes leave empty. */
-const OperationCallbacks = (Base) =>
-  class extends Base {
-    static async _onCreateOperation() {}
-    static async _onUpdateOperation() {}
-    static async _onDeleteOperation() {}
-  };
+class OperationCallbacks {
+  static async _onCreateOperation() {}
+  static async _onUpdateOperation() {}
+  static async _onDeleteOperation() {}
+}
 
 /**
  * Stands in for Foundry's `Item`. The item document classes are evaluated once per mocha run and keep the `Item` global
  * of that moment as their base, so every test file importing them sets this same class.
  */
-export class FakeItem extends OperationCallbacks(Object) {
+export class FakeItem extends OperationCallbacks {
   documentName = 'Item';
 
   get actor() {
@@ -73,7 +72,7 @@ export class FakeActor {
 }
 
 /** Stands in for Foundry's `ActiveEffect`, for the same reason as `FakeItem`. It never expires. */
-export class FakeActiveEffect extends OperationCallbacks(Object) {
+export class FakeActiveEffect extends OperationCallbacks {
   documentName = 'ActiveEffect';
 
   get item() {

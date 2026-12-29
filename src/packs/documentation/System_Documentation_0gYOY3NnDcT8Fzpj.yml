@@ -354,8 +354,9 @@ pages:
             or a modifier in the Characteristics or Attributes dialogue (or a characteristic on the NPC sheet) is not an effect:
             it changes the maximum, and only lowers the current points shown if they would be above it.</p>
         <p>The points that move are those of the actor holding the effect or the item. An effect on an actor in the sidebar, or
-            on its item, also changes the maximum of its unlinked tokens, but a token whose own Hit Points or Magic Points were
-            already changed keeps its current points: adjust them by hand, or put the effect on the token instead. An actor
+            on its item, also changes the maximum of its unlinked tokens, except a token with its own changed copy of that
+            effect or item: the copy stays as it is. A token whose own Hit Points or Magic Points were already changed keeps its
+            current points when its maximum changes: adjust them by hand, or put the effect on the token instead. An actor
             created with its items already in use, such as a duplicate or an import, keeps the current points it was created
             with.</p>
         <p>POW is different: effects on POW change neither the maximum nor the current Magic Points. Use <em>Magic Points
@@ -564,7 +565,8 @@ pages:
                 </ul>
             </li>
             <li><strong>Owner while active</strong>: an <em>owner passive</em>, which changes the actor owning the item while
-                the item is in use or, for a special ability, all the time. See <em>Owner passives</em> below.</li>
+                the item is in use or, for a special ability, as long as the effect is enabled. See <em>Owner passives</em>
+                below.</li>
         </ul>
         <p>A weapon's hit modifiers are magic modifiers of tests with that weapon (see <em>Magic modifier</em> on the
             <em>Rolls</em> page). They compete with the magic modifiers of the weapon's skill: only the strongest of them all
@@ -601,10 +603,11 @@ pages:
             page).</p>
         <p>The effect stays on the item and is never copied to the actor. Deleting the item ends its benefit. A copy of the
             item on another actor follows the copy's own state and switch, and on an unlinked token the item changes only that
-            token's actor. A change bound to a <em>Named skill</em> shows <em>Missing target</em> on another actor, and changes
-            no test there, until you open the effect and choose one of that actor's skills. A change bound to a standard skill
-            works on any actor that has the skill; those bound to a skill group, a characteristic or all skills work on any
-            actor.</p>
+            token's actor. A change bound to a <em>Named skill</em> names one skill item. On another actor it stays bound only
+            if that actor has a copy of the very same item, as when the first actor was duplicated or the skill was dragged from
+            it. Otherwise it shows <em>Missing target</em>, and changes no test there, until you open the effect and choose one
+            of that actor's skills. A change bound to a standard skill works on any actor that has the skill; those bound to a
+            skill group, a characteristic or all skills work on any actor.</p>
         <p>A passive on armour is separate from the armour's own AP: armour points it adds come on top of the best Worn or
             Natural armour.</p>
 
@@ -623,7 +626,9 @@ pages:
         </ol>
 
         <h3>Recipe: creature abilities</h3>
-        <p>A creature whose thick hide adds 2 armour points on top of its armour:</p>
+        <p>The hide armour points listed for a creature in the SRD are its Natural armour: enter them as an armour item in the
+            <em>Natural</em> state, not as an effect. This recipe is for an extra bonus, such as a thick hide that adds 2 armour
+            points on top of the creature's armour:</p>
         <ol>
             <li>Create an item of type Special Ability, name it <em>Thick hide</em> and give it to the creature.</li>
             <li>Click <strong>Add effect</strong> in its Effects section and name the effect <em>Hide</em>. Click <strong>Add
@@ -632,7 +637,7 @@ pages:
             <li>Turn the effect off, on the ability or under <strong>Effects from items</strong> on the creature's sheet, and
                 the 2 AP are gone; turn it on again and they are back.</li>
         </ol>
-        <p>Do not record the same hide as Natural armour too, or both count.</p>
+        <p>Do not record the same armour points both ways, or they count twice.</p>
         <p>An effect without changes is a reminder. For a troll, add an effect named <em>Regeneration</em> to a special ability
             and write in its rules text that the troll heals 1D6 Hit Points each combat round, but not damage caused by fire.
             It is listed on the troll's sheet with its rules text; the healing itself is done by hand.</p>
@@ -674,8 +679,8 @@ pages:
                 The ability can be rolled only if the formula gives a fixed number, without dice.</li>
             <li><strong>Damage Formula</strong>: rolled like weapon damage, but the damage modifier is not added
                 automatically.</li>
-            <li><strong>Effects</strong>: what the ability gives its owner all the time, such as extra armour points. See
-                <em>Owner passives</em> above.</li>
+            <li><strong>Effects</strong>: what the ability gives its owner as long as the effect is enabled, such as extra
+                armour points. See <em>Owner passives</em> above.</li>
         </ul>
         <p>Special abilities are useful for NPCs and creatures, but characters can have them too.</p>
 

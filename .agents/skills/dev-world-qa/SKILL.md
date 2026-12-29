@@ -29,8 +29,7 @@ instead of driving the dialogs by hand:
 
 - `roll-dialog` (`tools/foundry/roll-dialog.mjs`): test, cast and ability dialogs, quick rolls, their cards.
 - `effect` (`tools/foundry/apply-effect.mjs`): applying effect templates from a cast card.
-- `item-passives` (`tools/foundry/item-passives.mjs`): owner passives of items, their states, copies and rows,
-  and current HP moving with a maximum they change.
+- `item-passives` (`tools/foundry/item-passives.mjs`): owner passives of items, their states, copies and rows.
 
 If fixture cleanup fails, the report names the leftover actor id. Reload and run `tools/qa-fixtures-remove.js` (fixture
 recipe below) to retry; when no fixture record exists, delete the named actor by hand. `--fail-fast` stops before any
