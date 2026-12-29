@@ -130,6 +130,19 @@ The in-world suite `tools/foundry/roll-dialog.mjs` covers the path from dialog t
   (`thisItem`, templates) is not offered the field, and saving leaves its statuses alone. Statuses are never an input of
   `effect-calculations.js`.
 
+## Conditions and icons
+
+- `src/module/utils/condition-sources.js` is the pure module deciding over plain records
+  (`OQActiveEffect#conditionRecord`) which effects supply which conditions, what a marker toggle does and which icons
+  show. `conditionRecord` is read while the effect itself is prepared, so it must not depend on prepared items.
+- `widenedShowIcon` turns the default show-icon setting into "always" for marked effects and reminders;
+  `OQActiveEffect#prepareDerivedData` applies it to the prepared `showIcon`, which core draws token icons by. The source
+  keeps the chosen setting: the editor and `conditionRecord` read it from there. An item effect whose role does not
+  transfer has no such field in the editor.
+- `effectIcons` supplies the combat tracker's icons and tooltips (`src/module/application/combat-tracker.js`, template
+  `applications/combat-tracker/effect-tooltip.hbs`) in place of core's `turn.effects`; it leaves out Dead, which the
+  tracker shows as defeated.
+
 ## Applying a template
 
 - `src/module/utils/applied-effects.js` is the pure application module: `templateKey` (compendium source or item UUID

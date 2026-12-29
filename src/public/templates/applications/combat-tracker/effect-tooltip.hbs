@@ -1,0 +1,7 @@
+<div class="oq-effect-tooltip">
+  <h4>{{ name }}{{#if origin}} <span class="source">({{ origin }})</span>{{/if}}</h4>
+  {{#each markers as |marker|}}
+    <p class="marker"><strong>{{ localize marker.label }}</strong>{{#if marker.rulesSummary}}: {{ localize marker.rulesSummary }}{{/if}}</p>
+  {{/each}}
+  {{#if enrichedRulesText}}<div class="rules-text">{{{ enrichedRulesText }}}</div>{{/if}}
+</div>

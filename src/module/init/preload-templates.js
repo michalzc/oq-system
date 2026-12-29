@@ -35,6 +35,7 @@ export async function preloadTemplates() {
     'systems/oq/templates/applications/parts/test-choices.hbs',
     'systems/oq/templates/item/parts/traits.hbs',
     'systems/oq/templates/item/parts/effects.hbs',
+    'systems/oq/templates/applications/combat-tracker/effect-tooltip.hbs',
     'systems/oq/templates/applications/rules-config-dialog.hbs',
     'systems/oq/templates/applications/apply-effect-dialog.hbs',
   ];

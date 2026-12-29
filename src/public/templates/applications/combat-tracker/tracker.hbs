@@ -29,9 +29,9 @@
                         aria-label="{{ localize "COMBATANT.PanTo" }}"></button>
                 {{/unless}}
                 {{!-- TODO: Target Control --}}
-                <div class="token-effects" data-tooltip-html="{{ effects.tooltip }}">
-                    {{#each effects.icons}}
-                    <img class="token-effect" src="{{ img }}" alt="{{ name }}">
+                <div class="token-effects">
+                    {{#each effectIcons}}
+                    <img class="token-effect" src="{{ img }}" alt="{{ name }}" data-tooltip-html="{{ tooltip }}">
                     {{/each}}
                 </div>
             </div>

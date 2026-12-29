@@ -5,6 +5,10 @@
                 label=(localize 'OQ.Effects.SourceName') hint=(localize 'OQ.Effects.SourceNameHint')}}
   {{/unless}}
   {{formGroup fields.disabled value=source.disabled rootId=rootId label=(localize 'OQ.Effects.States.disabled')}}
+  {{#if offersShowIcon}}
+    {{formGroup fields.showIcon value=source.showIcon options=showIconOptions rootId=rootId
+                label=(localize 'OQ.Effects.ShowIcon') hint=(localize 'OQ.Effects.ShowIconHint')}}
+  {{/if}}
   {{formGroup fields.description value=source.description rootId=rootId label=(localize 'OQ.Effects.RulesText')}}
   {{#if role}}
     <div class="form-group effect-role">

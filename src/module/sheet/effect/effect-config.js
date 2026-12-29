@@ -15,24 +15,26 @@ import {
   isPassive,
   isTemplate,
   ITEM_STATES,
+  roleTransfer,
   selectorTypes,
   SKILL_SELECTORS,
 } from '../../utils/effect-vocabulary.js';
 
 const FormDataExtended = foundry.applications.ux.FormDataExtended;
+const SHOW_ICON = CONST.ACTIVE_EFFECT_SHOW_ICON;
 
 /**
  * The system effect editor, registered as the default sheet for every Active Effect. It edits name, icon, enabled,
  * rules text, source name and OpenQuest changes chosen from the curated vocabulary instead of free key/type/value rows:
  * actor targets on actor effects, its role's targets on an item effect with a role (`EFFECT_ROLES`). Stored changes it
  * does not manage (made by macros or modules) are only listed, and saved back exactly as stored. An effect that can
- * mark a creature also edits the conditions it carries, stored as core's `statuses`; stored statuses outside the
- * condition palette are kept and can only be removed. A passive ("owner while active") also edits the item states in
- * which it works. A template ("apply to recipient") also edits the duration its applied copies get, kept in its system
- * data; core's duration stays hidden until the clocks chunk adds it. A skill test change applies to a named skill among
- * the owner's skills, a standard skill from the SRD basic skills, a skill group, the skills based on a characteristic
- * or all skills; a template offers all but the named skill. It may be conditional, with a text saying when it applies.
- * One bound to a deleted or missing skill shows a missing target until repaired.
+ * mark a creature also edits the conditions it carries, stored as core's `statuses`, and when its icon shows; stored
+ * statuses outside the condition palette are kept and can only be removed. A passive ("owner while active") also edits
+ * the item states in which it works. A template ("apply to recipient") also edits the duration its applied copies get,
+ * kept in its system data; core's duration stays hidden until the clocks chunk adds it. A skill test change applies to
+ * a named skill among the owner's skills, a standard skill from the SRD basic skills, a skill group, the skills based
+ * on a characteristic or all skills; a template offers all but the named skill. It may be conditional, with a text
+ * saying when it applies. One bound to a deleted or missing skill shows a missing target until repaired.
  */
 export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffectConfig {
   static DEFAULT_OPTIONS = {
@@ -146,6 +148,13 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
         perMagnitude,
         templateDuration: isTemplate(this.document._source) && this.#templateDurationContext(perMagnitude),
         isPassive: isPassive(this.document._source),
+        // "This item" effects and templates never reach an actor, so no token would show their icon.
+        offersShowIcon: roleTransfer(this.document._source) !== false,
+        showIconOptions: [
+          { value: SHOW_ICON.ALWAYS, label: game.i18n.localize('OQ.Effects.ShowIconOptions.always') },
+          { value: SHOW_ICON.CONDITIONAL, label: game.i18n.localize('OQ.Effects.ShowIconOptions.conditional') },
+          { value: SHOW_ICON.NEVER, label: game.i18n.localize('OQ.Effects.ShowIconOptions.never') },
+        ],
         eligibleStates: this.#eligibleStatesContext(),
         systemFields: this.document.system.schema.fields,
         offersChanges: this.offersChanges,

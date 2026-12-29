@@ -7,9 +7,10 @@
  * @property {string} name
  * @property {string} img
  * @property {string} sourceName where the effect came from, '' when not recorded
+ * @property {string} rulesText the stored rules text, HTML
  * @property {string[]} statuses
  * @property {boolean} hasChanges whether it has OpenQuest changes
- * @property {number} showIcon core's show-icon setting
+ * @property {number} showIcon the stored show-icon setting, a value of `SHOW_ICON`
  * @property {boolean} isTemporary
  * @property {boolean} active
  * @property {'disabled'|'suppressed'|'expired'|undefined} inactiveReason
@@ -24,6 +25,9 @@
  * @property {string} rulesSummary localization key; '' outside the palette
  * @property {string} img
  */
+
+/** Core's `CONST.ACTIVE_EFFECT_SHOW_ICON`. */
+const SHOW_ICON = Object.freeze({ never: 0, conditional: 1, always: 2 });
 
 /**
  * What to show for a status an effect carries: the palette's data, or the stored status ID and the effect's own icon.
@@ -44,6 +48,11 @@ function isStandalone(palette, statusId, record) {
 function sourceKind(palette, statusId, record) {
   if (record.owner.kind === 'item') return 'itemPassive';
   return isStandalone(palette, statusId, record) ? 'standalone' : 'actorEffect';
+}
+
+/** Where an effect is shown to come from: the item of an item passive, else the recorded source, '' when none. */
+function recordOrigin({ owner, sourceName }) {
+  return owner.name ?? sourceName;
 }
 
 /**
@@ -82,7 +91,7 @@ export function conditionSummary(conditions) {
       label,
       rulesSummary,
       img,
-      sources: sources.map(({ name, kind, owner, sourceName }) => ({ name, origin: owner.name ?? sourceName, kind })),
+      sources: sources.map((source) => ({ name: source.name, origin: recordOrigin(source), kind: source.kind })),
     }));
 }
 
@@ -96,6 +105,52 @@ export function conditionSummary(conditions) {
 export function effectMarkers(palette, record) {
   const inPalette = palette.map(({ id }) => id).filter((id) => record.statuses.includes(id));
   return [...new Set([...inPalette, ...record.statuses])].map((statusId) => conditionInfo(palette, statusId, record));
+}
+
+/**
+ * The show-icon setting core draws an effect by. Under "conditional" core shows only temporary effects; OpenQuest also
+ * shows those that carry a status and reminders (no OpenQuest changes), so for them it becomes "always". Core still
+ * decides whether an effect is temporary and leaves out inactive ones.
+ * @param {EffectRecord} record
+ * @returns {number} a value of `SHOW_ICON`
+ */
+export function widenedShowIcon({ showIcon, statuses, hasChanges }) {
+  const widened = showIcon === SHOW_ICON.conditional && (statuses.length > 0 || !hasChanges);
+  return widened ? SHOW_ICON.always : showIcon;
+}
+
+/**
+ * Whether the token and the combat tracker show an effect's icon.
+ * @param {EffectRecord} record
+ * @returns {boolean}
+ */
+export function showsIcon(record) {
+  if (!record.active) return false;
+  const showIcon = widenedShowIcon(record);
+  return showIcon === SHOW_ICON.always || (showIcon === SHOW_ICON.conditional && record.isTemporary);
+}
+
+/**
+ * The effect icons of a combatant, with what the tooltip of each shows. A standalone marker does not list the
+ * condition it stands for: its name and rules text already are that condition's.
+ * @param {readonly object[]} palette
+ * @param {EffectRecord[]} records
+ * @param {string} defeatedStatus the status shown as defeated instead of by an icon
+ * @returns {Array<{name: string, img: string, origin: string, rulesText: string,
+ *   markers: Array<{label: string, rulesSummary: string}>}>}
+ */
+export function effectIcons(palette, records, defeatedStatus) {
+  return records
+    .filter((record) => showsIcon(record) && !record.statuses.includes(defeatedStatus))
+    .map((record) => ({
+      name: record.name,
+      img: record.img,
+      origin: recordOrigin(record),
+      rulesText: record.rulesText,
+      markers: effectMarkers(palette, record)
+        .filter(({ id }) => !isStandalone(palette, id, record))
+        .map(({ label, rulesSummary }) => ({ label, rulesSummary })),
+    }));
 }
 
 /**
