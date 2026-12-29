@@ -1,12 +1,15 @@
 ---
 id: OQ-60
 title: 'conditions 03: Conditions field in the effect editor'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-25T01:33:54Z'
-updated_date: '2026-12-25T01:35:26Z'
+updated_date: '2026-12-29T18:00:39Z'
 field_updated_at:
   content: '2026-12-25T01:35:26.971Z'
+  status: '2026-12-29T18:00:39.287Z'
+  assignee: '2026-12-29T18:00:39.287Z'
 labels:
   - chunk:Cnd1
   - ready-for-agent
@@ -20,6 +23,9 @@ ordinal: 60000
 workflow_history:
   - at: '2026-12-25T01:33:56Z'
     status: To Do
+  - at: '2026-12-29T18:00:39Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

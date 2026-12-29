@@ -3,12 +3,15 @@ id: OQ-61
 title: >-
   conditions 04: Icon visibility for marked effects and reminders; tracker
   tooltips
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-25T01:33:56Z'
-updated_date: '2026-12-25T01:35:27Z'
+updated_date: '2026-12-29T18:00:41Z'
 field_updated_at:
   content: '2026-12-25T01:35:27.139Z'
+  status: '2026-12-29T18:00:41.991Z'
+  assignee: '2026-12-29T18:00:41.991Z'
 labels:
   - chunk:Cnd1
   - ready-for-agent
@@ -22,6 +25,9 @@ ordinal: 61000
 workflow_history:
   - at: '2026-12-25T01:33:58Z'
     status: To Do
+  - at: '2026-12-29T18:00:41Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
