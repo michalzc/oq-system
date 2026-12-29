@@ -1,5 +1,5 @@
 import { openRollDialog } from './roll-dialog.js';
-import { difficultyContext, toDifficulty } from './test-roll-dialog.js';
+import { openTestDialog } from './test-roll-dialog.js';
 
 /**
  * @typedef {object} SpellCastData
@@ -12,27 +12,35 @@ import { difficultyContext, toDifficulty } from './test-roll-dialog.js';
  */
 
 /**
- * Asks for the magnitude of a spell and, for spells that need a casting test, the difficulty and the other
- * modifiers. Spells that need no test only get a confirmation.
- * @param {SpellCastData} castData
- * @returns {Promise<{magnitude: number, difficulty: Difficulty|undefined, mod: number|null, messageMode: string}|null>}
- *   null if the dialog was cancelled or closed, or the chosen magnitude is out of range
+ * Asks for the magnitude of a spell and, for spells that need a casting test, the options of the test
+ * (`openTestDialog`). Spells that need no test only get a confirmation.
+ * @param {SpellCastData} castData  With the casting test's roll data, when it needs one
+ * @returns {Promise<({magnitude: number, messageMode: string} & Partial<TestOptions>)|null>} null if the dialog was
+ *   cancelled or closed, or the chosen magnitude is out of range
  */
 export async function promptSpellCast(castData) {
   const { rollable, variant, maxMagnitude } = castData;
-  const formData = await openRollDialog({
+  const dialog = {
     title: `${game.i18n.localize('OQ.Dialog.Cast')}: ${castData.entityName}`,
     template: 'systems/oq/templates/applications/spell-cast-dialog.hbs',
-    context: { ...castData, ...(rollable ? difficultyContext() : {}) },
-    button: rollable ? {} : { label: 'OQ.Dialog.Cast', icon: 'fas fa-hand-sparkles' },
-  });
-  if (!formData) return null;
+  };
+  const result = rollable ? await openTestDialog(castData, dialog) : await confirmCast(castData, dialog);
+  if (!result) return null;
 
-  const { difficulty, mod, messageMode } = formData;
-  const magnitude = variant ? formData.magnitude : maxMagnitude;
+  const magnitude = variant ? result.formData.magnitude : maxMagnitude;
   if (!Number.isInteger(magnitude) || magnitude < 1 || magnitude > maxMagnitude) {
     ui.notifications.warn(game.i18n.format('OQ.Warnings.InvalidMagnitude', { max: maxMagnitude }));
     return null;
   }
-  return { magnitude, difficulty: toDifficulty(difficulty), mod, messageMode };
+  return { magnitude, ...result.testOptions };
+}
+
+/** The dialog of a cast without a test, in the shape `openTestDialog` returns. */
+async function confirmCast(castData, dialog) {
+  const formData = await openRollDialog({
+    ...dialog,
+    context: castData,
+    button: { label: 'OQ.Dialog.Cast', icon: 'fas fa-hand-sparkles' },
+  });
+  return formData && { formData, testOptions: { messageMode: formData.messageMode } };
 }

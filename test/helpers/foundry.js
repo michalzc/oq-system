@@ -22,3 +22,15 @@ export function withFoundrySlugify(run) {
     else delete String.prototype.slugify;
   }
 }
+
+/**
+ * Stands in for Foundry's `Item`. The item document classes are evaluated once per mocha run and keep the `Item` global
+ * of that moment as their base, so every test file importing them sets this same class.
+ */
+export class FakeItem {
+  get actor() {
+    return this.parent;
+  }
+
+  async _preCreate() {}
+}

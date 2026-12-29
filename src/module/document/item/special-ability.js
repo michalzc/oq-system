@@ -3,6 +3,15 @@ import { minMaxValue } from '../../utils/utils.js';
 import { skillTestContributions } from '../../utils/effect-contributions.js';
 
 export class OQSpecialAbility extends OQBaseItem {
+  /**
+   * An ability is no skill, so only its own formula identifies its test.
+   * @override
+   */
+  get testedSkill() {
+    const { formula } = this.system;
+    return formula ? { formula } : undefined;
+  }
+
   calculateDamageRollValues() {
     const finalDamageFormula = this.makeRollString(this.system.damageFormula);
 
@@ -31,7 +40,7 @@ export class OQSpecialAbility extends OQBaseItem {
           return {
             value,
             learnedValue,
-            ...skillTestContributions({ formula: this.system.formula }, actorData.effectChanges),
+            ...skillTestContributions(this.testedSkill, actorData.effectChanges),
           };
         }
       } catch (e) {

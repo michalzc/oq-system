@@ -118,15 +118,15 @@ export class OQBaseItem extends Item {
   }
 
   /**
-   * The identity of the skill a test of this item rolls, by which effects match the test. Undefined on items whose
-   * dialog offers no conditional choices or reminders, and without a skill.
+   * What a test of this item rolls, by which effects match the test: the identity of its skill, or a rolled ability's
+   * own formula. Undefined on items used without a test, and without a skill.
    * @returns {import('../../utils/effect-contributions.js').EffectTest|undefined}
    */
   get testedSkill() {
     return undefined;
   }
 
-  /** The conditional choices and reminders of a test of this item, for its dialog; see `skillTestOptions`. */
+  /** The conditional choices and reminders of a test of this item, for its dialog and card; see `skillTestOptions`. */
   getTestOptions() {
     const test = this.testedSkill;
     if (!test || !this.parent) return {};

@@ -29,6 +29,8 @@ export async function preloadTemplates() {
     'systems/oq/templates/chat/parts/spell-cast.hbs',
     'systems/oq/templates/chat/parts/magic-modifier.hbs',
     'systems/oq/templates/chat/parts/selected-choices.hbs',
+    'systems/oq/templates/chat/parts/reminders.hbs',
+    'systems/oq/templates/applications/parts/test-choices.hbs',
     'systems/oq/templates/item/parts/traits.hbs',
     'systems/oq/templates/item/parts/effects.hbs',
     'systems/oq/templates/applications/rules-config-dialog.hbs',

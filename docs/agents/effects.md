@@ -27,8 +27,8 @@ the code and the invariants the checks enforce.
   `weaponTestContributions`, `attributeContribution`, `combatOrder` and `weaponDamage` calculate results.
 - `conditional` skill test changes stay in `effectChanges` but out of every prepared modifier. `skillTestOptions` lists
   the matching ones and the test's reminders at roll time (`OQBaseItem#getTestOptions`, for items with a
-  `testedSkill`: skills and weapons); `withConditionalChoices` adds the ones ticked in `promptTestRoll` to the roll
-  data. A selection is never stored on the effect.
+  `testedSkill`: skills, weapons, spells cast with magic points and rolled abilities); `withConditionalChoices` adds the
+  ones ticked in the dialog (`openTestDialog`) to the roll data. A selection is never stored on the effect.
 - `OQBaseActor#prepareBaseData` reads actor effect changes once into `effectChanges` before items prepare. Skills
   prepare before weapons and spell casting; `OQSkill#prepareDerivedData` sets `system.slug = makeSlug(this.name)` before
   `calculateRollValues`, and `skillIdentity()` supplies `{ id, slug }` to the test descriptor (`EffectTest`), which also
@@ -55,16 +55,19 @@ the code and the invariants the checks enforce.
 
 ## Test rolls
 
-A skill, weapon or special ability test runs through four stops; a spell has its own dialog (`promptSpellCast`) and
-calls the last two itself:
+A skill, weapon or special ability test runs through four stops. A spell cast with magic points has its own first stop
+(`OQSpell#castMagicPointsSpell`) and dialog (`promptSpellCast`), then calls the last two itself; a spell with no magic
+point cost has no test, so no `testedSkill`, choices or reminders:
 
 1. `OQBaseItem#rollItemTest` and `#getTestRollData` (`src/module/document/item/base-item.js`) gather the roll data: the
    prepared roll values plus, for items with a `testedSkill`, choices and reminders.
 2. `promptTestRoll` (`src/module/application/test-roll-dialog.js`, template `applications/test-roll-dialog.hbs`) returns
-   what the person chose. A skipped dialog goes straight to the next stop.
+   what the person chose. It and `promptSpellCast` share `openTestDialog` (choices, reminders, redrawn modifiers) and
+   the `applications/parts/test-choices.hbs` partial. A skipped dialog goes straight to the next stop.
 3. `evaluateTestRoll` (`src/module/utils/roll.js`) works out the Modified skill and the result.
 4. `postTestRoll` (same file) renders the card: `chat/parts/skill-ability-roll.hbs`, `weapon-roll.hbs` or
-   `spell-cast.hbs`, which share `magic-modifier.hbs` with the dialogs.
+   `spell-cast.hbs`, which share `magic-modifier.hbs` with the dialogs, and `selected-choices.hbs` and `reminders.hbs`
+   with each other.
 
 The in-world suite `tools/foundry/roll-dialog.mjs` covers the path from dialog to card.
 
