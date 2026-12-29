@@ -1,11 +1,24 @@
 // Browser suite for `start-dev test` in oq-dev: opens the test dialog of a skill on a disposable character and NPC and
 // checks conditional choices, reminders, the modifiers it redraws, cancelling and the resulting card. Then checks a
-// characteristic-based change on tests of skills, a weapon, a spell and special abilities, and an actor-wide damage
-// term from the effect editor to the damage card. No card is posted: a hook
-// keeps its content and prevents the message.
+// characteristic-based change on tests of skills, a weapon, a spell and special abilities, the choices and reminders of
+// a casting test and a rolled ability (and their absence from a Divine cast), quick rolls (immediate without a matching
+// conditional choice, otherwise opening the dialog), an actor-wide damage term from the effect editor to the damage
+// card, and that the buttons of a dialog taller than the screen stay visible. No card is posted: a hook keeps its
+// content and prevents the message.
 import { fixtureActors } from './fixture-actors.mjs';
+import { cutOffButtons } from './visible-buttons.mjs';
 
 const SKILL = 'QA Lift';
+const DIALOGS = [
+  SKILL,
+  'QA Athletics',
+  'QA Cast',
+  'QA Gaze',
+  'QA Prayer',
+  'QA Tall skill',
+  'QA Tall cast',
+  'QA Tall gaze',
+];
 const KINDS = ['character', 'npc'];
 
 const text = (element) => element?.textContent.replace(/\s+/g, ' ').trim() ?? '';
@@ -27,18 +40,21 @@ export default async function rollDialog({ check, defer, until, section, note })
   });
   defer(() => globalThis.Hooks.off('preCreateChatMessage', hook));
   defer(async () => {
-    for (const name of [SKILL, 'QA Athletics']) await findDialog(name)?.close();
+    for (const name of DIALOGS) await findDialog(name)?.close();
   });
 
-  /** Opens the test dialog of the skill, hands its element to `use`, presses a button and returns the card, if any. */
-  async function withDialog(skill, use, action = 'roll') {
+  /**
+   * Opens the item's test or cast dialog, hands its element to `use`, presses the `action` button and returns the
+   * card if any. `skipDialog` asks for a quick roll, which opens the dialog only when a conditional choice matches.
+   */
+  async function withDialog(item, use, { action = 'roll', skipDialog = false } = {}) {
     cards.length = 0;
-    const rolled = skill.rollItemTest(false);
-    const dialog = await until(() => findDialog(skill.name), 5000, 'the test dialog');
-    const result = await use(dialog.element);
+    const rolled = item.rollItemTest(skipDialog);
+    const dialog = await until(() => findDialog(item.name), 5000, 'the test dialog');
+    const result = await use(dialog.element, dialog);
     dialog.element.querySelector(`[data-action="${action}"]`).click();
     await rolled;
-    await until(() => !findDialog(skill.name), 5000, 'the test dialog to close');
+    await until(() => !findDialog(item.name), 5000, 'the test dialog to close');
     if (cards.length > 1) throw new Error(`One test made ${cards.length} cards`);
     let card = null;
     if (cards.length) {
@@ -51,6 +67,83 @@ export default async function rollDialog({ check, defer, until, section, note })
   const boxes = (element) => [...element.querySelectorAll('.conditional-choice input')];
   const target = (card) => Number(/(\d+)$/.exec(text(card?.querySelector('.dice-formula')))?.[1]);
   const modifiers = (element) => text(element.querySelector('.chosen-modifiers'));
+
+  await section('visible buttons', async () => {
+    const actor = await fixtures.create({ name: 'QA tall dialogs', type: 'character' }, (id) => {
+      actorIds.add(id);
+      note('tall dialogs', { actorId: id });
+    });
+    await actor.update({ system: { characteristics: { pow: { base: 12 } }, attributes: { mp: { value: 12 } } } });
+    await actor.createEmbeddedDocuments('Item', [
+      { name: 'QA Tall skill', type: 'skill', system: { formula: '50', type: 'knowledge' } },
+    ]);
+    await actor.createEmbeddedDocuments('Item', [
+      {
+        name: 'QA Tall cast',
+        type: 'spell',
+        system: { type: 'personal', magnitude: 2, skillReference: 'qa-tall-skill' },
+      },
+      { name: 'QA Tall gaze', type: 'specialAbility', system: { formula: '60' } },
+    ]);
+    const choice = (value) => ({
+      key: '',
+      target: 'skillTest',
+      type: 'add',
+      value,
+      selector: { type: 'all', value: '' },
+      conditional: true,
+      phase: 'initial',
+    });
+    await actor.createEmbeddedDocuments('ActiveEffect', [
+      { name: 'Boon', system: { sourceName: 'QA', changes: [choice(20)] } },
+      { name: 'Bane', system: { sourceName: 'QA', changes: [choice(-20)] } },
+    ]);
+    const tie = async (element) => {
+      for (const box of boxes(element)) box.click();
+      await until(() => element.querySelector('.magic-modifier-tie'), 5000, 'the tie in the dialog');
+    };
+
+    const grown = await withDialog(
+      actor.items.getName('QA Tall cast'),
+      async (element, dialog) => {
+        dialog.setPosition({ top: globalThis.innerHeight });
+        const before = element.offsetHeight;
+        await tie(element);
+        return { by: element.offsetHeight - before, cutOff: cutOffButtons(element) };
+      },
+      { action: 'cancel' },
+    );
+    check('a dialog at the bottom of the screen grows with a tie', grown.by > 0, `by ${grown.by}`);
+    check('its buttons stay visible', !grown.cutOff, grown.cutOff);
+
+    // Rules text taller than any screen.
+    const paragraphs = Math.ceil(globalThis.innerHeight / 10);
+    await actor.createEmbeddedDocuments('ActiveEffect', [
+      { name: 'Lengthy', description: '<p>Long rules text.</p>'.repeat(paragraphs), system: { changes: [] } },
+    ]);
+    for (const name of ['QA Tall skill', 'QA Tall cast', 'QA Tall gaze']) {
+      const tall = await withDialog(
+        actor.items.getName(name),
+        async (element) => {
+          const opened = cutOffButtons(element);
+          await tie(element);
+          const content = element.querySelector('.dialog-content');
+          content.scrollTop = content.scrollHeight;
+          const end = element.querySelector('.reminder:last-child').getBoundingClientRect().bottom;
+          return {
+            opened,
+            tied: cutOffButtons(element),
+            overflows: content.scrollHeight > content.clientHeight,
+            endVisible: end <= content.getBoundingClientRect().bottom,
+          };
+        },
+        { action: 'cancel' },
+      );
+      check(`${name}: the buttons are visible beside overflowing content`, !tall.opened && tall.overflows, tall.opened);
+      check(`${name}: the buttons stay visible with a tie`, !tall.tied, tall.tied);
+      check(`${name}: the content scrolls to its end`, tall.endVisible, 'the last reminder is out of view');
+    }
+  });
 
   for (const type of KINDS) {
     await section(type, async () => {
@@ -123,7 +216,7 @@ export default async function rollDialog({ check, defer, until, section, note })
           boxes(element)[0].click();
           return { checked };
         },
-        'cancel',
+        { action: 'cancel' },
       );
       check(`${type}: the choice is unticked again`, cancelled.checked.join() === 'false', cancelled.checked.join());
       check(`${type}: cancelling makes no card`, cancelled.card === null, text(cancelled.card));
@@ -199,7 +292,6 @@ export default async function rollDialog({ check, defer, until, section, note })
       const expected = {
         'QA Lore': 42,
         'QA Fixed': 70,
-        'QA Athletics': 54,
         'QA Weapon': 42,
         'QA Spell': 42,
         'QA INT ability': 42,
@@ -215,16 +307,139 @@ export default async function rollDialog({ check, defer, until, section, note })
         check(`${type}: ${name} rolls against ${wanted}`, target(card) === wanted, text(card) || 'no card');
       }
 
+      // The quick roll opens the dialog, because conditional choices match.
       const athletics = await withDialog(
         itemNamed('QA Athletics'),
-        (element) => ({ choices: [...element.querySelectorAll('.conditional-choice')].map(text).sort() }),
-        'cancel',
+        (element) => ({
+          choices: [...element.querySelectorAll('.conditional-choice')].map(text).sort(),
+          checked: boxes(element).some((box) => box.checked),
+        }),
+        { skipDialog: true },
+      );
+      check(`${type}: a quick roll with matching choices ticks none`, !athletics.checked, 'a choice was ticked');
+      check(
+        `${type}: QA Athletics unticked rolls against 54`,
+        target(athletics.card) === 54,
+        text(athletics.card) || 'no card',
       );
       check(
         `${type}: a skill based on two characteristics offers the choices of both`,
         athletics.choices.join('; ') === '+10 Coordination DEX; +20 Strength STR',
         athletics.choices.join('; '),
       );
+    });
+
+    await section(`${type}: casting and ability choices`, async () => {
+      const actor = await fixtures.create({ name: `QA casting ${type}`, type }, (id) => {
+        actorIds.add(id);
+        note(`${type} casting`, { actorId: id });
+      });
+      await actor.update({
+        system: { characteristics: { pow: { base: 12 } }, attributes: { mp: { value: 12 } } },
+      });
+      const [magic] = await actor.createEmbeddedDocuments('Item', [
+        { name: 'QA Magic', type: 'skill', system: { formula: '50', type: 'knowledge' } },
+      ]);
+      await actor.createEmbeddedDocuments('Item', [
+        { name: 'QA Cast', type: 'spell', system: { type: 'personal', magnitude: 2, skillReference: 'qa-magic' } },
+        {
+          name: 'QA Prayer',
+          type: 'spell',
+          system: {
+            type: 'divine',
+            magnitude: 2,
+            skillReference: 'qa-magic',
+            noMagicPoints: true,
+            remainingMagnitude: 2,
+          },
+        },
+        { name: 'QA Gaze', type: 'specialAbility', system: { formula: '60' } },
+      ]);
+      const conditional = (value, selector, condition) => ({
+        key: '',
+        target: 'skillTest',
+        type: 'add',
+        value,
+        selector,
+        conditional: true,
+        condition,
+        phase: 'initial',
+      });
+      await actor.createEmbeddedDocuments('ActiveEffect', [
+        {
+          name: 'Ironmind',
+          system: { changes: [conditional(20, { type: 'skill', value: magic.id }, 'Mental magic')] },
+        },
+        { name: 'Hinder', system: { changes: [conditional(-10, { type: 'all', value: '' }, 'Next test')] } },
+        { name: 'Favour', description: '<p>Owes a favour.</p>', system: { changes: [] } },
+      ]);
+
+      const shown = (element) => ({
+        choices: [...element.querySelectorAll('.conditional-choice')].map(text).sort().join('; '),
+        checked: boxes(element).some((box) => box.checked),
+        reminders: text(element.querySelector('.reminders')),
+      });
+      const tick = async (element, name, modifier) => {
+        const choice = [...element.querySelectorAll('.conditional-choice')].find((label) => text(label).includes(name));
+        choice.querySelector('input').click();
+        await until(() => modifiers(element).includes(modifier), 5000, `${modifier} in the dialog`);
+      };
+      for (const { name, choices, unticked, tickedName, modifier, ticked, selected } of [
+        {
+          name: 'QA Cast',
+          choices: '+20 Ironmind Mental magic; −10 Hinder Next test',
+          unticked: 50,
+          tickedName: 'Ironmind',
+          modifier: '+20 Ironmind',
+          ticked: 70,
+          selected: '+20 Ironmind: Mental magic',
+        },
+        {
+          name: 'QA Gaze',
+          choices: '−10 Hinder Next test',
+          unticked: 60,
+          tickedName: 'Hinder',
+          modifier: '−10 Hinder',
+          ticked: 50,
+          selected: '−10 Hinder: Next test',
+        },
+      ]) {
+        const item = actor.items.getName(name);
+        // A quick roll or cast: the matching choices open the dialog.
+        const plain = await withDialog(item, shown, { skipDialog: true });
+        check(`${type}: ${name} offers its choices`, plain.choices === choices, plain.choices);
+        check(`${type}: ${name} ticks none by itself`, plain.checked === false, 'a choice was ticked');
+        check(`${type}: ${name} lists the reminder`, plain.reminders.includes('Owes a favour.'), plain.reminders);
+        check(`${type}: ${name} unticked rolls against ${unticked}`, target(plain.card) === unticked, text(plain.card));
+
+        const chosen = await withDialog(item, (element) => tick(element, tickedName, modifier));
+        check(`${type}: ${name} ticked rolls against ${ticked}`, target(chosen.card) === ticked, text(chosen.card));
+        check(
+          `${type}: the card of ${name} lists the ticked choice alone`,
+          [...(chosen.card?.querySelectorAll('.selected-choice') ?? [])].map(text).join('; ') === selected,
+          text(chosen.card),
+        );
+        check(
+          `${type}: the card of ${name} lists the reminder`,
+          text(chosen.card?.querySelector('.reminders')).includes('Owes a favour.'),
+          text(chosen.card),
+        );
+      }
+
+      const parts = '.conditional-choices, .reminders, .chosen-modifiers, [name="difficulty"], [name="mod"]';
+      const prayer = await withDialog(actor.items.getName('QA Prayer'), (element) => ({
+        tested: element.querySelectorAll(parts).length,
+      }));
+      check(`${type}: a Divine cast dialog has no test fields`, prayer.tested === 0, `${prayer.tested} found`);
+      check(
+        `${type}: a Divine cast card has no test, choice or reminder`,
+        prayer.card !== null && !prayer.card.querySelector('.dice-formula, .selected-choice, .reminders'),
+        text(prayer.card) || 'no card',
+      );
+      await actor.items.getName('QA Prayer').regainDivineSpell();
+      cards.length = 0;
+      await actor.items.getName('QA Prayer').rollItemTest(true);
+      check(`${type}: a quick Divine cast stays quick`, cards.length === 1, `${cards.length} cards`);
     });
 
     await section(`${type}: actor-wide weapon damage`, async () => {

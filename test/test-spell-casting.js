@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import yaml from 'js-yaml';
+import { FakeActor, FakeItem } from './helpers/foundry.js';
 import { RollConfig } from '../src/module/consts/rolls-config.js';
 import { SrdRules } from '../src/module/consts/rules-config.js';
+import { activeEffectChanges, skillTestContributions } from '../src/module/utils/effect-calculations.js';
+import { withEffects } from './helpers/effects.js';
 
 const globals = ['Actor', 'Item', 'Roll', 'ChatMessage', 'CONFIG', 'game', 'ui', 'foundry', 'document'];
 let savedGlobals;
@@ -99,14 +102,15 @@ function spell(parent = actor(), system = {}) {
   return item;
 }
 
-async function openCast(item) {
-  const pending = item.rollItemTest(false);
+async function openCast(item, skipDialog = false) {
+  const pending = item.rollItemTest(skipDialog);
   await tick();
   const dialog = dialogs.at(-1);
   return {
     pending,
-    confirm(magnitude = 3) {
-      dialog.resolve({ magnitude, difficulty: 'normal', mod: 0, messageMode: 'private' });
+    context: dialog.context,
+    confirm(magnitude = 3, more = {}) {
+      dialog.resolve({ magnitude, difficulty: 'normal', mod: 0, messageMode: 'private', ...more });
     },
     cancel() {
       dialog.resolve('cancel');
@@ -117,14 +121,8 @@ async function openCast(item) {
 describe('Spell casting', function () {
   before(async function () {
     savedGlobals = Object.fromEntries(globals.map((key) => [key, globalThis[key]]));
-    globalThis.Item = class {
-      get actor() {
-        return this.parent;
-      }
-
-      async _preCreate() {}
-    };
-    globalThis.Actor = class {};
+    globalThis.Item = FakeItem;
+    globalThis.Actor = FakeActor;
     ({ OQSpell } = await import('../src/module/document/item/spell.js'));
     ({ OQBaseActor } = await import('../src/module/document/actor/base-actor.js'));
   });
@@ -163,6 +161,7 @@ describe('Spell casting', function () {
       data: { operators: { ForcedDeletion: class {} } },
       applications: {
         handlebars: { renderTemplate: async (_template, context) => JSON.stringify(context) },
+        ux: { TextEditor: { implementation: { enrichHTML: async (html) => `enriched ${html}` } } },
         api: {
           DialogV2: {
             wait(config) {
@@ -479,6 +478,128 @@ describe('Spell casting', function () {
       assert.equal(messages.length, 0);
     });
   }
+
+  describe('conditional choices and reminders', function () {
+    const change = (value, more) => ({
+      target: 'skillTest',
+      type: 'add',
+      value,
+      selector: { type: 'skill', value: 'mgc' },
+      ...more,
+    });
+    const effect = (name, changes, description = '') => ({
+      id: name,
+      name,
+      description,
+      disabled: false,
+      system: { sourceName: 'QA', changes },
+    });
+
+    /** A caster whose casting skill, value 50, is the one the effects' changes name. */
+    function enchanted(...effects) {
+      const caster = actor();
+      const effectTest = { id: 'mgc', slug: 'magic', group: 'magic', formula: '50' };
+      const effectChanges = activeEffectChanges(effects);
+      caster.system.skillsBySlug.magic = {
+        name: 'Magic',
+        effectTest,
+        getRollValues: () => ({ value: 50, mod: 0, ...skillTestContributions(effectTest, effectChanges) }),
+      };
+      return withEffects(caster, effects);
+    }
+
+    const ironmind = effect('Ironmind', [change(20, { conditional: true, condition: 'Against mental magic' })]);
+    const unrelated = effect('Strength', [
+      change(30, { conditional: true, selector: { type: 'skill', value: 'ath' } }),
+    ]);
+    const cursed = effect('Cursed', [change(-10)], '<p>Bad luck.</p>');
+
+    it('offers the choices matching the casting skill and the reminders in the cast dialog', async function () {
+      const cast = await openCast(spell(enchanted(ironmind, unrelated, cursed)));
+      cast.cancel();
+      await cast.pending;
+
+      assert.deepEqual(
+        cast.context.choices.map(({ name, condition, value }) => ({ name, condition, value })),
+        [{ name: 'Ironmind', condition: 'Against mental magic', value: 20 }],
+      );
+      assert.deepEqual(
+        cast.context.reminders.map(({ name, enrichedRulesText }) => ({ name, enrichedRulesText })),
+        [{ name: 'Cursed', enrichedRulesText: 'enriched <p>Bad luck.</p>' }],
+      );
+    });
+
+    for (const [ticked, target, applied, selected] of [
+      [{}, 40, 'Cursed', []],
+      [{ 'choices.0': true }, 70, 'Ironmind', ['Ironmind']],
+    ]) {
+      it(`casts against ${target} with ${selected.length} ticked choices, recorded on the card`, async function () {
+        const cast = await openCast(spell(enchanted(ironmind, cursed)));
+        cast.confirm(2, ticked);
+        await cast.pending;
+
+        const card = messages[0].context;
+        assert.equal(card.totalValue, target);
+        assert.equal(card.magicModifier.applied.name, applied);
+        assert.deepEqual(
+          card.selectedChoices.map(({ name }) => name),
+          selected,
+        );
+        assert.deepEqual(
+          card.reminders.map(({ name, enrichedRulesText }) => ({ name, enrichedRulesText })),
+          [{ name: 'Cursed', enrichedRulesText: 'enriched <p>Bad luck.</p>' }],
+        );
+        assert.equal(card.magnitude, 2);
+      });
+    }
+
+    it('opens the cast dialog of a quick cast when a choice matches the casting skill', async function () {
+      const caster = enchanted(ironmind, cursed);
+      const cast = await openCast(spell(caster), true);
+      assert.deepEqual(
+        cast.context.choices.map(({ name }) => name),
+        ['Ironmind'],
+      );
+      assert.equal(cast.context.maxMagnitude, 3);
+      assert.equal(messages.length, 0);
+      cast.cancel();
+      await cast.pending;
+      assert.equal(messages.length, 0);
+      assert.equal(caster.system.attributes.mp.value, 10);
+    });
+
+    it('casts quickly when no choice matches, with the modifier and reminders on the card', async function () {
+      await spell(enchanted(unrelated, cursed)).rollItemTest(true);
+      assert.equal(dialogs.length, 0);
+      const card = messages[0].context;
+      assert.equal(card.totalValue, 40);
+      assert.equal(card.magicModifier.applied.name, 'Cursed');
+      assert.deepEqual(
+        card.reminders.map(({ name }) => name),
+        ['Cursed'],
+      );
+    });
+
+    it('casts a spell without a test quickly whatever choices its casting skill has', async function () {
+      await spell(enchanted(ironmind), { noMagicPoints: true }).rollItemTest(true);
+      assert.equal(dialogs.length, 0);
+      assert.equal(messages.length, 1);
+    });
+
+    it('offers and records nothing for a cast without a test, even with a casting skill', async function () {
+      const cast = await openCast(spell(enchanted(ironmind, cursed), { noMagicPoints: true }));
+      cast.confirm(2);
+      await cast.pending;
+
+      for (const context of [cast.context, messages[0].context]) {
+        assert.deepEqual(
+          [context.choices, context.reminders, context.selectedChoices],
+          [undefined, undefined, undefined],
+        );
+      }
+      assert.equal(rolls.length, 0);
+    });
+  });
 
   describe('Temporary MP', function () {
     it('casts a spell affordable only with temporary MP, spending the pool', async function () {

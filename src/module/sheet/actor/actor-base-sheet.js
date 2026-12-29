@@ -7,7 +7,8 @@ import { OQActiveEffect } from '../../document/active-effect.js';
 import { OQSpell } from '../../document/item/spell.js';
 import { deleteEffect, editEffect, effectFromElement, toggleEffect } from '../effect/effect-list-actions.js';
 import { conditionSources, conditionSummary, effectMarkers } from '../../utils/condition-sources.js';
-import { formatContribution, referencedCharacteristics } from '../../utils/effect-contributions.js';
+import { formatContribution } from '../../utils/effect-value-kinds.js';
+import { effectKey, referencedCharacteristics } from '../../utils/effect-vocabulary.js';
 import { getInitiativeOptions } from '../../utils/initiative.js';
 import { customSpellGroups } from '../../utils/magic.js';
 import {
@@ -86,7 +87,7 @@ export class OQActorBaseSheet extends foundry.applications.api.HandlebarsApplica
     },
   };
 
-  /** IDs of effects whose rules text is expanded in the effects list; kept across re-renders. */
+  /** Keys (`effectKey`) of effects whose rules text is expanded in the effects list; kept across re-renders. */
   #expandedEffects = new Set();
 
   async _prepareContext(options) {
@@ -101,7 +102,8 @@ export class OQActorBaseSheet extends foundry.applications.api.HandlebarsApplica
       groupedItems: this.prepareGroupedItems(),
       itemTooltips: await this.prepareItemTooltips(),
       conditions: await this.prepareConditions(),
-      effects: await this.prepareEffects(),
+      effects: await this.prepareEffects(this.actor.effects.contents),
+      passives: await this.prepareEffects(this.actor.itemPassives),
       effectTooltips: await this.prepareEffectTooltips(),
       skillEffectTooltips: await this.prepareSkillEffectTooltips(),
       weaponDamageTooltips: await this.prepareWeaponDamageTooltips(),
@@ -144,18 +146,22 @@ export class OQActorBaseSheet extends foundry.applications.api.HandlebarsApplica
   }
 
   /**
-   * The actor's own effects for the effects list, enabled or not. On an unlinked token's sheet these are the token's.
+   * Rows of the effects list, working or not: the actor's own effects or its items' passives, each passive with its
+   * item. On an unlinked token's sheet these are the token's.
+   * @param {OQActiveEffect[]} effects
    * @returns {Promise<object[]>}
    */
-  async prepareEffects() {
-    const effects = _.sortBy(this.actor.effects.contents, (effect) => effect.name);
+  async prepareEffects(effects) {
     return Promise.all(
-      effects.map(async (effect) => {
+      _.sortBy(effects, (effect) => effect.name).map(async (effect) => {
         const entry = effect.listEntry;
-        const expanded = this.#expandedEffects.has(effect.id);
+        const expanded = this.#expandedEffects.has(effectKey(effect));
+        const item = effect.item;
         return {
           ...entry,
           id: effect.id,
+          item: item && { id: item.id, name: item.name, state: item.system.state },
+          ineligibleHint: effect.ineligibleHint,
           markers: effectMarkers(ConditionPalette, effect.conditionRecord),
           expanded,
           enrichedRulesText: expanded && entry.rulesText ? await this.enrichHTML(entry.rulesText) : '',
@@ -430,8 +436,9 @@ export class OQActorBaseSheet extends foundry.applications.api.HandlebarsApplica
     event.preventDefault();
     const effect = effectFromElement(this, target);
     if (!effect) return;
-    if (this.#expandedEffects.has(effect.id)) this.#expandedEffects.delete(effect.id);
-    else this.#expandedEffects.add(effect.id);
+    const key = effectKey(effect);
+    if (this.#expandedEffects.has(key)) this.#expandedEffects.delete(key);
+    else this.#expandedEffects.add(key);
     return this.render();
   }
 

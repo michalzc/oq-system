@@ -1,0 +1,7 @@
+{{!-- The reminders relevant to a test, with their rules text, on its result card. --}}
+{{#if reminders.length}}
+  <div class="reminders">
+    <div class="label">{{ localize 'OQ.Labels.Reminders' }}</div>
+    {{> systems/oq/templates/chat/parts/reminder-entries.hbs}}
+  </div>
+{{/if}}

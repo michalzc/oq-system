@@ -6,10 +6,11 @@ compendium content, icons, tests) apply as well; check the diff against the sect
 
 ## Documentation matches the branch
 
-The journal pages (`docs/packs/`), `CLAUDE.md`, `docs/` and agent-facing guidance (`.agents/skills/`, linked as
-`.claude/skills` and `.opencode/skills`) describe what the code on the branch does or how to work with it. Check every
-changed sentence against the code and, for Foundry-engine claims, against the pinned 14.371 sources (`foundryvtt-api/`)
-and the shared notes (`foundry-dev-docs/foundry-14-notes.md`):
+The journal pages (`docs/packs/`), the interface text (`src/lang/en.yaml`: hints, labels, tooltips), `CLAUDE.md`,
+`docs/` and agent-facing guidance (`.agents/skills/`, linked as `.claude/skills` and `.opencode/skills`) describe what
+the code on the branch does or how to work with it. When behaviour changes, search all of them for text about it,
+including text the diff leaves alone. Check every changed sentence against the code and, for Foundry-engine claims,
+against the pinned 14.371 sources (`foundryvtt-api/`) and the shared notes (`foundry-dev-docs/foundry-14-notes.md`):
 
 - A feature that a later ticket delivers is not described yet, not even by implication ("earlier versions let you
   type…" implies this one prevents it).
@@ -65,6 +66,9 @@ made elsewhere since it rendered is neither shown stale nor overwritten.
 
 A value a dialog derives from its own inputs is redrawn when they change, so the person sees the outcome they are about
 to confirm (ticking a conditional choice shows the tie it makes before the roll).
+
+A test or cast dialog is the exception for effects: it rolls with the modifiers, choices and reminders it listed when it
+opened, so the person gets the roll they were shown. Resources it spends (MP) are still read at confirmation.
 
 ## Writes use values without effects
 

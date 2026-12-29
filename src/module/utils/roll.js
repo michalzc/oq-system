@@ -5,7 +5,7 @@
  * @property {string} label The localized level with its signed modifier, e.g. "Easy (+50%)"
  */
 
-import { minMaxValue, multipliedSkill, renderTemplate } from './utils.js';
+import { enrichReminders, minMaxValue, multipliedSkill, renderTemplate } from './utils.js';
 import { createChatMessage, evaluateRoll } from './chat.js';
 import { CriticalRules, FumbleRules } from '../consts/rules-config.js';
 
@@ -30,6 +30,7 @@ import { CriticalRules, FumbleRules } from '../consts/rules-config.js';
  * @property {object[]|undefined} choices The conditional choices matching the test, from `skillTestOptions`, for its
  *   dialog to offer; none counts by being listed here
  * @property {object[]|undefined} reminders The reminders relevant to the test, from `skillTestOptions`, for its dialog
+ *   and card
  * @property {object[]|undefined} selectedChoices The choices ticked in the dialog, already counted in `magicModifier`
  *   and `skillMultiplier` (`withConditionalChoices`), for the card
  * @property {string|undefined} messageMode Defaults to the mode selected in the chat log.
@@ -51,6 +52,16 @@ const TestRollTemplates = {
  * @property {number} totalValue
  * @property {boolean} mastered
  */
+
+/**
+ * Whether any conditional choice matches the test, so that a roll asked to skip its dialog opens it anyway: only the
+ * person rolling can tell whether the choice applies. Unconditional modifiers and reminders need no decision.
+ * @param {RollData} rollData
+ * @returns {boolean}
+ */
+export function hasMatchingChoice({ choices }) {
+  return !!choices?.length;
+}
 
 /**
  * Performs test roll
@@ -102,6 +113,7 @@ export async function postTestRoll(rollData, testRollResult, extraContext = {}, 
     ...rollData,
     ...testRollResult,
     ...extraContext,
+    reminders: await enrichReminders(rollData.reminders),
     rollTypeLabel,
     showDamageButton,
   };

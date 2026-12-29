@@ -3,12 +3,12 @@ import { ConditionPalette } from '../../consts/conditions-config.js';
 import { getDefaultItemsForActor } from '../../utils/compendium-utils.js';
 import { standaloneTogglePlan } from '../../utils/condition-sources.js';
 import {
-  ACTOR_TARGETS,
   activeEffectChanges,
   attributeContribution,
   effectiveCharacteristics,
   normalMaximums,
-} from '../../utils/effect-contributions.js';
+} from '../../utils/effect-calculations.js';
+import { ACTOR_TARGETS, isPassive } from '../../utils/effect-vocabulary.js';
 import { declaredOrder, getDeclaration } from '../../utils/initiative.js';
 import {
   adjustForMaximumChange,
@@ -90,10 +90,27 @@ export class OQBaseActor extends Actor {
    */
   prepareBaseData() {
     super.prepareBaseData();
-    // The OpenQuest changes of the actor's own effects, read once per preparation. Items read their own effects.
-    this.effectChanges = activeEffectChanges(this.effects, ACTOR_TARGETS);
+    // The OpenQuest changes of the effects changing this actor, read once per preparation. Items read their own "this
+    // item" effects.
+    this.effectChanges = activeEffectChanges(this.changingEffects, ACTOR_TARGETS);
     this.applyCharacteristicEffects();
     assignAttributes(this.system.attributes, this.calculateBaseAttributes());
+  }
+
+  /**
+   * The owner passives of the actor's items, active or not. They stay on their items: the actor holds no copy.
+   * @returns {OQActiveEffect[]}
+   */
+  get itemPassives() {
+    return this.items.contents.flatMap((item) => item.effects.filter(isPassive));
+  }
+
+  /**
+   * The effects whose OpenQuest changes and reminders reach this actor, active or not: its own and its items' passives.
+   * @returns {OQActiveEffect[]}
+   */
+  get changingEffects() {
+    return [...this.effects, ...this.itemPassives];
   }
 
   /**
@@ -479,34 +496,54 @@ export class OQBaseActor extends Actor {
     return this.#updateResource(resource, before, setOrdinaryPoints(before, value).state);
   }
 
-  /** Each resource's points before the operation on this actor's effects that this client is applying, if any. */
-  #statesBeforeEffects;
+  /**
+   * Each resource's points before the operation this client is applying on this actor's items or effects or on its
+   * items' effects, if any.
+   */
+  #statesBeforeOperation;
 
   /** @override */
   _preCreateDescendantDocuments(parent, collection, data, options, userId) {
     super._preCreateDescendantDocuments(parent, collection, data, options, userId);
-    this.#recordStatesBeforeEffects(parent, collection, userId);
+    this.#relinkItemSource(parent);
+    this.#recordStates(userId);
   }
 
   /** @override */
   _preUpdateDescendantDocuments(parent, collection, changes, options, userId) {
     super._preUpdateDescendantDocuments(parent, collection, changes, options, userId);
-    this.#recordStatesBeforeEffects(parent, collection, userId);
+    this.#relinkItemSource(parent);
+    this.#recordStates(userId);
   }
 
   /** @override */
   _preDeleteDescendantDocuments(parent, collection, ids, options, userId) {
     super._preDeleteDescendantDocuments(parent, collection, ids, options, userId);
-    this.#recordStatesBeforeEffects(parent, collection, userId);
+    this.#relinkItemSource(parent);
+    this.#recordStates(userId);
   }
 
   /**
-   * Core calls the `_pre…DescendantDocuments` methods on every client right before it applies an operation, and applies
-   * no other operation until the callback on the effect class, which calls `followMaximums`.
+   * On an unlinked token, makes the token's delta store an item's own source again before an operation on the item's
+   * effects. After a load they are separate copies and core changes only the item's, so the next write to the actor,
+   * which rebuilds it from the delta, would revert the operation (`docs/foundry-v14-notes.md`, Unlinked tokens). Runs
+   * on every client. Items the delta does not hold yet are added by core.
+   * @param {Document} parent the direct parent of the documents being changed
    */
-  #recordStatesBeforeEffects(parent, collection, userId) {
-    if (parent !== this || collection !== 'effects' || userId !== game.user.id) return;
-    this.#statesBeforeEffects = _.fromPairs(
+  #relinkItemSource(parent) {
+    if (!this.isToken || parent?.documentName !== 'Item') return;
+    const { items } = this.token.delta;
+    if (items.manages(parent.id)) items.set(parent.id, parent);
+  }
+
+  /**
+   * Core calls the `_pre…DescendantDocuments` methods on every client right before it applies an operation, for items,
+   * effects and the effects of items, and applies no other operation until the callback on the item or effect class,
+   * which calls `followMaximums`.
+   */
+  #recordStates(userId) {
+    if (userId !== game.user.id) return;
+    this.#statesBeforeOperation = _.fromPairs(
       TEMPORARY_POINT_RESOURCES.map((resource) => {
         const state = this.resourceState(resource);
         return [resource, { ...state, value: this.#pendingPoints.get(resource)?.value ?? state.value }];
@@ -521,14 +558,15 @@ export class OQBaseActor extends Actor {
   #pendingPoints = new Map();
 
   /**
-   * Moves ordinary HP and MP with their normal maximums after this client created, updated or deleted effects of this
-   * actor, in at most one update. Called once per operation by `OQActiveEffect`, and does nothing outside one;
-   * preparation, reloads and other clients never move points.
+   * Moves ordinary HP and MP with their normal maximums after this client created, updated or deleted effects or
+   * items of this actor or effects of its items, in at most one update. Called once per operation by the callbacks of
+   * `OQActiveEffect` and `OQBaseItem` (`document/owning-actor.js`), and does nothing outside one; preparation, reloads
+   * and other clients never move points.
    * @returns {Promise<OQBaseActor|undefined>} undefined when no points moved
    */
   async followMaximums() {
-    const states = this.#statesBeforeEffects;
-    this.#statesBeforeEffects = undefined;
+    const states = this.#statesBeforeOperation;
+    this.#statesBeforeOperation = undefined;
     const changes = {};
     const sent = new Map();
     for (const [resource, before] of Object.entries(states ?? {})) {

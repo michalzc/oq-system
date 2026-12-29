@@ -1,8 +1,17 @@
 import { OQBaseItem } from './base-item.js';
 import { minMaxValue } from '../../utils/utils.js';
-import { skillTestContributions } from '../../utils/effect-contributions.js';
+import { skillTestContributions } from '../../utils/effect-calculations.js';
 
 export class OQSpecialAbility extends OQBaseItem {
+  /**
+   * An ability is no skill, so only its own formula identifies its test. One whose formula gives no value, such as a
+   * formula with dice, has no test.
+   * @override
+   */
+  get effectTest() {
+    return Number.isFinite(this.getRollValues().value) ? { formula: this.system.formula } : undefined;
+  }
+
   calculateDamageRollValues() {
     const finalDamageFormula = this.makeRollString(this.system.damageFormula);
 

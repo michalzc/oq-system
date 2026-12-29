@@ -1,0 +1,7 @@
+{{!-- Each reminder with its rules text, in the test and cast dialogs and on the result card. --}}
+{{#each reminders as |reminder|}}
+  <div class="reminder">
+    <strong>{{reminder.name}}{{#if reminder.sourceName}} ({{reminder.sourceName}}){{/if}}</strong>
+    <div class="rules-text">{{{reminder.enrichedRulesText}}}</div>
+  </div>
+{{/each}}

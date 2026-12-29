@@ -241,11 +241,15 @@ OQ:
     EditEffect: Edit effect
     EditorLabel: OpenQuest effect editor
     Effects: Effects
+    EligibleStates: Works while
+    EligibleStatesHint: The item states in which its owner gets the effect. With none ticked it never works.
     Enable: Enable
+    IneligibleHint: 'The item is not in an eligible state. The effect works while the item is: {states}.'
     InvalidDamageTerms: 'Not a damage term: {terms}. Use dice and numbers, such as 1D4, +2 or -1.'
+    ItemPassives: Effects from items
     Learned: Learned, without effects
     Minimum: Minimum
-    MissingSkillOption: Missing skill (deleted)
+    MissingSkillOption: Missing skill
     MissingStandardSkillOption: Missing standard skill
     MissingTargetHint: >-
       The skill this change names is not on the actor, so it changes nothing. Choose a skill in the list to repair it.
@@ -255,6 +259,7 @@ OQ:
     NewEffect: New effect
     NoChanges: No changes. The effect is a reminder only.
     NoEffects: No effects
+    NoEligibleStatesHint: No eligible state is ticked in the effect, so it never works.
     NoRulesText: No rules text.
     Operation: Operation
     Operations:
@@ -269,11 +274,14 @@ OQ:
     Roles:
       none: No role
       applyToRecipient: Apply to recipient
+      ownerWhileActive: Owner while active
       thisItem: This item
     RoleHint:
       applyToRecipient: >-
         A template, dormant on this spell: neither the spell nor its owner is affected. A successful cast records it,
         and applying the cast gives the recipient its own copy.
+      ownerWhileActive: Changes the actor owning this item, while the item is in one of the states ticked below.
+      ownerWhileEnabled: Changes the actor owning this item, unless the effect is disabled. The item has no states.
       thisItem: Changes only this item, wherever it goes. Its owner is unaffected.
     RulesText: Rules text
     Selector: Applies to
@@ -324,6 +332,7 @@ OQ:
     States:
       disabled: Disabled
       enabled: Enabled
+      ineligible: Ineligible
       missingTarget: Missing target
       noSkillChosen: No skills chosen
     Target: Target
@@ -351,7 +360,9 @@ OQ:
   Errors:
     InvalidRoll: Invalid roll definition
   Hints:
-    ItemRollHint: Hold SHIFT key to skip test roll dialog. For damage hold SHIFT to show dialog.
+    ItemRollHint: >-
+      Hold SHIFT to skip the test roll dialog, unless a conditional effect matches. For damage, hold SHIFT to show the
+      dialog.
     DefaultForNewActors: >-
       New actors of the checked types get a copy of this item, when it is in the Default Items Compendium selected in
       the system settings, or in the world with Default Items from World enabled.

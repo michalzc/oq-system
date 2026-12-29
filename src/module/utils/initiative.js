@@ -1,4 +1,4 @@
-import { attributeContribution } from './effect-contributions.js';
+import { attributeContribution } from './effect-calculations.js';
 
 /** The actor sheet and declaration tracker use the same rollable actions. */
 export function getInitiativeItems(actor) {

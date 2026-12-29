@@ -1,5 +1,5 @@
 import { DURATION_CLOCKS, TIME_UNITS } from '../utils/applied-effects.js';
-import { EFFECT_ROLES, SKILL_TEST_SELECTORS } from '../utils/effect-contributions.js';
+import { EFFECT_ROLES, ITEM_STATES, SKILL_TEST_SELECTORS } from '../utils/effect-vocabulary.js';
 
 const fields = foundry.data.fields;
 
@@ -9,7 +9,7 @@ const fields = foundry.data.fields;
  * first needs them.
  *
  * An OpenQuest change names a `target` from the curated vocabulary (`EFFECT_TARGETS` in
- * `utils/effect-contributions.js`) and uses `type` as its operation and `value` as its amount. Where the target allows
+ * `utils/effect-vocabulary.js`) and uses `type` as its operation and `value` as its amount. Where the target allows
  * it, `minimum` is the floor of the effective value; on skill test changes, `selector` names the tests it applies to
  * and `conditional` leaves applying it to the person rolling.
  * Its `key` stays blank, so core key-path application ignores it. Changes without a target are macro or module
@@ -56,6 +56,12 @@ export class OQEffectDataModel extends foundry.data.ActiveEffectTypeDataModel {
       // What an item-borne effect does (`EFFECT_ROLES`), which also fixes its `transfer`. Absent on actor effects and
       // on item effects stored before v0.9.
       role: new fields.StringField({ required: false, blank: false, choices: () => Object.keys(EFFECT_ROLES) }),
+      // On owner passives: the item states in which the passive works (`eligibleStates`). Absent means the defaults of
+      // the item's type; empty means none. Absent on other effects.
+      eligibleStates: new fields.SetField(
+        new fields.StringField({ blank: false, choices: () => [...new Set(Object.values(ITEM_STATES).flat())] }),
+        { required: false, initial: undefined },
+      ),
       // How long an applied copy of a template lasts. Kept out of core's duration fields so core never tracks or
       // expires a template. Absent on other effects.
       templateDuration: new fields.SchemaField(

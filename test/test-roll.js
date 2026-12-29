@@ -1,8 +1,19 @@
 import assert from 'assert';
-import { withConditionalChoices } from '../src/module/utils/effect-contributions.js';
-import { evaluateTestRoll, getResult, getResultFeatures, isMaster } from '../src/module/utils/roll.js';
+import {
+  activeEffectChanges,
+  skillTestOptions,
+  withConditionalChoices,
+} from '../src/module/utils/effect-calculations.js';
+import {
+  evaluateTestRoll,
+  getResult,
+  getResultFeatures,
+  hasMatchingChoice,
+  isMaster,
+} from '../src/module/utils/roll.js';
 import { RollConfig } from '../src/module/consts/rolls-config.js';
 import { CriticalRules, FumbleRules, SrdRules } from '../src/module/consts/rules-config.js';
+import { conditionalTest, effect, selectedTest } from './helpers/effects.js';
 
 const { criticalSuccess, success, failure, fumble } = RollConfig.rollResults;
 
@@ -395,6 +406,38 @@ describe('roll.js', function () {
         const { totalValue } = await evaluateTestRoll({ value, difficulty, messageMode: 'public' });
         assert.equal(totalValue, expected);
       });
+    });
+  });
+
+  describe('#hasMatchingChoice(), which makes a quick roll open its dialog', function () {
+    const stealth = { id: 'stealth', slug: 'stealth', group: 'resistance', formula: '@dex+10' };
+    const all = { type: 'all', value: '' };
+    const combat = { type: 'group', value: 'combat' };
+    const cursed = effect('cursed', 'Cursed', [selectedTest(all, -20)]);
+    const favour = effect('favour', 'Favour', [], { description: '<p>Owes a favour.</p>' });
+    const hinder = effect('hinder', 'Hinder', [conditionalTest(all, -20, 'Next test')]);
+    const grace = effect('grace', 'Grace', [conditionalTest(combat, -20, 'Next test')]);
+    const opens = (...effects) =>
+      hasMatchingChoice({ value: 50, ...skillTestOptions(stealth, activeEffectChanges(effects), effects) });
+
+    it('is true when a conditional change matches the test, also beside others', function () {
+      assert.equal(opens(hinder), true);
+      assert.equal(opens(cursed, favour, hinder), true);
+    });
+
+    it('is false with only unconditional changes or reminders', function () {
+      assert.equal(opens(cursed), false);
+      assert.equal(opens(favour), false);
+      assert.equal(opens(), false);
+    });
+
+    it('is false when the conditional change matches another test or its effect is disabled', function () {
+      assert.equal(opens(grace), false);
+      assert.equal(opens({ ...hinder, disabled: true }), false);
+    });
+
+    it('is false for an item without a test, which has no choices', function () {
+      assert.equal(hasMatchingChoice({}), false);
     });
   });
 });

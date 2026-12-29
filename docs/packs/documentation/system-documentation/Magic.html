@@ -20,9 +20,9 @@
 <h2>Effect templates</h2>
 <p>A spell can carry <strong>effect templates</strong>: the effects a successful cast places on its recipient. They
     are listed in the spell's <strong>Effects</strong> section and edited in the effect editor, like an actor's own
-    effects (see the <em>Actors</em> page) and a weapon's (see <em>Item effects</em> on the <em>Items</em> page). Each
-    row shows the template's icon, name, role and state. <strong>Add effect</strong> creates a new template and opens
-    it in the editor.</p>
+    effects (see the <em>Actors</em> page) and those of weapons, armour, equipment and special abilities (see <em>Item
+    effects</em> on the <em>Items</em> page). Each row shows the template's icon, name, role and state. <strong>Add
+    effect</strong> creates a new template and opens it in the editor.</p>
 <p>A spell's effects have the role <strong>Apply to recipient</strong>. Such an effect is a template and stays
     dormant: whether it is enabled or not, it changes neither the spell nor the actor who knows the spell. A character
     with Protection in their spell list gains no armour points from it. Only an applied copy of the template, on the
@@ -42,7 +42,8 @@
     on the applied effect and gains nothing from it. Because the selector names the slug rather than a skill item, the
     template and its applied copies keep working when copied to another actor. A template's change can be
     <strong>Conditional</strong> too: its applied copies are then offered in the recipient's test dialogues instead of
-    applying by themselves. A named skill selector stays bound to one skill item and is for actor effects only.</p>
+    applying by themselves. A named skill selector stays bound to one skill item and is only for effects on
+    actors and owner passives of items.</p>
 <p>The template's <strong>Duration</strong> says how long an applied copy lasts. The template itself never runs
     out.</p>
 <ul>
@@ -129,12 +130,15 @@
 </ol>
 
 <h2>Casting</h2>
-<p>Click a spell's name on the actor sheet to cast it. Shift-click casts at the highest magnitude without asking.</p>
+<p>Click a spell's name on the actor sheet to cast it. Shift-click casts at the highest magnitude without asking,
+    unless a conditional effect matches the casting test; see <em>Quick rolls</em> on the <em>Rolls</em> page.</p>
 <h3>Spells using magic points</h3>
 <p>The cast dialogue shows the casting skill's value, the <strong>Spell Magnitude</strong> (for variable spells,
     from 1 up to the magnitude, or to what the actor's magic points pay for, temporary ones included),
     <strong>Difficulty</strong>,
-    <strong>Other Mods</strong> and <strong>Visibility</strong>. The spell needs a casting skill and enough magic
+    <strong>Other Mods</strong> and <strong>Visibility</strong>, with the conditional effects that match the casting
+    skill and the reminders, if any; see <em>Conditional choices and reminders</em> on the <em>Rolls</em> page. The
+    spell needs a casting skill and enough magic
     points: one for variable spells, the full cost for non-variable ones.</p>
 <p>A spell costs one magic point per point of magnitude. Sorcery follows the <em>Manipulation cost</em> table instead,
     so any magnitude above 10 costs 11 magic points.</p>
@@ -144,7 +148,8 @@
     <li>Success or Fumble: the full cost.</li>
     <li>Critical Success or Failure: one magic point.</li>
 </ul>
-<p>The chat card shows the magnitude, skill value, modifiers, the result and the magic points spent.</p>
+<p>The chat card shows the magnitude, skill value, modifiers, ticked conditional effects, the result, the magic points
+    spent and the reminders.</p>
 <p>Temporary magic points (see the <em>Actors</em> page) count towards everything above: what the actor can afford,
     the highest magnitude offered and the one Shift-click picks. They are spent first, oldest pool first, then
     ordinary magic points. Cancelling the dialogue spends nothing. When you confirm, the cost is checked again against

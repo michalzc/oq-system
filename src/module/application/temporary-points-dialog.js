@@ -18,9 +18,8 @@ export class TemporaryPointsDialog extends OQActorDialog {
   };
 
   static PARTS = {
-    form: {
-      template: 'systems/oq/templates/applications/temporary-points-dialog.hbs',
-    },
+    // The part itself scrolls; a re-render keeps its position.
+    form: { template: 'systems/oq/templates/applications/temporary-points-dialog.hbs', scrollable: [''] },
   };
 
   /**

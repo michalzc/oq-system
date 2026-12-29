@@ -1,0 +1,22 @@
+{{!-- The conditional choices of a test, unticked, and its reminders, in the test and cast dialogs. --}}
+{{#if choices.length}}
+  <fieldset class="conditional-choices">
+    <legend>{{ localize 'OQ.Labels.ConditionalChoices' }}</legend>
+    <p class="hint">{{ localize 'OQ.Dialog.ConditionalChoicesHint' }}</p>
+    {{#each choices as |choice index|}}
+      <label class="conditional-choice">
+        <input type="checkbox" name="choices.{{index}}">
+        <span>
+          {{contributionAmount choice}} {{choice.name}}{{#if choice.sourceName}} ({{choice.sourceName}}){{/if}}
+          {{#if choice.condition}}<span class="condition">{{choice.condition}}</span>{{/if}}
+        </span>
+      </label>
+    {{/each}}
+  </fieldset>
+{{/if}}
+{{#if reminders.length}}
+  <fieldset class="reminders">
+    <legend>{{ localize 'OQ.Labels.Reminders' }}</legend>
+    {{> systems/oq/templates/chat/parts/reminder-entries.hbs}}
+  </fieldset>
+{{/if}}

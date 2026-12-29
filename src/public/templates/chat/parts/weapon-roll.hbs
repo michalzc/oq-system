@@ -35,6 +35,8 @@
     </div>
   </div>
 
+  {{> systems/oq/templates/chat/parts/reminders.hbs}}
+
   {{#if showDamageButton}}
     <div class="damage-button">
       <button type="button" class="roll-damage" data-item-uuid="{{uuid}}">{{ localize 'OQ.Labels.DamageRoll'}}</button>

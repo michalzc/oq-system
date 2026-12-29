@@ -1,7 +1,7 @@
 import { OQBaseItem } from './base-item.js';
 import _ from 'lodash-es';
 import { inRangeValue, renderTemplate } from '../../utils/utils.js';
-import { evaluateTestRoll, postTestRoll } from '../../utils/roll.js';
+import { evaluateTestRoll, hasMatchingChoice, postTestRoll } from '../../utils/roll.js';
 import {
   isInSpellGroup,
   maxAffordableMagnitude,
@@ -11,7 +11,7 @@ import {
 } from '../../utils/magic.js';
 import { createChatMessage } from '../../utils/chat.js';
 import { castSnapshot } from '../../utils/applied-effects.js';
-import { isTemplate } from '../../utils/effect-contributions.js';
+import { isTemplate } from '../../utils/effect-vocabulary.js';
 import { promptSpellCast } from '../../application/spell-cast-dialog.js';
 
 const SpellCastTemplate = 'systems/oq/templates/chat/parts/spell-cast.hbs';
@@ -56,6 +56,14 @@ export class OQSpell extends OQBaseItem {
     return (skillReference && this.parent?.system.skillsBySlug?.[skillReference]) || undefined;
   }
 
+  /**
+   * That of the casting skill. A spell with no magic point cost is cast without a test.
+   * @override
+   */
+  get effectTest() {
+    return this.noMagicPoints ? undefined : this.castingSkill?.effectTest;
+  }
+
   getTestRollData() {
     const context = super.getTestRollData();
     return {
@@ -69,7 +77,8 @@ export class OQSpell extends OQBaseItem {
   /**
    * Casts the spell. Spells that cost magic points are rolled against their casting skill; spells with no magic
    * point cost use up their remaining magnitude instead.
-   * @param {boolean} skipDialog Casts at the highest available magnitude without asking
+   * @param {boolean} [skipDialog] Casts at the highest available magnitude without asking, unless a conditional choice
+   *   matches the casting test
    */
   async rollItemTest(skipDialog) {
     if (!this.parent) return this.sendItemToChat();
@@ -89,7 +98,8 @@ export class OQSpell extends OQBaseItem {
     if (magicPoints < minimalCost) return warn('OQ.Warnings.NotEnoughMagicPoints');
 
     const maxMagnitude = variant ? maxAffordableMagnitude(this.system.type, magnitude, magicPoints) : magnitude;
-    const castOptions = skipDialog
+    const quick = skipDialog && !hasMatchingChoice(rollData);
+    const castOptions = quick
       ? { magnitude: maxMagnitude }
       : await promptSpellCast({ ...rollData, rollable: true, variant, maxMagnitude });
     if (!castOptions) return;

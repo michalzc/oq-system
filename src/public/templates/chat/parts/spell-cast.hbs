@@ -23,6 +23,7 @@
           <div>{{ difficulty.label }}</div>
         {{/if}}
         {{> systems/oq/templates/chat/parts/magic-modifier.hbs}}
+        {{> systems/oq/templates/chat/parts/selected-choices.hbs}}
         {{#if mod}}
           <div class="label">{{ localize 'OQ.Labels.OtherMods'}}</div>
           <div>{{mod}}</div>
@@ -45,5 +46,7 @@
         <h3 class="dice-total">{{roll.total}}</h3>
       </div>
     </div>
+
+    {{> systems/oq/templates/chat/parts/reminders.hbs}}
   {{/if}}
 </div>

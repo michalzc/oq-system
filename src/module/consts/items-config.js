@@ -1,3 +1,5 @@
+import _ from 'lodash-es';
+import { ITEM_STATES } from '../utils/effect-vocabulary.js';
 import { OQSkill } from '../document/item/skill.js';
 import { OQWeapon } from '../document/item/weapon.js';
 import { OQArmour } from '../document/item/armor.js';
@@ -97,23 +99,9 @@ export const ItemConfig = {
     oneAndTwo: 'oneAndTwo',
   },
   allItemsStates,
-  weaponStates: {
-    readied: allItemsStates.readied,
-    carried: allItemsStates.carried,
-    stored: allItemsStates.stored,
-    natural: allItemsStates.natural,
-  },
-  armourStates: {
-    worn: allItemsStates.worn,
-    carried: allItemsStates.carried,
-    stored: allItemsStates.stored,
-    natural: allItemsStates.natural,
-  },
-  equipmentStates: {
-    readied: allItemsStates.readied,
-    carried: allItemsStates.carried,
-    stored: allItemsStates.stored,
-  },
+  weaponStates: _.pick(allItemsStates, ITEM_STATES.weapon),
+  armourStates: _.pick(allItemsStates, ITEM_STATES.armour),
+  equipmentStates: _.pick(allItemsStates, ITEM_STATES.equipment),
   weaponType: {
     melee: 'melee',
     ranged: 'ranged',

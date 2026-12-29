@@ -1,6 +1,9 @@
 <section class="tab effect-details scrollable{{#if tab.active}} active{{/if}}" data-group="{{tab.group}}" data-tab="{{tab.id}}">
-  {{formGroup systemFields.sourceName name='system.sourceName' value=source.system.sourceName rootId=rootId
-              label=(localize 'OQ.Effects.SourceName') hint=(localize 'OQ.Effects.SourceNameHint')}}
+  {{!-- A passive is shown to come from its item. --}}
+  {{#unless isPassive}}
+    {{formGroup systemFields.sourceName name='system.sourceName' value=source.system.sourceName rootId=rootId
+                label=(localize 'OQ.Effects.SourceName') hint=(localize 'OQ.Effects.SourceNameHint')}}
+  {{/unless}}
   {{formGroup fields.disabled value=source.disabled rootId=rootId label=(localize 'OQ.Effects.States.disabled')}}
   {{formGroup fields.description value=source.description rootId=rootId label=(localize 'OQ.Effects.RulesText')}}
   {{#if role}}
@@ -11,6 +14,12 @@
     </div>
   {{else if isItemEffect}}
     {{formGroup fields.transfer value=source.transfer rootId=rootId}}
+  {{/if}}
+
+  {{#if eligibleStates}}
+    {{formGroup systemFields.eligibleStates name='system.eligibleStates' type='checkboxes' localize=true rootId=rootId
+                value=eligibleStates.value choices=eligibleStates.choices
+                label=(localize 'OQ.Effects.EligibleStates') hint=(localize 'OQ.Effects.EligibleStatesHint')}}
   {{/if}}
 
   {{#if templateDuration}}
@@ -70,14 +79,11 @@
               <select class="type" name="oqChanges.{{index}}.operation" aria-label="{{localize 'OQ.Effects.Operation'}}">
                 {{selectOptions change.typeOptions selected=change.type localize=true}}
               </select>
-              {{#if change.isFormula}}
-                <input class="value" type="text" name="oqChanges.{{index}}.value" value="{{change.value}}"
-                       aria-label="{{localize 'OQ.Effects.Value'}}" placeholder="1D4"
-                       data-tooltip="{{localize 'OQ.Effects.DamageTermHint'}}">
-              {{else}}
-                <input class="value" type="number" step="any" name="oqChanges.{{index}}.value" value="{{change.value}}"
-                       aria-label="{{localize 'OQ.Effects.Value'}}">
-              {{/if}}
+              <input class="value" type="{{change.valueInput.type}}" name="oqChanges.{{index}}.value" value="{{change.value}}"
+                     aria-label="{{localize 'OQ.Effects.Value'}}"
+                     {{#if change.valueInput.step}}step="{{change.valueInput.step}}"{{/if}}
+                     {{#if change.valueInput.placeholder}}placeholder="{{change.valueInput.placeholder}}"{{/if}}
+                     {{#if change.valueInput.tooltip}}data-tooltip="{{localize change.valueInput.tooltip}}"{{/if}}>
               {{#if change.allowsMinimum}}
                 <input class="minimum" type="number" step="any" name="oqChanges.{{index}}.minimum" value="{{change.minimum}}"
                        aria-label="{{localize 'OQ.Effects.Minimum'}}" data-tooltip="{{localize 'OQ.Effects.MinimumHint'}}">

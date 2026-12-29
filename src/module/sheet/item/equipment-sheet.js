@@ -2,6 +2,8 @@ import { OQBaseItemSheet } from './base-item-sheet.js';
 import _ from 'lodash-es';
 
 export class OQEquipmentSheet extends OQBaseItemSheet {
+  static EFFECT_ROLE_KEYS = ['ownerWhileActive'];
+
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
 

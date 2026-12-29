@@ -137,8 +137,8 @@
 <p>An effect records an ongoing benefit or restriction on a creature: a spell, a blessing, a curse or a ruling. It
     can change values on the sheet, and it can simply remind everyone of a rule. Effects never rewrite the actor's
     stored values: they are applied each time the sheet is calculated, so disabling or deleting an effect restores
-    the values it changed. The one exception is current Hit Points and Magic Points, which move with their maximums:
-    see <em>Effects on maximums</em> below.</p>
+    the values it changed. The one exception is current Hit Points and Magic Points, which move with the
+    maximums that effects on the actor and its items change: see <em>Effects on maximums</em> below.</p>
 
 <h3>Effects list</h3>
 <p>Characters have an <strong>Effects</strong> tab; NPCs have an <strong>Effects</strong> section at the end of the
@@ -146,6 +146,13 @@
     text. The toggle enables or disables the effect, the edit icon opens the effect editor and the trash icon deletes
     the effect immediately, without confirmation. Disabled effects stay in the list, marked <em>Disabled</em>, and
     change nothing until enabled again.</p>
+<p>Below them, <strong>Effects from items</strong> lists the owner passives of the actor's weapons, armour,
+    equipment and special abilities, when it has any (see <em>Owner passives</em> on the <em>Items</em> page). Each row
+    shows the item it comes from with the item's state, such as <em>Ring of protection (Carried)</em> (a special ability
+    has no state, so only its name shows), and whether the effect works:
+    <em>Disabled</em> when its switch is off, <em>Ineligible</em> when the item is in none of the states in which it
+    works; hover over <em>Ineligible</em> to see those states. The toggle, the edit icon and the trash icon change or
+    delete the effect on the item itself.</p>
 <p>When the actor has active conditions, the list opens with a <strong>condition summary</strong>: one chip per
     condition, with its icon and name. Hover over a chip to read the condition's rules summary and what supplies it:
     its standalone marker, another effect in the list, or an effect of one of the actor's items,
@@ -161,10 +168,12 @@
 <ul>
     <li><strong>Name</strong> and <strong>icon</strong> in the header.</li>
     <li><strong>Source</strong>: where the effect came from, such as the spell's name. It is plain text, so it stays
-        readable even when the spell is gone.</li>
+        readable even when the spell is gone. An owner passive has no such field: its source is its item.</li>
     <li><strong>Disabled</strong>: the same as the toggle in the effects list.</li>
     <li><strong>Rules text</strong>: what the effect does in play, shown when the row is expanded in the effects
         list.</li>
+    <li><strong>Works while</strong>, on an owner passive of a weapon, armour or equipment only: the item states
+        in which it works. See <em>Owner passives</em> on the <em>Items</em> page.</li>
     <li><strong>Changes</strong>: the values the effect changes. <strong>Add change</strong> adds a row; the trash
         icon removes one. Each row has a target, an operation and a value. The editor offers only the targets the
         system supports: <strong>Armour points</strong>, <strong>Movement rate</strong>, each characteristic, from
@@ -181,30 +190,29 @@
         </ul>
         Movement rate and characteristic rows also have an optional <strong>Minimum</strong>: the rule's floor, such
         as Slow's 1m or Diminish's 1.
-        The <strong>Hit Points</strong> and <strong>Magic Points maximum</strong> only add, and move the current points
-        too: see <em>Effects on maximums</em> below.
-        <strong>Combat order</strong> only adds: see <em>Recipe: Coordination</em> below.
-        <strong>Weapon damage</strong> only adds too: a dice or number term, such as <code>1D6</code>, <code>+2</code>
-        or <code>-1</code>, that every weapon of the actor with a damage formula adds to it: see <em>Recipe:
-        Strength</em> below. The editor refuses anything else; a blank value adds nothing. A <strong>Skill test
-        modifier</strong> row changes tests without changing the skill itself. Its <strong>Applies to</strong> list
-        chooses the tests: a <em>Standard skill</em>, one of the SRD basic skills, matched by the skill's name slug on
-        whoever owns the effect; a <em>Named skill</em>, picked in the list next to it and bound to that very skill
-        item; a <em>Skill group</em>, such as Combat; <em>Skills based on</em> a characteristic; or <em>All skills</em>.
-        The last two also cover rolled special abilities. A skill is based on a characteristic when its own formula
-        names it: Athletics (<code>@dex+@str</code>) is based on both DEX and STR, while a skill with the fixed formula
-        <code>70</code> is based on none. The characteristics of another skill that the formula refers to do not count
-        (see <em>Recipe: Befuddle</em>). A standard skill matches any skill with the same name slug, so it works on a
-        hand-built NPC with an ordinary skill name and keeps working when copied to another actor. A standard skill the
-        owner does not have, a named skill the owner no longer has, or a row with nothing chosen shows <em>Missing
-        target</em> or <em>No skills chosen</em> and changes nothing. Templates offer every choice but <em>Named
-        skill</em>. It either adds its value (see <em>Recipe: Enhance Skill</em>) or multiplies the skill for the test
-        (see <em>Recipe: Demoralise</em>). Changing <strong>Applies to</strong> saves the effect and clears the chosen
-        skill, group or characteristic. Tick <strong>Conditional</strong> when the change applies only in some
-        situations, and say when in the text next to it: the change is then never applied automatically, but offered in
-        the dialogue of matching skill and weapon tests; see <em>Conditional choices and reminders</em> on the
-        <em>Rolls</em> page. Unticking the box discards the text. Changing a row's target saves the effect, so the row
-        shows the fields of its new target.
+        The <strong>Hit Points</strong> and <strong>Magic Points maximum</strong> only add. On an effect on the actor,
+        or on an owner passive of its item, they move the current points too: see <em>Effects on maximums</em> below.
+        <strong>Combat order</strong> only adds: see <em>Recipe: Coordination</em> below. <strong>Weapon damage</strong>
+        only adds too: a dice or number term, such as <code>1D6</code>, <code>+2</code> or <code>-1</code>, that every
+        weapon of the actor with a damage formula adds to it: see <em>Recipe: Strength</em> below. The editor refuses
+        anything else; a blank value adds nothing. A <strong>Skill test modifier</strong> row changes tests without
+        changing the skill itself. Its <strong>Applies to</strong> list chooses the tests: a <em>Standard skill</em>,
+        one of the SRD basic skills, matched by the skill's name slug on whoever owns the effect; a <em>Named
+        skill</em>, picked in the list next to it and bound to that very skill item; a <em>Skill group</em>, such as
+        Combat; <em>Skills based on</em> a characteristic; or <em>All skills</em>. The last two also cover rolled
+        special abilities. A skill is based on a characteristic when its own formula names it: Athletics
+        (<code>@dex+@str</code>) is based on both DEX and STR, while a skill with the fixed formula <code>70</code> is
+        based on none. The characteristics of another skill that the formula refers to do not count (see <em>Recipe:
+        Befuddle</em>). A standard skill matches any skill with the same name slug, so it works on a hand-built NPC with
+        an ordinary skill name and keeps working when copied to another actor. A standard skill the owner does not have,
+        a named skill the owner no longer has, or a row with nothing chosen shows <em>Missing target</em> or <em>No
+        skills chosen</em> and changes nothing. Templates offer every choice but <em>Named skill</em>. It either adds
+        its value (see <em>Recipe: Enhance Skill</em>) or multiplies the skill for the test (see <em>Recipe:
+        Demoralise</em>). Changing <strong>Applies to</strong> saves the effect and clears the chosen skill, group or
+        characteristic. Tick <strong>Conditional</strong> when the change applies only in some situations, and say when
+        in the text next to it: the change is then never applied automatically, but offered in the dialogue of matching
+        tests; see <em>Conditional choices and reminders</em> on the <em>Rolls</em> page. Unticking the box discards the
+        text. Changing a row's target saves the effect, so the row shows the fields of its new target.
     </li>
 </ul>
 <p>When several changes affect the same value, multipliers apply first to the value without effects, then additions,
@@ -225,9 +233,9 @@
     spells may stack.</p>
 <p>Effect armour points are added on top of the Armour Worn calculation above: the best Worn or Natural armour plus
     the mod.</p>
-<p>A weapon's damage formula shows the wand icon when effects add terms to it, whether the actor's effects or the
-    weapon's own (see <em>Item effects</em> on the <em>Items</em> page). Its tooltip shows the formula without effects
-    and each effect's term.</p>
+<p>A weapon's damage formula shows the wand icon when effects add terms to it, whether the actor's effects, owner
+    passives of its items or the weapon's own <em>This item</em> effects (see <em>Item effects</em> on the
+    <em>Items</em> page). Its tooltip shows the formula without effects and each effect's term.</p>
 
 <h3>Effective and learned values</h3>
 <p>A characteristic changed by effects has two values. The <strong>unmodified</strong> value is base plus mod, as
@@ -246,22 +254,31 @@
     become advances.</p>
 
 <h3>Effects on maximums</h3>
-<p>An effect can change the maximum of Hit Points or Magic Points directly, or the Hit Points maximum through CON or
-    SIZ. When the maximum changes this way, the current points move by the same amount. A creature at HP 6/10 that
-    gets an effect with <em>Hit Points maximum</em>, <em>Add</em>, <em>4</em> goes to 10/14, and back to 6/10 when the
-    effect is disabled or deleted. Changing the 4 to 6 moves the points by the difference, to 12/16. What counts is the
-    change in the maximum, not in the characteristic: with CON 10 and SIZ 10, Enhance CON 4 raises the maximum by
-    2.</p>
+<p>An effect on the actor can change the maximum of Hit Points or Magic Points directly, or the Hit Points maximum
+    through CON or SIZ. When the maximum changes this way, the current points move by the same amount. A creature at HP
+    6/10 that gets an effect with <em>Hit Points maximum</em>, <em>Add</em>, <em>4</em> goes to 10/14, and back to 6/10
+    when the effect is disabled or deleted. Changing the 4 to 6 moves the points by the difference, to 12/16. What
+    counts is the change in the maximum, not in the characteristic: with CON 10 and SIZ 10, Enhance CON 4 raises the
+    maximum by 2.</p>
 <p>A negative change lowers the current points the same way, but never below zero, and points lost to that limit are
     not remembered: −8 on HP 6/10 gives 0/2, and ending the effect gives 8/10. Likewise, a creature that dropped to 2/14
     under the +4 effect is at 0/10 when it ends.</p>
-<p>Points move only when an effect is created, edited, enabled, disabled or deleted. Reloading the world never
-    repeats the adjustment, and temporary Hit Points and Magic Points are never touched. Changing a characteristic or a
-    modifier in the Characteristics or Attributes dialogue (or a characteristic on the NPC sheet) is not an effect: it
-    changes the maximum, and only lowers the current points shown if they would be above it.</p>
-<p>The points that move are those of the actor holding the effect. An effect on an actor in the sidebar also changes
-    the maximum of its unlinked tokens, but a token whose own Hit Points or Magic Points were already changed keeps its
-    current points: adjust them by hand, or put the effect on the token instead.</p>
+<p>An owner passive of an item (see the <em>Items</em> page) moves the current points like an effect on the actor. They
+    move when the passive starts or stops working, whether by its switch, by the item's state, or by adding the item to
+    the actor or deleting it. A creature at HP 6/10 that readies a ring whose passive adds 4 to the maximum goes to
+    10/14, and back to 6/10 when it stores the ring; readying it again gives 10/14, never more. A change of state that
+    leaves the maximum as it was moves nothing.</p>
+<p>Points move only when an effect on the actor or on its item is created, edited, enabled, disabled or deleted, or when
+    an item with a passive is added, deleted or put in another state. Reloading the world
+    never repeats the adjustment, and temporary Hit Points and Magic Points are never touched. Changing a characteristic
+    or a modifier in the Characteristics or Attributes dialogue (or a characteristic on the NPC sheet) is not an effect:
+    it changes the maximum, and only lowers the current points shown if they would be above it.</p>
+<p>The points that move are those of the actor holding the effect or the item. An effect on an actor in the sidebar, or
+    on its item, also changes the maximum of its unlinked tokens, except a token with its own changed copy of that
+    effect or item: the copy stays as it is. A token whose own Hit Points or Magic Points were already changed keeps its
+    current points when its maximum changes: adjust them by hand, or put the effect on the token instead. An actor
+    created with its items already in use, such as a duplicate or an import, keeps the current points it was created
+    with.</p>
 <p>POW is different: effects on POW change neither the maximum nor the current Magic Points. Use <em>Magic Points
     maximum</em> when a rule changes the capacity itself.</p>
 

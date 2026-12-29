@@ -1,9 +1,10 @@
 import { displayItem } from '../../utils/chat.js';
-import { damageRoll, testRoll } from '../../utils/roll.js';
+import { damageRoll, hasMatchingChoice, testRoll } from '../../utils/roll.js';
 import { promptTestRoll } from '../../application/test-roll-dialog.js';
 import { promptDamageRoll } from '../../application/damage-roll-dialog.js';
 import { renderTemplate } from '../../utils/utils.js';
-import { skillTestOptions } from '../../utils/effect-contributions.js';
+import { skillTestOptions } from '../../utils/effect-calculations.js';
+import { followMaximums } from '../owning-actor.js';
 
 /**
  * @typedef {object} ItemRollValue
@@ -37,6 +38,24 @@ export class OQBaseItem extends Item {
     }
   }
 
+  /** @override */
+  static async _onCreateOperation(documents, operation, user) {
+    await super._onCreateOperation(documents, operation, user);
+    await followMaximums(operation, user);
+  }
+
+  /** @override */
+  static async _onUpdateOperation(documents, operation, user) {
+    await super._onUpdateOperation(documents, operation, user);
+    await followMaximums(operation, user);
+  }
+
+  /** @override */
+  static async _onDeleteOperation(documents, operation, user) {
+    await super._onDeleteOperation(documents, operation, user);
+    await followMaximums(operation, user);
+  }
+
   prepareDerivedData() {
     super.prepareDerivedData();
     this.system.rollValues = this.calculateRollValues();
@@ -44,14 +63,13 @@ export class OQBaseItem extends Item {
   }
 
   /**
-   * Makes a roll with the given rollData.
-   *
-   * @param {boolean} skipDialog - The data for the roll.
+   * Rolls a test of this item.
+   * @param {boolean} [skipDialog] Rolls without asking, unless a conditional choice matches the test
    */
   async rollItemTest(skipDialog) {
     const rollData = this.getTestRollData();
 
-    if (skipDialog) {
+    if (skipDialog && !hasMatchingChoice(rollData)) {
       await testRoll(rollData);
     } else {
       const rollOptions = await promptTestRoll(rollData);
@@ -118,19 +136,25 @@ export class OQBaseItem extends Item {
   }
 
   /**
-   * The identity of the skill a test of this item rolls, by which effects match the test. Undefined on items whose
-   * dialog offers no conditional choices or reminders, and without a skill.
-   * @returns {import('../../utils/effect-contributions.js').EffectTest|undefined}
+   * What a test of this item rolls, by which effects match the test: the identity of its skill, or a rolled ability's
+   * own formula. Undefined on items used without a test, without a skill, or with an ability formula that gives no
+   * value.
+   * @returns {import('../../utils/effect-vocabulary.js').EffectTest|undefined}
    */
-  get testedSkill() {
+  get effectTest() {
     return undefined;
   }
 
-  /** The conditional choices and reminders of a test of this item, for its dialog; see `skillTestOptions`. */
+  /** The conditional choices and reminders of a test of this item, for its dialog and card; see `skillTestOptions`. */
   getTestOptions() {
-    const test = this.testedSkill;
+    const test = this.effectTest;
     if (!test || !this.parent) return {};
-    return skillTestOptions(test, this.parent.getDataForItems().effectChanges, this.parent.effects, this.effects);
+    return skillTestOptions(
+      test,
+      this.parent.getDataForItems().effectChanges,
+      this.parent.changingEffects,
+      this.effects,
+    );
   }
 
   get hasDamage() {

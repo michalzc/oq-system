@@ -11,6 +11,14 @@ import {
   validateSnapshot,
 } from '../src/module/utils/applied-effects.js';
 import {
+  activeEffectChanges,
+  attributeContribution,
+  effectiveCharacteristics,
+  normalMaximums,
+  skillTestContributions,
+} from '../src/module/utils/effect-calculations.js';
+import { effectListEntry } from '../src/module/utils/effect-editing.js';
+import {
   ACTOR_TARGETS,
   CHARACTERISTICS,
   EFFECT_ROLES,
@@ -18,16 +26,9 @@ import {
   SKILL_SELECTORS,
   SKILL_TEST_SELECTORS,
   STANDARD_SKILLS,
-  activeEffectChanges,
-  attributeContribution,
-  damageTerm,
-  effectiveCharacteristics,
-  effectListEntry,
   isTemplate,
-  normalMaximums,
   selectorTypes,
-  skillTestContributions,
-} from '../src/module/utils/effect-contributions.js';
+} from '../src/module/utils/effect-vocabulary.js';
 import { makeSlug, multipliedSkill } from '../src/module/utils/utils.js';
 import { withFoundrySlugify } from './helpers/foundry.js';
 
@@ -472,7 +473,7 @@ function templateRuleBreaks(item, effect) {
     const unknown = Object.keys(change).filter((field) => !CHANGE_FIELDS.includes(field));
     if (unknown.length) breaks.push(`${where} has a change on ${change.target} with unknown fields ${unknown}`);
     if (change.key) breaks.push(`${where} has a change on ${change.target} with the core key "${change.key}"`);
-    if (vocabulary.formula ? !damageTerm(change.value) : !Number.isFinite(change.value)) {
+    if (!vocabulary.kind.isGiven(change.value)) {
       breaks.push(`${where} has the unreadable value "${change.value}" on ${change.target}`);
     }
     if (change.minimum !== undefined && !vocabulary.allowsMinimum) {

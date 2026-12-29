@@ -56,6 +56,20 @@
       color: @unimportant-color;
     }
 
+    // The item's state goes under a name too long to share its line, on the narrow NPC column above all.
+    .effect-source.source-item {
+      display: flex;
+      flex: 1.5 1 0;
+      flex-wrap: wrap;
+      column-gap: 0.25em;
+
+      .source-name {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+
     .effect-state {
       flex: 0 0 6em;
       text-align: center;
@@ -66,6 +80,12 @@
     .item-delete {
       flex: 0 0 auto;
     }
+  }
+
+  // A row grows when its item's state goes under the name.
+  &.item-passives .item.effect {
+    flex: none;
+    height: auto;
   }
 
   .item.effect.effect-disabled {

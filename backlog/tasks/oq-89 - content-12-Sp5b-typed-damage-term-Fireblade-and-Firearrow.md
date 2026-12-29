@@ -4,9 +4,9 @@ title: 'content 12: Sp5b: typed damage term, Fireblade and Firearrow'
 status: To Do
 assignee: []
 created_date: '2026-12-25T01:34:46Z'
-updated_date: '2026-12-29T00:25:32Z'
+updated_date: '2026-12-29T01:40:32Z'
 field_updated_at:
-  content: '2026-12-29T00:25:32.394Z'
+  content: '2026-12-29T01:40:32.886Z'
 labels:
   - chunk:Sp5
   - ready-for-agent
@@ -16,6 +16,7 @@ dependencies:
   - OQ-50
   - OQ-51
   - OQ-116
+  - OQ-118
 documentation:
   - doc-19
 ordinal: 89000
@@ -51,3 +52,15 @@ There are no damage-type immunity or resistance rules: the label is information 
 - [ ] #10 Manual: on fresh pack copies, the spec's Fireblade row passes, plus Firearrow on a bow and an edited damage dialog for the replacement reading, with a reload.
 - [ ] #11 `yarn test`, `yarn lint` and `yarn build` pass.
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-12-29T00:57:54Z
+
+---
+
+From the OQ-116 review: contributions name no value kind, so formatContribution picks one by value (holds in effect-value-kinds.js). Today number claims every non-string and damageTerm every string, so a typed damage term needs those rules changed or its kind passed with the contribution.
+
+---
+<!-- COMMENTS:END -->

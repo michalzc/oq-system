@@ -7,7 +7,7 @@ import { appliedEffectId } from '../src/module/utils/applied-effects.js';
 import applyEffect from '../tools/foundry/apply-effect.mjs';
 import { fixtureActors } from '../tools/foundry/fixture-actors.mjs';
 
-const GLOBALS = ['Actor', 'Hooks', 'document', 'foundry', 'game', 'localStorage'];
+const GLOBALS = ['Actor', 'Hooks', 'document', 'foundry', 'game', 'innerHeight', 'localStorage'];
 const FIXTURES_KEY = 'oq-qa-fixtures:oq-dev:oq';
 const PROTECTION_TEMPLATE = {
   _id: 'JQMDBtdJBZBhSZFV',
@@ -98,9 +98,17 @@ class FakeElement {
     this.attributes = new Map();
     this.listeners = new Map();
     this._innerHTML = '';
+    this.style = {};
+    this.dataset = {};
+    this.clientHeight = 100;
+    this.scrollHeight = 200;
     this.disabled = false;
     this.checked = false;
     this.form = null;
+  }
+
+  getBoundingClientRect() {
+    return { top: 0, bottom: 100, height: 100 };
   }
 
   get id() {
@@ -248,6 +256,8 @@ function makeWorld({ storage = new Map(), actors = new Map() } = {}) {
       this.message = message;
     }
 
+    setPosition() {}
+
     async close() {
       this.form.remove();
       instances.delete(this.id);
@@ -332,7 +342,10 @@ function makeWorld({ storage = new Map(), actors = new Map() } = {}) {
       instances.delete(id);
       form.remove();
     });
-    form.append(input, submit, ...templateInputs);
+    const part = document.createElement('div');
+    part.setAttribute('data-application-part', 'form');
+    part.append(input, ...templateInputs);
+    form.append(part, submit);
     instances.set(id, new ApplyEffectDialog(id, form, message));
     document.body.append(form);
     state.dialogs.push({ id, form, snapshot });
@@ -444,6 +457,7 @@ function installWorld(world) {
   globalThis.document = world.document;
   globalThis.Actor = world.Actor;
   globalThis.localStorage = world.localStorage;
+  globalThis.innerHeight = 100;
 }
 
 function makeContext() {

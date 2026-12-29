@@ -1,6 +1,6 @@
 import { OQBaseItem } from './base-item.js';
 import { minMaxValue, mostSignificantModifier } from '../../utils/utils.js';
-import { weaponDamage, weaponTestContributions } from '../../utils/effect-contributions.js';
+import { weaponDamage, weaponTestContributions } from '../../utils/effect-calculations.js';
 
 export class OQWeapon extends OQBaseItem {
   /**
@@ -42,8 +42,8 @@ export class OQWeapon extends OQBaseItem {
   }
 
   /** @override */
-  get testedSkill() {
-    return this.skill?.testedSkill;
+  get effectTest() {
+    return this.skill?.effectTest;
   }
 
   calculateRollValues() {
@@ -64,7 +64,7 @@ export class OQWeapon extends OQBaseItem {
           valueWithMod,
           // Tests with the weapon get the skill multiplier of tests of its skill, and a magic modifier chosen from its
           // skill's modifiers and the weapon's own hit modifiers.
-          ...weaponTestContributions(skill.testedSkill, this.parent.getDataForItems().effectChanges, this.effects),
+          ...weaponTestContributions(skill.effectTest, this.parent.getDataForItems().effectChanges, this.effects),
         };
       }
     }

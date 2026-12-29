@@ -1,37 +1,62 @@
 import _ from 'lodash-es';
 import { openRollDialog } from './roll-dialog.js';
-import { withConditionalChoices } from '../utils/effect-contributions.js';
-import { renderTemplate } from '../utils/utils.js';
+import { withConditionalChoices } from '../utils/effect-calculations.js';
+import { enrichReminders, renderTemplate } from '../utils/utils.js';
 
 const ModifiersTemplate = 'systems/oq/templates/chat/parts/magic-modifier.hbs';
 
 /**
- * Asks for the difficulty, the other modifiers and the message mode of a test roll, and which of its conditional
- * choices apply. The choices start unticked every time and are stored nowhere but in the result. The dialog also shows
- * the test's reminders. The modifiers it shows follow the ticked choices, so a tie shows before the roll.
+ * @typedef {object} TestOptions What the person rolling chose for a test
+ * @property {Difficulty|undefined} difficulty
+ * @property {number|null} mod
+ * @property {string} messageMode
+ * @property {object} magicModifier The magic modifier with the ticked conditional choices
+ * @property {object|undefined} skillMultiplier The skill multiplier with the ticked conditional choices
+ * @property {object[]} selectedChoices The ticked conditional choices
+ */
+
+/**
+ * Asks for the options of a skill, weapon or special ability test; see `openTestDialog`.
  * @param {RollData} rollData
- * @returns {Promise<{difficulty: Difficulty|undefined, mod: number|null, messageMode: string, magicModifier: object,
- *   skillMultiplier: object|undefined, selectedChoices: object[]}|null>} the magic modifier and skill multiplier with
- *   the ticked choices; null if the dialog was cancelled or closed
+ * @returns {Promise<TestOptions|null>} null if the dialog was cancelled or closed
  */
 export async function promptTestRoll(rollData) {
-  const choices = rollData.choices ?? [];
-  const reminders = await Promise.all((rollData.reminders ?? []).map(withEnrichedRulesText));
-  const formData = await openRollDialog({
+  const result = await openTestDialog(rollData, {
     title: `${game.i18n.localize('OQ.Labels.Roll')}: ${rollData.entityName}`,
     template: 'systems/oq/templates/applications/test-roll-dialog.hbs',
+  });
+  return result?.testOptions ?? null;
+}
+
+/**
+ * Opens the dialog of a test: the difficulty, the other modifiers and the message mode, and which of the test's
+ * conditional choices apply. The choices start unticked every time and are stored nowhere but in the result. The
+ * dialog also shows the test's reminders. The modifiers it shows follow the ticked choices, so a tie shows before the
+ * roll.
+ * @param {RollData} rollData  Also the template's context
+ * @param {{title: string, template: string}} dialog  A template with `chosen-modifiers` and `test-choices.hbs`
+ * @returns {Promise<{testOptions: TestOptions, formData: object}|null>} `formData` has the template's own fields;
+ *   null if the dialog was cancelled or closed
+ */
+export async function openTestDialog(rollData, { title, template }) {
+  const choices = rollData.choices ?? [];
+  const reminders = await enrichReminders(rollData.reminders);
+  const formData = await openRollDialog({
+    title,
+    template,
     context: { ...rollData, choices, reminders, ...difficultyContext() },
-    onRender: (form) => showChosenModifiers(form, rollData, choices),
+    onRender: (form, dialog) => showChosenModifiers(form, dialog, rollData, choices),
   });
   if (!formData) return null;
 
   const { difficulty, mod, messageMode } = formData;
-  return {
+  const testOptions = {
     difficulty: toDifficulty(difficulty),
     mod,
     messageMode,
     ...withConditionalChoices(rollData, tickedChoices(choices, formData)),
   };
+  return { testOptions, formData };
 }
 
 /** The choices whose `choices.<index>` checkbox is ticked in the form data. */
@@ -40,7 +65,7 @@ function tickedChoices(choices, formData) {
 }
 
 /** Redraws the dialog's magic modifier and skill multiplier whenever a conditional choice is ticked or unticked. */
-function showChosenModifiers(form, rollData, choices) {
+function showChosenModifiers(form, dialog, rollData, choices) {
   let latest = 0;
   form.querySelector('.conditional-choices')?.addEventListener('change', async () => {
     const drawing = ++latest;
@@ -48,13 +73,11 @@ function showChosenModifiers(form, rollData, choices) {
     const contributions = withConditionalChoices(rollData, tickedChoices(choices, formData));
     const html = await renderTemplate(ModifiersTemplate, contributions);
     // Another box may have been ticked while this rendered; that change draws the newer state.
-    if (drawing === latest) form.querySelector('.chosen-modifiers').innerHTML = html;
+    if (drawing !== latest) return;
+    form.querySelector('.chosen-modifiers').innerHTML = html;
+    // A tie takes more lines: move the taller window up where its buttons would leave the screen.
+    dialog.setPosition();
   });
-}
-
-async function withEnrichedRulesText(reminder) {
-  const enrichedRulesText = await foundry.applications.ux.TextEditor.implementation.enrichHTML(reminder.rulesText);
-  return { ...reminder, enrichedRulesText };
 }
 
 /**

@@ -1,26 +1,30 @@
 import { DURATION_CLOCKS, TIME_UNITS } from '../../utils/applied-effects.js';
+import { effectChangesToSave, roleHint, unreadableDamageTerms } from '../../utils/effect-editing.js';
+import { VALUE_KINDS } from '../../utils/effect-value-kinds.js';
 import {
   EFFECT_ROLES,
   EFFECT_TARGETS,
-  effectChangesToSave,
+  eligibleStates,
+  isPassive,
   isTemplate,
+  ITEM_STATES,
   selectorTypes,
   SKILL_SELECTORS,
-  unreadableDamageTerms,
-} from '../../utils/effect-contributions.js';
+} from '../../utils/effect-vocabulary.js';
 
 const FormDataExtended = foundry.applications.ux.FormDataExtended;
 
 /**
  * The system effect editor, registered as the default sheet for every Active Effect. It edits name, icon, enabled,
- * rules text, source name and OpenQuest changes chosen from the curated vocabulary instead of free key/type/value
- * rows: actor targets on actor effects, its role's targets on an item effect with a role (`EFFECT_ROLES`). Stored
- * changes it does not manage (made by macros or modules) are only listed, and saved back exactly as stored. A
- * template ("apply to recipient") also edits the duration its applied copies get, kept in its system data; core's
- * statuses and duration stay hidden until the conditions and clocks chunks add them. A skill test change applies to a
- * named skill among the owner's skills, a standard skill from the SRD basic skills, a skill group, the skills based on
- * a characteristic or all skills; a template offers all but the named skill. It may be conditional, with a text saying
- * when it applies. One bound to a deleted or missing skill shows a missing target until repaired.
+ * rules text, source name and OpenQuest changes chosen from the curated vocabulary instead of free key/type/value rows:
+ * actor targets on actor effects, its role's targets on an item effect with a role (`EFFECT_ROLES`). Stored changes it
+ * does not manage (made by macros or modules) are only listed, and saved back exactly as stored. A passive ("owner
+ * while active") also edits the item states in which it works. A template ("apply to recipient") also edits the
+ * duration its applied copies get, kept in its system data; core's statuses and duration stay hidden until the
+ * conditions and clocks chunks add them. A skill test change applies to a named skill among the owner's skills, a
+ * standard skill from the SRD basic skills, a skill group, the skills based on a characteristic or all skills; a
+ * template offers all but the named skill. It may be conditional, with a text saying when it applies. One bound to a
+ * deleted or missing skill shows a missing target until repaired.
  */
 export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffectConfig {
   static DEFAULT_OPTIONS = {
@@ -56,6 +60,20 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
   /** Spell templates may scale a change value or their duration with the cast magnitude; other effects may not. */
   get offersPerMagnitude() {
     return isTemplate(this.document._source) && this.document.parent?.type === 'spell';
+  }
+
+  /**
+   * The states of the item bearing a passive, with those ticked in which it works. Undefined for other effects and for
+   * items without states.
+   */
+  #eligibleStatesContext() {
+    const { _source: source, item } = this.document;
+    const states = item && isPassive(source) && ITEM_STATES[item.type];
+    if (!states) return undefined;
+    return {
+      value: eligibleStates(source, item.type),
+      choices: Object.fromEntries(states.map((state) => [state, `OQ.Labels.ItemStates.${state}`])),
+    };
   }
 
   /**
@@ -118,14 +136,19 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
       Object.assign(partContext, {
         perMagnitude,
         templateDuration: isTemplate(this.document._source) && this.#templateDurationContext(perMagnitude),
+        isPassive: isPassive(this.document._source),
+        eligibleStates: this.#eligibleStatesContext(),
         systemFields: this.document.system.schema.fields,
         offersChanges: this.offersChanges,
-        role: role && { label: EFFECT_ROLES[role].label, hint: `OQ.Effects.RoleHint.${role}` },
+        role: role && {
+          label: EFFECT_ROLES[role].label,
+          hint: roleHint(this.document._source, this.document.parent?.type),
+        },
         changes: entry.changes.map((change) => ({
           ...change,
           perMagnitude: change.perMagnitude ?? false,
           allowsMinimum: EFFECT_TARGETS[change.target].allowsMinimum ?? false,
-          isFormula: EFFECT_TARGETS[change.target].formula ?? false,
+          valueInput: EFFECT_TARGETS[change.target].kind.input,
           ...this.#selectorContext(change),
           targetOptions,
           typeOptions: Object.fromEntries(
@@ -159,7 +182,8 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
     if (event.target.matches('.oq-changes select.target')) {
       // A number no damage term can be (2.5) would be refused, leaving the row drawn for its old target.
       const value = event.target.closest('li.change').querySelector('input.value');
-      if (unreadableDamageTerms([{ target: event.target.value, value: value.value }]).length) value.value = '';
+      const { kind } = EFFECT_TARGETS[event.target.value];
+      if (!kind.canSave(value.value)) value.value = kind.blank;
       this.#save();
     }
     // Another selector type chooses from other values: drop the chosen one, then draw the row again.
@@ -185,10 +209,10 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
       type: operation,
       ...(selector && { selector: { type: selector.kind, value: selector.value } }),
     }));
-    const unreadable = unreadableDamageTerms(edited);
     // Thrown, as core's own validation does here: the submission shows the message and the editor stays open.
-    if (unreadable.length) {
-      throw new Error(game.i18n.format('OQ.Effects.InvalidDamageTerms', { terms: unreadable.join(', ') }));
+    for (const kind of Object.values(VALUE_KINDS)) {
+      const refused = unreadableDamageTerms(edited.filter(({ target }) => EFFECT_TARGETS[target]?.kind === kind));
+      if (refused.length) throw new Error(game.i18n.format(kind.refusal, { terms: refused.join(', ') }));
     }
     data.system.changes = effectChangesToSave(
       this.document._source.system.changes,
@@ -206,10 +230,10 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
   static async #onAddEffectChange() {
     const targets = this.document.targets;
     const [target] = targets;
-    const { types, formula } = EFFECT_TARGETS[target];
+    const { types, kind } = EFFECT_TARGETS[target];
     const added = effectChangesToSave(
       [],
-      [{ target, type: types[0], value: formula ? '' : 0 }],
+      [{ target, type: types[0], value: kind.blank }],
       targets,
       this.document._source.system.role,
     );

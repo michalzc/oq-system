@@ -1,9 +1,11 @@
-// Browser suite for `start-dev test` in oq-dev: creates a disposable actor with armour, applies Protection and a
-// chosen Fear alternative through cast cards' Apply effect buttons and dialogs, checks their effects, deterministic
-// ids and receipts, and removes the fixture even after a failure.
+// Browser suite for `start-dev test` in oq-dev: creates a disposable actor with armour, applies Protection (checking
+// the AP change) and a chosen Fear alternative (unticked at first, with Confirm disabled) through cast cards' Apply
+// effect buttons and dialogs, checks their effects, deterministic ids and receipts, that a double-clicked Confirm
+// writes once and stays visible beside content taller than the screen, and removes the fixture even after a failure.
 // The shared runner compares the world before and after.
 import { appliedEffectId, castSnapshot } from '../../src/module/utils/applied-effects.js';
 import { assertSession, fixtureActors } from './fixture-actors.mjs';
+import { cutOffButtons } from './visible-buttons.mjs';
 
 const FIXTURE_NAME = 'QA apply effect';
 
@@ -183,6 +185,18 @@ export default async function applyEffect({ check, defer, until, section, note }
       'the chosen Fear alternative to enable Confirm',
     );
     const enabledSubmit = form.querySelector('button[type=submit]');
+    // Content taller than any screen; it goes with the dialog.
+    const content = form.querySelector('[data-application-part=form]');
+    const filler = globalThis.document.createElement('div');
+    filler.style.height = `${globalThis.innerHeight}px`;
+    content.append(filler);
+    findDialog(messageId).setPosition();
+    const cutOff = cutOffButtons(form, [enabledSubmit]);
+    check(
+      'Confirm is visible beside overflowing content',
+      !cutOff && content.scrollHeight > content.clientHeight,
+      cutOff || 'the content does not overflow',
+    );
     assertSession();
     // Two synchronous clicks must still write one effect.
     enabledSubmit.click();

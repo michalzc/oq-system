@@ -18,7 +18,8 @@ import {
   PENDING_APPLICATION_FLAG,
   recoverPendingApplication,
 } from '../utils/apply-transaction.js';
-import { EFFECT_TARGETS, formatContribution } from '../utils/effect-contributions.js';
+import { formatContribution } from '../utils/effect-value-kinds.js';
+import { EFFECT_TARGETS } from '../utils/effect-vocabulary.js';
 
 /**
  * The review dialog of Apply effect: a thin caller of `utils/applied-effects.js` and `utils/apply-transaction.js`. It
@@ -44,7 +45,8 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
   };
 
   static PARTS = {
-    form: { template: 'systems/oq/templates/applications/apply-effect-dialog.hbs' },
+    // The part itself scrolls; a re-render keeps its position.
+    form: { template: 'systems/oq/templates/applications/apply-effect-dialog.hbs', scrollable: [''] },
     footer: { template: 'templates/generic/form-footer.hbs' },
   };
 

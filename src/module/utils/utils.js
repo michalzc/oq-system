@@ -7,6 +7,20 @@ import _ from 'lodash-es';
 export const renderTemplate = (...args) => foundry.applications.handlebars.renderTemplate(...args);
 
 /**
+ * The reminders of a test (`skillTestOptions`) with their rules text enriched, for a dialog or a chat card to show.
+ * @param {Array<{rulesText: string}>} [reminders]
+ * @returns {Promise<Array<{rulesText: string, enrichedRulesText: string}>>}
+ */
+export function enrichReminders(reminders = []) {
+  return Promise.all(
+    reminders.map(async (reminder) => ({
+      ...reminder,
+      enrichedRulesText: await foundry.applications.ux.TextEditor.implementation.enrichHTML(reminder.rulesText),
+    })),
+  );
+}
+
+/**
  * Number as string with sign. In case of 0 it returns empty string.
  * @param {number} num
  * @returns {string} string representation with sing

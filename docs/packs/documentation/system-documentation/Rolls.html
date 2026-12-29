@@ -1,6 +1,7 @@
 <h2>Tests</h2>
 <p>Click a skill, weapon or special ability name, or its value, on the actor sheet to open the roll dialogue.
-    Shift-click rolls immediately, with Normal difficulty and the item's mod.</p>
+    Shift-click makes a quick roll: it rolls immediately, with Normal difficulty and the item's mod, unless a
+    conditional effect matches the test; see <em>Quick rolls</em> below.</p>
 <p>The dialogue shows the value, the magic modifier of effects, if any (see <em>Magic modifier</em> below), and lets
     you choose:</p>
 <ul>
@@ -8,8 +9,8 @@
         are the OpenQuest SRD values; the GM can change them, see <em>Rule Options</em> below.</li>
     <li><strong>Other Mods</strong>: pre-filled with the skill's mod, or the weapon's combined mod; see the
         <em>Items</em> page.</li>
-    <li><strong>Conditional</strong>, on skill and weapon tests: the conditional effects that match the test, if any;
-        see <em>Conditional choices and reminders</em> below.</li>
+    <li><strong>Conditional</strong>: the conditional effects that match the test, if any; see
+        <em>Conditional choices and reminders</em> below.</li>
     <li><strong>Visibility</strong>: who can see the roll, defaulting to the mode selected in the chat log.</li>
 </ul>
 <h3>Results</h3>
@@ -59,7 +60,7 @@
 <h3>Conditional choices and reminders</h3>
 <p>A <em>Skill test modifier</em> change marked <strong>Conditional</strong> in the effect editor is never applied
     automatically, because only the people at the table know whether its condition holds. Strength, for example, helps
-    Athletics only when STR is what counts. The dialogue of a matching skill or weapon test lists each such change
+    Athletics only when STR is what counts. The dialogue of a matching test lists each such change
     under <strong>Conditional</strong>, with its amount, effect and source, such as <em>+20 Strength 2 (Strength)</em>,
     and its condition below, such as <em>STR-based Athletics only</em>.</p>
 <p>Tick the ones that apply. A ticked change counts for that roll only: a modifier competes with the other magic
@@ -74,9 +75,31 @@
     contribute to the test without being asked, such as Demoralise on a combat skill, and of the active effects with no
     changes at all. For a weapon this includes its own hit modifiers and reminders. Effects without rules text are left
     out.</p>
-<p>Conditional changes count only when ticked, so a shift-click roll, a spell cast and a rolled special ability leave
-    them out. When one applies to a cast or an ability, correct <strong>Other Mods</strong> in the dialogue by hand:
-    it is added on top of the magic modifier, so enter only what the conditional change would add to the result.</p>
+<p>The chat card of a test shows the same reminders, also after a shift-click roll.</p>
+<p>Which changes match depends on what is tested:</p>
+<ul>
+    <li><strong>Skills and weapons</strong>: the changes that match the skill, or the weapon's skill.</li>
+    <li><strong>Spells using magic points</strong>: the changes that match the casting skill. The cast dialogue lists
+        them below the magnitude and the other options.</li>
+    <li><strong>Rolled special abilities</strong>: only the changes on <em>All skills</em> and on a characteristic the
+        ability's own formula names. An ability with the formula <code>@pow+50</code> is offered a conditional change
+        on skills based on POW, and one with a fixed <code>60</code> only those on all skills.</li>
+</ul>
+<p>A spell with no magic point cost, as Divine spells are by default, is cast without a test, so its dialogue and card
+    show neither conditional changes nor reminders.</p>
+
+<h3>Quick rolls</h3>
+<p>Shift-click a skill, weapon, special ability or spell to roll or cast without the dialogue. If a conditional change
+    matches the test, the usual dialogue opens instead, with every change unticked, because only you can tell whether it
+    applies. With the conditional +20 on Athletics of <em>Strength 2</em>, for example, shift-clicking Athletics opens
+    the dialogue.</p>
+<p>Effects without <strong>Conditional</strong> keep the roll quick. They count as in the dialogue: only the strongest
+    magic modifier applies, or neither on a tie, and all skill multipliers multiply together. The chat card shows the
+    applied modifier or the tie, the multipliers and the reminders. With only Demoralise active, shift-clicking Close
+    Combat rolls immediately, and the card shows Demoralise's multiplier and rules text.</p>
+<p>A spell with no magic point cost has no test, so shift-click never opens its dialogue. Hotbar macros always open
+    the dialogue; see the <em>Items</em> page. A script macro that calls <code>rollItemTest(true)</code> on an item
+    makes a quick roll under the same rule.</p>
 
 <h3>Rule Options</h3>
 <p>The GM can run the game with rules that differ from the OpenQuest SRD. Open <em>Game Settings</em> in the

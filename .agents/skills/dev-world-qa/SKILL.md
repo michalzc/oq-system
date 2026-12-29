@@ -24,23 +24,16 @@ nix run .#start-dev -- test --json
 start-dev test --suite=roll-dialog --verbose
 ```
 
-`roll-dialog` opens a skill's test dialog on a disposable character and NPC: conditional choices, reminders, the
-modifiers redrawn as choices are ticked, a tie, cancelling and the card. It also quick-rolls a skill, a weapon, a spell
-and a special ability under a characteristic-based change, and follows an actor-wide weapon damage term from the effect
-editor to the sheet's formula and the damage card. It posts no message: a hook keeps the card's content. Extend it for a
-change to test dialogs or cards instead of driving them by hand.
+Each suite's header comment says what it covers; keep that description there only. Extend a suite for a change it covers
+instead of driving the dialogs by hand:
 
-`effect` creates a disposable actor with leather armour, loads Protection from the spell compendium and applies
-magnitude 2 through a cast card's Apply effect button and dialog, checks the AP change and the stored effect and receipt
-source, then opens Fear, checks its unchecked alternative templates and a disabled Confirm, ticks Shaken, double-clicks
-Apply to check one deterministic effect and receipt are written, and removes the actor. `allowedWorlds` limits it to
-`oq-dev`. The runner compares document ids, tokens and open windows before and after; both suites record their actor ids
-in the QA fixture record (`localStorage['oq-qa-fixtures:oq-dev:oq']`) before creating them and clear only their own
-entries after deletion succeeds. If fixture cleanup fails, the report names the leftover actor id and keeps that record,
-so reload and run `tools/qa-fixtures-remove.js` from the fixture recipe below to retry; when no record exists the error
-names the actor to delete manually. A forced failure still closes the dialog and removes the actor, with the failure
-reported in its section and open-window context; `--fail-fast` stops before any later suite writes. The manual recipes
-below remain for exploration and checks that are not automated.
+- `roll-dialog` (`tools/foundry/roll-dialog.mjs`): test, cast and ability dialogs, quick rolls, their cards.
+- `effect` (`tools/foundry/apply-effect.mjs`): applying effect templates from a cast card.
+- `item-passives` (`tools/foundry/item-passives.mjs`): owner passives of items, their states, copies and rows.
+
+If fixture cleanup fails, the report names the leftover actor id. Reload and run `tools/qa-fixtures-remove.js` (fixture
+recipe below) to retry; when no fixture record exists, delete the named actor by hand. `--fail-fast` stops before any
+later suite writes.
 
 ## Steps
 
@@ -58,8 +51,9 @@ below remain for exploration and checks that are not automated.
 
      Exit 0 is ready; on 2 (it died) or 124 (timeout) the reason is in the log. It exits 1 at once if Foundry needs its
      license entered: ask the user to run `start-dev` with a window once. Once ready the tab is on `/game` as
-     Gamemaster; `list_pages`. Keep the session through review so fixes are verified without a cold start, then stop it
-     with TaskStop, once the last script's result is read and its fixtures are gone (the Chromium `ERROR:` lines a
+     Gamemaster; `list_pages`. Keep the session through review so fixes are verified without a cold start. Stop it
+     with TaskStop once `start-dev test` has passed on the final code, review fixes included, and your fixtures are
+     gone (the Chromium `ERROR:` lines a
      headless session logs as it stops are harmless).
    - **A session runs that this conversation did not start:** it is the user's. Attach and `reload` (step 2), but ask
      before `restart-world`, and never stop it. Without `--watch`, `reload` exits 1: build and reload by hand (step 2).
@@ -102,6 +96,7 @@ below remain for exploration and checks that are not automated.
    ```
 
    Fill a form by setting input values, then click its `button[type=submit]`. Other input paths:
+   - Shift-click: `el.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }))`.
    - A right-click action (`buttons: [0, 2]`) fires on `auxclick`:
      `el.dispatchEvent(new MouseEvent('auxclick', { bubbles: true, button: 2 }))`. A `contextmenu` event does nothing.
    - A value set from a script and then blurred fires no `change`. For Enter, Tab or blur behaviour, focus the field
@@ -110,20 +105,30 @@ below remain for exploration and checks that are not automated.
    - Chat card buttons: post the card (`await ui.chat.processMessage('/hp 5')`), select the target token
      (`token.object.control({ releaseOthers: true })`), then click the button inside
      ``ui.chat.element.querySelector(`[data-message-id="${message.id}"]`)``.
+   - Compendium pack: `game.packs.get('oq.<name>')`, with the `name` from `packs` in `src/system.yaml`, not its folder
+     (`oq.oq-system-spells`).
    - Compendium journal page: `(await game.packs.get('oq.oq-system-documentation').getDocument(id)).sheet.render(true,
      { pageId })`. Clicking an `a.content-link` opens its document.
    - Drag a link onto a sheet: `const dt = new DataTransfer()`, fire `dragstart` (with `dataTransfer: dt`) on the
      `a.content-link`, then `drop` on the sheet's `.window-content` with the same `dt`. Check the new item's
      `_stats.compendiumSource`.
 
-   Remove only what your scripts created, by the IDs they returned. The world holds the user's and other tickets'
+   Name hand-made fixtures after the ticket (`QA OQ-36 caster`), so a leftover shows whose it is. Remove only what your
+   scripts created, by the IDs they returned. The world holds the user's and other tickets'
    fixtures, such as encounters in `game.combats` and tokens on the active scene.
 5. **Verify** each step:
    - Prepared values (`actor.system...`) and stored data (`actor.toObject()`). To prove "no stored field changes",
      save a baseline in `localStorage` (page state is lost on reload) and compare after each reload.
+   - On an unlinked token, reload before the action, not only after it: act on documents the page loaded, then write to
+     the token's actor (rename it) and check that the action's result is still there. Core builds the actor differently
+     on a load, so documents created since the last one can hide a lost change (`docs/foundry-v14-notes.md`, Unlinked
+     tokens). In a suite, `unlinkSources` (`tools/foundry/unlinked-tokens.mjs`) puts a token's items in that state.
    - What the server stored, when a data model's `migrateData` converts on load and so `toObject()` cannot tell:
      `await new Promise((r) => game.socket.emit('modifyDocument', { type: 'Actor', action: 'get', operation: { query:
      {}, pack } }, r))` returns the raw sources in `.result` (omit `pack` for world documents).
+   - Layout, before the first screenshot: in one script, list the changed elements that overflow (`scrollHeight >
+     offsetHeight` or `scrollWidth > offsetWidth`), with long names in them, on every sheet type they appear on. The
+     right column of the NPC sheet is the narrowest place an actor's rows are shown.
    - `take_screenshot` with `format: 'jpeg', quality: 70` and without `filePath`, then `Read` the returned path: a
      1400×900 JPEG is about 110 KB, the same PNG 1.4 MB. Before the first one, set a small viewport with `emulate`
      (`viewport: '1400x900x1'`): the full window returns images of about 2500×2000 px.
@@ -131,6 +136,8 @@ below remain for exploration and checks that are not automated.
      first: `game.tooltip.activate(element)`. Shoot every sheet type a changed template appears on, one at a time
      and unobstructed: a layout bug hidden behind an overlapping window goes unseen. Fill one row with a long name and
      several values of whatever can repeat; short data hides clipping.
+   - Each dialog the change touches, at `viewport: '1366x768x1'` in its tallest state (long rules text, every choice
+     ticked): its buttons are on the screen and its content scrolls to the end.
    - Every control of a form the change touches, not only the ones the scenario needs: set each `select`/`input`
      and fire `change` on it while a `window` `error` listener records exceptions. Core listeners that throw on a
      change (see `foundry-dev-docs/foundry-14-notes.md`, Active Effects) leave no console warning and no visible trace.
@@ -152,14 +159,34 @@ that world and system, across reloads; loop over `tokens` so that every step run
 `Removed`. If cleanup or restoring the previous scene or combat fails, it throws with the unfinished state recorded;
 reload and run it again to retry.
 
+## Recipe: several reloads or two clients
+
+For a sequence with a reload between steps, or a GM and a player at once, write a throwaway Node script in the scratchpad
+over [tools/qa-clients.mjs](../../../tools/qa-clients.mjs) (import it by absolute path) instead of one MCP call per step:
+
+```js
+const gm = await gmClient(); // the start-dev tab
+const player = await joinSecondClient(gm, { name: 'QA OQ-36 player' }); // a temporary user in its own browser context
+try {
+  await gm.run(async (id) => game.actors.get(id).update({ name: 'QA renamed' }), actorId); // one JSON argument
+  await Promise.all([gm.reload(), player.reload()]); // resolves when the world is ready
+  console.log(await player.run((id) => game.actors.get(id).name, actorId), gm.problems(), player.problems());
+} finally {
+  await player.leave(); // also deletes the user
+  gm.close();
+}
+```
+
 ## Recipe: build an effect in the editor
 
 The editor's toolbar adds about a hundred `data-action`s, so use these selectors rather than listing them:
 
 1. `[data-action=addEffect]` in the actor's Effects tab or an item's Effects section creates the effect and opens its
-   editor (`effect.sheet`). An item effect gets its sheet's role (`thisItem` on weapons).
+   editor (`effect.sheet`). An item sheet has one button per role it
+   offers: pick by `[data-role=…]` (`thisItem`, `ownerWhileActive`, `applyToRecipient`).
 2. `[data-action=addEffectChange]` adds a change row; the editor re-renders, so query fields again after it.
-3. Fields: `name`, `system.sourceName`, `disabled`, and per row `oqChanges.<n>.target`, `oqChanges.<n>.operation`,
+3. Fields: `name`, `system.sourceName` (not on passives), `system.eligibleStates` (passives of items with states: a
+   `multi-checkbox`), `disabled`, and per row `oqChanges.<n>.target`, `oqChanges.<n>.operation`,
    `oqChanges.<n>.value` (a number input, or text for formula targets such as `weaponDamage`). Set each value and fire
    `change`; a target change re-renders the row.
 4. `button[type=submit]` saves and closes the editor; check `effect.toObject().system.changes`.
@@ -190,7 +217,7 @@ sourceName, changes: [{ key: '', target, type, value, phase: 'initial' }] } }])`
   `token.object.vision.active` true. Then break the behaviour on purpose (e.g. restore
   `CONFIG.specialStatusEffects.INVISIBLE`) and see the check fail.
 - A player's view: create a temporary user, then `new_page` on `/join` with an `isolatedContext`, so its login does not
-  replace the GM's.
+  replace the GM's. From a script, `joinSecondClient` does both (Recipe: several reloads or two clients).
 - `take_snapshot` on `/game` includes the whole chat log: about 1,400 lines in `oq-dev`. Read state through
   `evaluate_script` instead.
 - A reload clears `window`: a helper one script defines there is gone in the next. Define helpers inside each script

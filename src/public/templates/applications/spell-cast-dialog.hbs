@@ -15,7 +15,8 @@
       {{#if rollable}}
         <label>{{ localize 'OQ.Labels.Value' }}</label>
         <div>{{ value }}</div>
-        {{> systems/oq/templates/chat/parts/magic-modifier.hbs}}
+        {{!-- Redrawn when a conditional choice is ticked. --}}
+        <div class="chosen-modifiers">{{> systems/oq/templates/chat/parts/magic-modifier.hbs}}</div>
       {{/if}}
 
       {{#if variant}}
@@ -42,5 +43,8 @@
         {{selectOptions messageModes selected=messageMode localize=true }}
       </select>
     </div>
+    {{#if rollable}}
+      {{> systems/oq/templates/applications/parts/test-choices.hbs}}
+    {{/if}}
   </div>
 </div>
