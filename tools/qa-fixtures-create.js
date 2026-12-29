@@ -15,6 +15,28 @@ async () => {
     }
   };
   assertSession();
+  // The rule of isStaleRecord in tools/foundry/fixture-actors.mjs, which this script cannot import: a record is cleared
+  // only when nothing it names exists any more. One that is not fully understood counts as live.
+  const isStale = (stored) => {
+    let record;
+    try {
+      record = JSON.parse(stored);
+    } catch {
+      return false;
+    }
+    return (
+      record?.version === 1 &&
+      record.world === WORLD &&
+      record.system === SYSTEM &&
+      !record.pendingSceneRestore &&
+      !record.pendingCombatRestore &&
+      Array.isArray(record.actors) &&
+      record.actors.every((id) => !game.actors.has(id)) &&
+      !(record.scene && game.scenes.has(record.scene)) &&
+      !(record.combat && game.combats.has(record.combat))
+    );
+  };
+  if (isStale(localStorage.getItem(KEY))) localStorage.removeItem(KEY);
   if (localStorage.getItem(KEY) !== null) {
     throw new Error('Fixtures exist already: run qa-fixtures-remove.js first');
   }

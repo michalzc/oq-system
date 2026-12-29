@@ -1,6 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { readFlags } from './cli-flags.mjs';
 import { compilePacks } from './compile-packs.mjs';
 import { destroyGeneratedPacks, inspectPacks, inspectionProblem, isLockError } from './pack-locks.mjs';
 import { validatePackSources } from './pack-sources.mjs';
@@ -9,7 +10,7 @@ import { validatePackSources } from './pack-sources.mjs';
 // With --check, compiles into a temporary directory and removes it, leaving build/ alone: safe while a world runs.
 const BUILD = 'build';
 const BUILD_PACKS = join(BUILD, 'packs');
-const check = process.argv.includes('--check');
+const check = readFlags('build-packs', ['--check']).has('--check');
 
 const { packs, problems } = await validatePackSources('.');
 if (problems.length > 0) {

@@ -357,6 +357,43 @@ describe('tools/qa-fixtures-*.js', function () {
     await assertLeavesUnchanged(removeWorld, () => removeFixtures(removeWorld), /not valid JSON/);
   });
 
+  it('Should replace a record of which nothing exists any more', async function () {
+    const world = makeWorld();
+    const stale = {
+      version: 1,
+      world: 'oq-dev',
+      system: 'oq',
+      scene: 'gone',
+      combat: 'gone',
+      actors: ['gone'],
+      tokens: {},
+    };
+    world.storage.set(KEY, JSON.stringify(stale));
+
+    const ids = await createFixtures(world);
+    assert.equal(ids.actors.length, 4);
+    assert.deepEqual(JSON.parse(world.storage.get(KEY)), JSON.parse(JSON.stringify(ids)));
+  });
+
+  it('Should refuse to create over a record that still names something or that it does not understand', async function () {
+    const world = makeWorld();
+    const scene = await world.seedScene();
+    const actor = await world.seedActor();
+    const stale = { version: 1, world: 'oq-dev', system: 'oq', actors: ['gone'], tokens: {} };
+    for (const change of [
+      { actors: ['gone', actor.id] },
+      { scene: scene.id },
+      { pendingSceneRestore: true },
+      { pendingCombatRestore: true },
+      { version: 2 },
+      { world: 'other-world' },
+      { actors: undefined },
+    ]) {
+      world.storage.set(KEY, JSON.stringify({ ...stale, ...change }));
+      await assertLeavesUnchanged(world, () => createFixtures(world), /Fixtures exist already/);
+    }
+  });
+
   it('Should leave a malformed fixture record untouched', async function () {
     for (const change of [
       { version: 2 },

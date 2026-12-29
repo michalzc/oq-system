@@ -29,6 +29,7 @@ instead of driving the dialogs by hand:
 
 - `roll-dialog` (`tools/foundry/roll-dialog.mjs`): test, cast and ability dialogs, quick rolls, their cards.
 - `effect` (`tools/foundry/apply-effect.mjs`): applying effect templates from a cast card.
+- `effect-editor` (`tools/foundry/effect-editor.mjs`): conditions and Show icon in the effect editor, tracker icons.
 - `item-passives` (`tools/foundry/item-passives.mjs`): owner passives of items, their states, copies and rows.
 
 If fixture cleanup fails, the report names the leftover actor id. Reload and run `tools/qa-fixtures-remove.js` (fixture
@@ -90,7 +91,7 @@ later suite writes.
    ```js
    const actor = game.actors.getName('A'); // unlinked token: canvas.scene.tokens.get(id).actor
    await actor.sheet.render(true);
-   actor.sheet.changeTab('effects', 'primary');
+   if (actor.type === 'character') actor.sheet.changeTab('effects', 'primary'); // an NPC's are on its first tab
    actor.sheet.element.querySelector('[data-action=addEffect]').click();
    await new Promise((r) => setTimeout(r, 1000)); // let the update and re-render land
    ```
@@ -169,7 +170,9 @@ const gm = await gmClient(); // the start-dev tab
 const player = await joinSecondClient(gm, { name: 'QA OQ-36 player' }); // a temporary user in its own browser context
 try {
   await gm.run(async (id) => game.actors.get(id).update({ name: 'QA renamed' }), actorId); // one JSON argument
-  await Promise.all([gm.reload(), player.reload()]); // resolves when the world is ready
+  await Promise.all([gm.reload(), player.reload()]); // resolves when the world is ready, on the active scene
+  await gm.viewScene(ids.scene); // back to the fixture scene; `ids` is what qa-fixtures-create.js returned
+  // Return plain data, never documents.
   console.log(await player.run((id) => game.actors.get(id).name, actorId), gm.problems(), player.problems());
 } finally {
   await player.leave(); // also deletes the user

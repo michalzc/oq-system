@@ -53,6 +53,7 @@
           test = {
             suites = {
               effect = "tools/foundry/apply-effect.mjs";
+              effect-editor = "tools/foundry/effect-editor.mjs";
               item-passives = "tools/foundry/item-passives.mjs";
               roll-dialog = "tools/foundry/roll-dialog.mjs";
             };

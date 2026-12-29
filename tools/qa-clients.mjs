@@ -74,7 +74,10 @@ async function openClient(targetId) {
   const { send, events, close } = await connect(`${DEBUG_URL.replace('http', 'ws')}/devtools/page/${targetId}`);
   for (const domain of ['Runtime', 'Page', 'Log']) await send(`${domain}.enable`);
 
-  /** Runs a function in the page with one JSON argument and returns its JSON result. */
+  /**
+   * Runs a function in the page with one JSON argument and returns its JSON result. Return plain data: a document or
+   * one of its collections fails with "Object reference chain is too long".
+   */
   async function run(fn, arg = null) {
     const { result, exceptionDetails } = await send('Runtime.evaluate', {
       expression: `(${fn})(${JSON.stringify(arg)})`,
@@ -99,10 +102,18 @@ async function openClient(targetId) {
     await ready();
   }
 
+  /** Views a scene and waits for its canvas. A reload returns the client to the active scene, so view it again. */
+  async function viewScene(sceneId) {
+    await run(async (id) => {
+      await game.scenes.get(id).view();
+    }, sceneId);
+    await until(() => run((id) => canvas.ready && canvas.scene?.id === id, sceneId), 'the canvas of the scene');
+  }
+
   /** The distinct errors and warnings of the page since the client was opened. */
   const problems = () => [...new Set(events.map(problemText).filter(Boolean))];
 
-  return { run, ready, reload, problems, close };
+  return { run, ready, reload, viewScene, problems, close };
 }
 
 /** The Gamemaster client of the session. */
