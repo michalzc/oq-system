@@ -1,18 +1,17 @@
 ---
 id: OQ-116
 title: 'actor-effects 18: Split effect-contributions and gather change value kinds'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-29T00:15:15Z'
-updated_date: '2026-12-29T00:36:10Z'
+updated_date: '2026-12-29T00:57:53Z'
 field_updated_at:
-  labels: '2026-12-29T00:25:32.059Z'
-  content: '2026-12-29T00:25:36.314Z'
-  status: '2026-12-29T00:36:10.740Z'
+  status: '2026-12-29T00:57:53.837Z'
   assignee: '2026-12-29T00:36:10.740Z'
-labels:
-  - ready-for-agent
+  labels: '2026-12-29T00:57:53.837Z'
+  content: '2026-12-29T00:57:53.837Z'
+labels: []
 milestone: m-3
 dependencies: []
 documentation:
@@ -25,6 +24,10 @@ workflow_history:
   - at: '2026-12-29T00:36:10Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-29T00:57:53Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5, 6]}
 ---
 
 ## Description
@@ -37,12 +40,12 @@ workflow_history:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Vocabulary, editor list/save logic and calculations live in separate modules, free of Foundry calls at import time and without import cycles.
-- [ ] #2 How a kind of change value is saved, checked, scaled, applied, shown and edited is defined in one place per kind, which the effect editor also uses.
-- [ ] #3 Importers use the new modules directly; the old module is removed and no re-export file is left.
-- [ ] #4 The existing tests pass with only their imports changed, except the value rule of the pack-content test, which uses the kind map; both in-world suites (`effect` and `roll-dialog`) pass.
-- [ ] #5 `yarn test`, `yarn lint`, `yarn build` and `yarn verify:build` pass.
-- [ ] #6 docs/agents/effects.md, "Adding a change target" included, describes the new layout, and neither CLAUDE.md nor `docs/` still names the removed module (backlog history may).
+- [x] #1 Vocabulary, editor list/save logic and calculations live in separate modules, free of Foundry calls at import time and without import cycles.
+- [x] #2 How a kind of change value is saved, checked, scaled, applied, shown and edited is defined in one place per kind, which the effect editor also uses.
+- [x] #3 Importers use the new modules directly; the old module is removed and no re-export file is left.
+- [x] #4 The existing tests pass with only their imports changed, except the value rule of the pack-content test, which uses the kind map; both in-world suites (`effect` and `roll-dialog`) pass.
+- [x] #5 `yarn test`, `yarn lint`, `yarn build` and `yarn verify:build` pass.
+- [x] #6 docs/agents/effects.md, "Adding a change target" included, describes the new layout, and neither CLAUDE.md nor `docs/` still names the removed module (backlog history may).
 <!-- AC:END -->
 
 ## Comments
@@ -82,6 +85,18 @@ One pure module of 944 lines holds the change vocabulary, what the editor lists 
 - Typed damage terms (OQ-89), the dice multiplier (OQ-88) and owner passives (OQ-40)
 - Splitting the applied-effects module
 - New targets, selectors or operations, and any change to the calculations
+
+---
+
+created: 2026-12-29T00:57:53Z
+
+---
+
+Implemented in f28425c; review fixes in aebaa80. The module is split into effect-value-kinds.js (VALUE_KINDS), effect-vocabulary.js, effect-editing.js and effect-calculations.js.
+
+In-world 2026-12-29, Foundry 14.371, oq-dev, GM client (headless): suites effect 13/13 and roll-dialog 105/105 pass after the fixes. By hand on a character: a change row cycled through all 14 targets gets the right input each time, and mr and weaponDamage changes save, apply and reopen correctly. Not checked: a player client, and the editor by hand on item effects.
+
+Review (standards and spec): no behaviour change found against the old module. Fixed: the refusal message key is now on the kind. Left: contributions name no kind, so formatContribution tells kinds apart by value (holds); documented in docs/agents/effects.md. unreadableDamageTerms keeps its name, because this ticket keeps exported names.
 
 ---
 <!-- COMMENTS:END -->

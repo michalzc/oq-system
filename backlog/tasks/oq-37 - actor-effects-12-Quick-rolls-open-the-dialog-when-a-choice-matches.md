@@ -4,9 +4,9 @@ title: 'actor-effects 12: Quick rolls open the dialog when a choice matches'
 status: To Do
 assignee: []
 created_date: '2026-12-25T01:33:12Z'
-updated_date: '2026-12-25T01:35:23Z'
+updated_date: '2026-12-29T00:57:54Z'
 field_updated_at:
-  content: '2026-12-25T01:35:23.205Z'
+  content: '2026-12-29T00:57:54.242Z'
 labels:
   - chunk:Fx6b
   - ready-for-agent
@@ -44,3 +44,15 @@ Every skip-dialog entry point asks one pure predicate: does any conditional choi
 - [ ] #7 Manual: the spec's Fx6b rows (Hinder on Stealth; only Demoralise active; matching conditional on a casting skill via shift-click and macro) pass.
 - [ ] #8 `yarn test`, `yarn lint` and `yarn build` pass.
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-12-29T00:57:54Z
+
+---
+
+OQ-36 already shows reminders on every test card, quick rolls included. Check the reminder part of criterion 3 rather than building it.
+
+---
+<!-- COMMENTS:END -->
