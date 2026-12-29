@@ -155,7 +155,7 @@ export const EFFECT_TARGETS = Object.freeze({
   // A flat magic modifier on tests with the weapon bearing it, competing with its skill's (`weaponTestContributions`).
   weaponHit: { label: 'OQ.Effects.Targets.weaponHit', types: ['add'] },
   // A damage formula term (1D4, -1), added after the Damage Modifier: of the weapon bearing it on a "this item" effect,
-  // of every weapon of the actor on an actor effect (`weaponDamage`).
+  // of every weapon of the actor with a damage formula on an actor effect (`weaponDamage`).
   weaponDamage: { label: 'OQ.Effects.Targets.weaponDamage', types: ['add'], formula: true },
 });
 
@@ -269,7 +269,7 @@ function displayValue(value) {
  *   against which named and standard skill selectors are resolved; without them no target is reported missing
  * @returns {{name: string, img: string, sourceName: string, rulesText: string,
  *   state: 'enabled'|'disabled'|'missingTarget'|'noSkillChosen', enabled: boolean, changes: Array<{target: string,
- *   type: string, value: number, selector?: object, conditional?: true, condition?: string, skillName?: string,
+ *   type: string, value: number|string, selector?: object, conditional?: true, condition?: string, skillName?: string,
  *   missingTarget?: true, noSkillChosen?: true}>,
  *   otherChanges: Array<{key: string, type: string, value: string}>}} a change bound to a skill the owner has gets its
  *   `skillName`; one bound to a skill the owner no longer has is marked `missingTarget`, one bound to none yet
@@ -323,6 +323,7 @@ export function effectListEntry(effect, targets = ACTOR_TARGETS, { skills } = {}
  * @param {object[]} storedChanges the effect's stored changes
  * @param {Array<{target: string, type: string, value: number|string|null, minimum?: *, selector?: object,
  *   conditional?: boolean, condition?: string, perMagnitude?: boolean}>} edited the OpenQuest changes from the editor;
+ *   an operation the target does not allow becomes its first one, without a value;
  *   a damage term is saved as typed, trimmed; `perMagnitude` is kept only when set, `selector` only on targets that
  *   take one and when a skill is chosen, `conditional` only when set on such a target, and `condition` only with it
  * @param {readonly string[]} [targets] the targets the effect may name, from `effectTargets`; actor targets by default
@@ -340,10 +341,7 @@ export function effectChangesToSave(storedChanges, edited, targets = ACTOR_TARGE
           { target, conditional, condition },
           withSelector(
             { target, selector },
-            withMinimum(
-              { target, minimum },
-              { target, type, value: EFFECT_TARGETS[target].formula ? String(value ?? '').trim() : Number(value) || 0 },
-            ),
+            withMinimum({ target, minimum }, savedOperation(target, type, value)),
             role,
           ),
         ),
@@ -351,6 +349,13 @@ export function effectChangesToSave(storedChanges, edited, targets = ACTOR_TARGE
       phase: 'initial',
     })),
   ];
+}
+
+/** The operation and value saved for an edited change: a row given another target may still hold the old target's. */
+function savedOperation(target, type, value) {
+  const { types, formula } = EFFECT_TARGETS[target];
+  if (!types.includes(type)) return { target, type: types[0], value: formula ? '' : 0 };
+  return { target, type, value: formula ? String(value ?? '').trim() : Number(value) || 0 };
 }
 
 /**
@@ -372,7 +377,7 @@ function changesNothing(type, value) {
 }
 
 const DAMAGE_TERM = /^[+-]?(\d*D\d+|\d+)([+-](\d*D\d+|\d+))*$/;
-// What a row holds right after its target is changed from a numeric one.
+// Changes nothing, such as the 0 of a new row kept when its target is changed to a damage formula.
 const ZERO_TERM = /^[+-]0+$/;
 
 /**
@@ -520,7 +525,7 @@ function changeMinimum(change) {
  * @param {Iterable<object>} effects plain effect data or effect documents
  * @param {readonly string[]} [targets] only changes naming these targets, such as `ACTOR_TARGETS`; any by default
  * @returns {Array<{effectId: string, name: string, sourceName: string, rulesText: string, target: string,
- *   type: string, value: number, minimum?: number, selector?: object, conditional?: true, condition?: string}>}
+ *   type: string, value: number|string, minimum?: number, selector?: object, conditional?: true, condition?: string}>}
  *   `minimum` only when the change sets one its target allows; a `conditional` change counts only on a test for which
  *   it is chosen (`skillTestOptions`)
  */
@@ -913,7 +918,7 @@ function itemLocalChanges(itemEffects, target) {
 
 /**
  * A weapon's damage formula with, after the Damage Modifier, the damage terms of its own "this item" definitions and
- * then the actor-wide ones. Actor-wide terms add to damage: a weapon that deals none gets none from them.
+ * then the actor-wide ones. A weapon with a blank damage formula of its own gets no actor-wide terms.
  * @param {{formula: string, dm: string}} weapon the weapon's damage formula and the Damage Modifier it adds, blank when
  *   it adds none
  * @param {object[]} changes the actor's changes, from `activeEffectChanges`
@@ -924,7 +929,7 @@ function itemLocalChanges(itemEffects, target) {
 export function weaponDamage({ formula, dm }, changes, itemEffects) {
   const unmodified = [formula, dm].filter(Boolean).join(' ');
   const local = itemLocalChanges(itemEffects, 'weaponDamage');
-  const actorWide = unmodified || local.length ? changes.filter(({ target }) => target === 'weaponDamage') : [];
+  const actorWide = formula ? changes.filter(({ target }) => target === 'weaponDamage') : [];
   const contributions = [...local, ...actorWide].map(({ effectId, name, sourceName, value }) => ({
     effectId,
     name,

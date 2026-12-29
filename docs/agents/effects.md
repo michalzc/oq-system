@@ -12,7 +12,7 @@ the code and the invariants the checks enforce.
   helpers.
 - `EFFECT_ROLES` in `src/module/utils/effect-contributions.js` lists item roles. `thisItem` changes only its own weapon
   (`weaponHit`, `weaponDamage`); `applyToRecipient` is a dormant template until a cast applies a copy to a recipient.
-  Actor effects have no role and use `ACTOR_TARGETS`, where `weaponDamage` adds to every weapon of the actor.
+  Actor effects have no role and use `ACTOR_TARGETS`, where `weaponDamage` adds to every weapon of the actor that has a damage formula.
 - Templates carry `templateDuration` even when `clock: none`. Applied copies keep the source in `system.applied`
   (`templateKey`, `sourceName`, `messageId`, `applicationId`, `magnitude`, `duration`, `start`).
 

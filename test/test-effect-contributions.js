@@ -228,6 +228,25 @@ describe('effect-contributions.js', function () {
       );
     });
 
+    it('gives a row whose new target does not allow its operation an allowed one, without a value', function () {
+      const saved = effectChangesToSave(
+        [],
+        [
+          { target: 'weaponDamage', type: 'multiply', value: 2 },
+          { target: 'hpMax', type: 'override', value: 8 },
+        ],
+      );
+
+      assert.deepStrictEqual(
+        saved.map(({ target, type, value }) => ({ target, type, value })),
+        [
+          { target: 'weaponDamage', type: 'add', value: '' },
+          { target: 'hpMax', type: 'add', value: 0 },
+        ],
+      );
+      assert.strictEqual(effectListEntry({ system: { changes: saved } }).changes.length, 2);
+    });
+
     it('finds damage terms the editor cannot save, allowing a blank one', function () {
       const edited = [
         { target: 'weaponDamage', type: 'add', value: '1D4' },
@@ -822,8 +841,12 @@ describe('effect-contributions.js', function () {
         assert.strictEqual(weaponDamage(sword, changes(disabled, armour), []).formula, '1D8 +1D4');
       });
 
-      it('gives no damage to a weapon that deals none', function () {
+      it('adds nothing to a weapon with a blank damage formula, whatever the Damage Modifier', function () {
+        const edge = thisItem('ench', 'Enchanted edge', [weaponDamageChange('1D4')]);
+
         assert.strictEqual(weaponDamage({ formula: '', dm: '' }, changes(strength), []).formula, '');
+        assert.strictEqual(weaponDamage({ formula: '', dm: '+1D4' }, changes(strength), []).formula, '+1D4');
+        assert.strictEqual(weaponDamage({ formula: '', dm: '' }, changes(strength), [edge]).formula, '+1D4');
       });
 
       it('adds nothing for a zero, such as a row whose target was just chosen', function () {

@@ -258,9 +258,21 @@ export default async function rollDialog({ check, defer, until, section, note })
       const field = (name) => effect.sheet.element.querySelector(`[name="oqChanges.0.${name}"]`);
       effect.sheet.element.querySelector('[data-action=addEffectChange]').click();
       await until(() => field('target'), 5000, 'the change row');
-      field('target').value = 'weaponDamage';
-      field('target').dispatchEvent(new globalThis.Event('change', { bubbles: true }));
-      await until(() => field('value')?.type === 'text', 5000, 'the damage term field');
+      const retarget = async (target, inputType) => {
+        field('target').value = target;
+        field('target').dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+        await until(() => field('target')?.value === target && field('value').type === inputType, 5000, target);
+      };
+      // A multiplied movement rate has an operation and a value weapon damage does not allow.
+      await retarget('mr', 'number');
+      field('operation').value = 'multiply';
+      field('value').value = '0.5';
+      await retarget('weaponDamage', 'text');
+      check(
+        `${type}: a row retargeted from a multiplier becomes a blank addition`,
+        field('operation').value === 'add' && field('value').value === '',
+        `${field('operation').value}, ${field('value').value}`,
+      );
       check(`${type}: a row just retargeted adds nothing`, formula() === before, formula());
       field('value').value = '2';
       effect.sheet.element.querySelector('button[type=submit]').click();

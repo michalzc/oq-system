@@ -141,7 +141,12 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
   _onChangeForm(formConfig, event) {
     super._onChangeForm(formConfig, event);
     // Another target may allow other operations or a minimum: save, so the row is drawn again for its new target.
-    if (event.target.matches('.oq-changes select.target')) this.submit();
+    if (event.target.matches('.oq-changes select.target')) {
+      // A number no damage term can be (2.5) would be refused, leaving the row drawn for its old target.
+      const value = event.target.closest('li.change').querySelector('input.value');
+      if (unreadableDamageTerms([{ target: event.target.value, value: value.value }]).length) value.value = '';
+      this.submit();
+    }
     // Another selector type chooses from other values: drop the chosen one, then draw the row again.
     if (event.target.matches('.oq-changes select.selector-type')) {
       event.target.closest('.selector').querySelector('.selector-value')?.remove();

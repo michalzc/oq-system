@@ -265,26 +265,26 @@ pages:
                 too: see <em>Effects on maximums</em> below.
                 <strong>Combat order</strong> only adds: see <em>Recipe: Coordination</em> below.
                 <strong>Weapon damage</strong> only adds too: a dice or number term, such as <code>1D6</code>, <code>+2</code>
-                or <code>-1</code>, that every weapon of the actor adds to its damage: see <em>Recipe: Strength</em> below. The
-                editor refuses anything else; a blank value adds nothing.
-                A <strong>Skill test modifier</strong> row changes tests without changing the skill itself. Its <strong>Applies
-                to</strong> list chooses the tests: a <em>Standard skill</em>, one of the SRD basic skills, matched by the
-                skill's name slug on whoever owns the effect; a <em>Named skill</em>, picked in the list next to it and bound to
-                that very skill item; a <em>Skill group</em>, such as Combat; <em>Skills based on</em> a characteristic; or
-                <em>All skills</em>. The last two also cover rolled special abilities. A skill is based on a characteristic when
-                its own formula names it: Athletics (<code>@dex+@str</code>) is based on both DEX and STR, while a skill with
-                the fixed formula <code>70</code> is based on none. The characteristics of another skill that the formula refers
-                to do not count (see <em>Recipe: Befuddle</em>). A standard skill matches any skill with the same name slug, so
-                it works on a hand-built NPC with an ordinary skill name and keeps working when copied to another actor. A
-                standard skill the owner does not have, a named skill the owner no longer has, or a row with nothing chosen
-                shows <em>Missing target</em> or <em>No skills chosen</em> and changes nothing. Templates offer every choice but
-                <em>Named skill</em>. It either adds its value (see <em>Recipe: Enhance Skill</em>) or multiplies the skill for
-                the test (see <em>Recipe: Demoralise</em>). Changing <strong>Applies to</strong> saves the effect and clears the
-                chosen skill, group or characteristic. Tick <strong>Conditional</strong> when the change applies only in some
+                or <code>-1</code>, that every weapon of the actor with a damage formula adds to it: see <em>Recipe:
+                Strength</em> below. The editor refuses anything else; a blank value adds nothing. A <strong>Skill test
+                modifier</strong> row changes tests without changing the skill itself. Its <strong>Applies to</strong> list
+                chooses the tests: a <em>Standard skill</em>, one of the SRD basic skills, matched by the skill's name slug on
+                whoever owns the effect; a <em>Named skill</em>, picked in the list next to it and bound to that very skill
+                item; a <em>Skill group</em>, such as Combat; <em>Skills based on</em> a characteristic; or <em>All skills</em>.
+                The last two also cover rolled special abilities. A skill is based on a characteristic when its own formula
+                names it: Athletics (<code>@dex+@str</code>) is based on both DEX and STR, while a skill with the fixed formula
+                <code>70</code> is based on none. The characteristics of another skill that the formula refers to do not count
+                (see <em>Recipe: Befuddle</em>). A standard skill matches any skill with the same name slug, so it works on a
+                hand-built NPC with an ordinary skill name and keeps working when copied to another actor. A standard skill the
+                owner does not have, a named skill the owner no longer has, or a row with nothing chosen shows <em>Missing
+                target</em> or <em>No skills chosen</em> and changes nothing. Templates offer every choice but <em>Named
+                skill</em>. It either adds its value (see <em>Recipe: Enhance Skill</em>) or multiplies the skill for the test
+                (see <em>Recipe: Demoralise</em>). Changing <strong>Applies to</strong> saves the effect and clears the chosen
+                skill, group or characteristic. Tick <strong>Conditional</strong> when the change applies only in some
                 situations, and say when in the text next to it: the change is then never applied automatically, but offered in
                 the dialogue of matching skill and weapon tests; see <em>Conditional choices and reminders</em> on the
-                <em>Rolls</em> page. Unticking the box discards the text.
-                Changing a row's target saves the effect, so the row shows the fields of its new target.
+                <em>Rolls</em> page. Unticking the box discards the text. Changing a row's target saves the effect, so the row
+                shows the fields of its new target.
             </li>
         </ul>
         <p>When several changes affect the same value, multipliers apply first to the value without effects, then additions,
@@ -391,7 +391,7 @@ pages:
         <p>On a character with damage modifier +1d4, a sword dealing <code>1d8</code> with <em>Include DM</em> now shows
             <code>1d8 + 1d4 + 2</code> with the wand icon, and rolling damage uses that formula. STR and the Damage Modifier
             stay as they were. The term comes last, after the Damage Modifier and the terms of the weapon's own effects, and a
-            weapon that does not include the Damage Modifier gets it too. A weapon that deals no damage of its own gets nothing,
+            weapon that does not include the Damage Modifier gets it too. A weapon whose damage formula is blank gets nothing,
             and the damage of special abilities is unchanged: edit the formula in the damage dialogue when the bonus should
             count there.</p>
 
@@ -519,8 +519,8 @@ pages:
                 value is the skill's total. Its mod is not added to the value: the roll dialogue receives the more
                 significant of the weapon's and the skill's mods, following the rules.</li>
             <li><strong>Damage</strong>: a roll formula, which may use the actor's roll data. With <strong>Include DM</strong>
-                ticked, the actor's damage modifier is added automatically. The weapon's own effects add their terms after
-                it; see <em>Item effects</em> below.</li>
+                ticked, the actor's damage modifier is added automatically. The weapon's own effects and then the actor's
+                add their terms after it; see <em>Item effects</em> below.</li>
             <li><strong>Effects</strong>: the weapon's effects. See <em>Item effects</em> below.</li>
         </ul>
         <p>A weapon can be rolled, and is listed in the Combat tab, only when the actor has its skill. Ammunition is a type
