@@ -31,7 +31,7 @@ export class OQSkill extends OQBaseItem {
   }
 
   /** @override */
-  get testedSkill() {
+  get effectTest() {
     const { id, slug } = skillIdentity(this);
     return { id, slug, group: this.system.type, formula: this.system.formula };
   }
@@ -62,7 +62,7 @@ export class OQSkill extends OQBaseItem {
         ...values,
         mod: finalMod,
         valueWithMod,
-        ...skillTestContributions(this.testedSkill, actorData.effectChanges),
+        ...skillTestContributions(this.effectTest, actorData.effectChanges),
       };
     } else {
       return {};

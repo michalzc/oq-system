@@ -52,13 +52,15 @@ describe('Special ability tests', function () {
       getSpeaker: () => ({}),
       create: async ({ content }) => cards.push(JSON.parse(content)),
     };
-    // Formulas here are "<characteristic>+<number>" or a number; the test itself always rolls 20.
+    // Formulas here are "<characteristic>+<number>" or a number; the test itself always rolls 20. As in Foundry, a
+    // formula with dice is not deterministic and one with a missing term throws.
     globalThis.Roll = class {
       constructor(formula, data) {
         this.formula = formula;
         this.data = data;
+        if (formula.endsWith('+')) throw new Error(`Unparsable formula ${formula}`);
+        this.isDeterministic = !/\d*d\d+/i.test(formula);
       }
-      isDeterministic = true;
       evaluateSync() {
         const terms = this.formula
           .split('+')
@@ -111,6 +113,20 @@ describe('Special ability tests', function () {
       dialogs.map(({ reminders }) => reminders.map(({ enrichedRulesText }) => enrichedRulesText)),
       [['enriched <p>Owes a favour.</p>'], ['enriched <p>Owes a favour.</p>']],
     );
+  });
+
+  it('offers no choices or reminders when its formula gives no value', async function () {
+    const unparsable = '1D6+';
+    const savedError = console.error;
+    console.error = () => {};
+    try {
+      for (const formula of ['', undefined, '1D6+@str', unparsable]) {
+        const { choices = [], reminders = [] } = ability(formula, effects).getTestRollData();
+        assert.deepEqual({ choices, reminders }, { choices: [], reminders: [] }, String(formula));
+      }
+    } finally {
+      console.error = savedError;
+    }
   });
 
   it('counts only the ticked choices and records them and the reminders on the card', async function () {

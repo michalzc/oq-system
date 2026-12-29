@@ -119,16 +119,17 @@ export class OQBaseItem extends Item {
 
   /**
    * What a test of this item rolls, by which effects match the test: the identity of its skill, or a rolled ability's
-   * own formula. Undefined on items used without a test, and without a skill.
+   * own formula. Undefined on items used without a test, without a skill, or with an ability formula that gives no
+   * value.
    * @returns {import('../../utils/effect-vocabulary.js').EffectTest|undefined}
    */
-  get testedSkill() {
+  get effectTest() {
     return undefined;
   }
 
   /** The conditional choices and reminders of a test of this item, for its dialog and card; see `skillTestOptions`. */
   getTestOptions() {
-    const test = this.testedSkill;
+    const test = this.effectTest;
     if (!test || !this.parent) return {};
     return skillTestOptions(test, this.parent.getDataForItems().effectChanges, this.parent.effects, this.effects);
   }

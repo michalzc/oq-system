@@ -17,11 +17,6 @@
 {{#if reminders.length}}
   <fieldset class="reminders">
     <legend>{{ localize 'OQ.Labels.Reminders' }}</legend>
-    {{#each reminders as |reminder|}}
-      <div class="reminder">
-        <strong>{{reminder.name}}{{#if reminder.sourceName}} ({{reminder.sourceName}}){{/if}}</strong>
-        <div class="rules-text">{{{reminder.enrichedRulesText}}}</div>
-      </div>
-    {{/each}}
+    {{> systems/oq/templates/chat/parts/reminder-entries.hbs}}
   </fieldset>
 {{/if}}

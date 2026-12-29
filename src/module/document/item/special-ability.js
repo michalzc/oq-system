@@ -4,12 +4,12 @@ import { skillTestContributions } from '../../utils/effect-calculations.js';
 
 export class OQSpecialAbility extends OQBaseItem {
   /**
-   * An ability is no skill, so only its own formula identifies its test.
+   * An ability is no skill, so only its own formula identifies its test. One whose formula gives no value, such as a
+   * formula with dice, has no test.
    * @override
    */
-  get testedSkill() {
-    const { formula } = this.system;
-    return formula ? { formula } : undefined;
+  get effectTest() {
+    return Number.isFinite(this.getRollValues().value) ? { formula: this.system.formula } : undefined;
   }
 
   calculateDamageRollValues() {
@@ -40,7 +40,7 @@ export class OQSpecialAbility extends OQBaseItem {
           return {
             value,
             learnedValue,
-            ...skillTestContributions(this.testedSkill, actorData.effectChanges),
+            ...skillTestContributions({ formula: this.system.formula }, actorData.effectChanges),
           };
         }
       } catch (e) {

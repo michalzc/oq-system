@@ -1,6 +1,8 @@
 /**
  * The kinds of value an effect change may carry, each defined in one place. A change target names its kind in the
- * vocabulary (`EFFECT_TARGETS` in `effect-vocabulary.js`), so another kind of value is another entry here.
+ * vocabulary (`EFFECT_TARGETS` in `effect-vocabulary.js`), so another kind of value is another entry here. One thing
+ * more to check: a contribution names no kind, so `formatContribution` tells the kinds apart by value (`holds`), and no
+ * value may be held by two of them.
  *
  * Pure, without Foundry calls or imports.
  */
@@ -37,6 +39,8 @@ function changesNothing(type, value) {
  *   cast even where `isGiven` refuses it, as it changes nothing
  * @property {(value: *) => number|string} toSaved the value saved for one typed in the editor
  * @property {(value: *) => boolean} canSave whether the editor accepts a typed value
+ * @property {string} [refusal] localization key of the message for values `canSave` refuses, given as `terms`; absent
+ *   when it refuses none
  * @property {(value: *) => boolean} isGiven whether a stored value is one this kind can apply, as pack content needs
  * @property {(value: number|string, magnitude: number) => number|string} atMagnitude the value counted once per point
  *   of magnitude
@@ -77,6 +81,7 @@ export const VALUE_KINDS = Object.freeze({
     blank: '',
     toSaved: (value) => String(value ?? '').trim(),
     canSave: (value) => !String(value ?? '').trim() || damageTerm(value) !== undefined,
+    refusal: 'OQ.Effects.InvalidDamageTerms',
     isGiven: (value) => damageTerm(value) !== undefined,
     // The dice and numbers are multiplied: `1D6+1` at magnitude 3 is `+3D6+3`. A blank or unreadable term stays as it
     // is.

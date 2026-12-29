@@ -15,11 +15,20 @@
     }
   }
 
+  // Core caps the height of a window and clips what does not fit. Tall content scrolls, so the footer stays visible.
   .dialog-form {
     gap: 0;
+    min-height: 0;
+  }
+
+  .dialog-content,
+  [data-application-part='form'] {
+    min-height: 0;
+    overflow-y: auto;
   }
 
   .form-footer {
+    flex-shrink: 0;
     padding: 5px;
   }
 
@@ -97,14 +106,8 @@
       }
     }
 
-    // Several effects with long rules text must not push the buttons off the screen.
-    .reminders {
-      max-height: 12em;
-      overflow-y: auto;
-
-      .rules-text p {
-        margin: 0 0 0.5em;
-      }
+    .reminders .rules-text p {
+      margin: 0 0 0.5em;
     }
 
     input[type='text'],

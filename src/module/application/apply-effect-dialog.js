@@ -45,7 +45,8 @@ export class ApplyEffectDialog extends foundry.applications.api.HandlebarsApplic
   };
 
   static PARTS = {
-    form: { template: 'systems/oq/templates/applications/apply-effect-dialog.hbs' },
+    // The part itself scrolls; a re-render keeps its position.
+    form: { template: 'systems/oq/templates/applications/apply-effect-dialog.hbs', scrollable: [''] },
     footer: { template: 'templates/generic/form-footer.hbs' },
   };
 

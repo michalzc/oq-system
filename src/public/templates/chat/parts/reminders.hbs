@@ -2,11 +2,6 @@
 {{#if reminders.length}}
   <div class="reminders">
     <div class="label">{{ localize 'OQ.Labels.Reminders' }}</div>
-    {{#each reminders as |reminder|}}
-      <div class="reminder">
-        <strong>{{reminder.name}}{{#if reminder.sourceName}} ({{reminder.sourceName}}){{/if}}</strong>
-        <div class="rules-text">{{{reminder.enrichedRulesText}}}</div>
-      </div>
-    {{/each}}
+    {{> systems/oq/templates/chat/parts/reminder-entries.hbs}}
   </div>
 {{/if}}

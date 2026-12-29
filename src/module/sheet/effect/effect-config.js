@@ -1,5 +1,6 @@
 import { DURATION_CLOCKS, TIME_UNITS } from '../../utils/applied-effects.js';
 import { effectChangesToSave, unreadableDamageTerms } from '../../utils/effect-editing.js';
+import { VALUE_KINDS } from '../../utils/effect-value-kinds.js';
 import {
   EFFECT_ROLES,
   EFFECT_TARGETS,
@@ -185,10 +186,10 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
       type: operation,
       ...(selector && { selector: { type: selector.kind, value: selector.value } }),
     }));
-    const unreadable = unreadableDamageTerms(edited);
     // Thrown, as core's own validation does here: the submission shows the message and the editor stays open.
-    if (unreadable.length) {
-      throw new Error(game.i18n.format('OQ.Effects.InvalidDamageTerms', { terms: unreadable.join(', ') }));
+    for (const kind of Object.values(VALUE_KINDS)) {
+      const refused = unreadableDamageTerms(edited.filter(({ target }) => EFFECT_TARGETS[target]?.kind === kind));
+      if (refused.length) throw new Error(game.i18n.format(kind.refusal, { terms: refused.join(', ') }));
     }
     data.system.changes = effectChangesToSave(
       this.document._source.system.changes,

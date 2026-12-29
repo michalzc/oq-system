@@ -240,7 +240,7 @@ function hasRulesText(effect) {
 }
 
 /**
- * What the dialog of one test shows for the person rolling to decide on.
+ * What the dialog of one test shows for the person rolling to decide on. The result card shows the reminders too.
  * @param {EffectTest} test for a weapon or a spell, that of its skill
  * @param {object[]} changes the actor's changes, from `activeEffectChanges`
  * @param {Iterable<object>} actorEffects the actor's own effects, plain data or documents

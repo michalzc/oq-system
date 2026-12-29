@@ -497,12 +497,12 @@ describe('Spell casting', function () {
     /** A caster whose casting skill, value 50, is the one the effects' changes name. */
     function enchanted(...effects) {
       const caster = actor();
-      const testedSkill = { id: 'mgc', slug: 'magic', group: 'magic', formula: '50' };
+      const effectTest = { id: 'mgc', slug: 'magic', group: 'magic', formula: '50' };
       const effectChanges = activeEffectChanges(effects);
       caster.system.skillsBySlug.magic = {
         name: 'Magic',
-        testedSkill,
-        getRollValues: () => ({ value: 50, mod: 0, ...skillTestContributions(testedSkill, effectChanges) }),
+        effectTest,
+        getRollValues: () => ({ value: 50, mod: 0, ...skillTestContributions(effectTest, effectChanges) }),
       };
       return Object.assign(caster, { effects, getDataForItems: () => ({ effectChanges }) });
     }

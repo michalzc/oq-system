@@ -60,8 +60,8 @@ export class OQSpell extends OQBaseItem {
    * That of the casting skill. A spell with no magic point cost is cast without a test.
    * @override
    */
-  get testedSkill() {
-    return this.noMagicPoints ? undefined : this.castingSkill?.testedSkill;
+  get effectTest() {
+    return this.noMagicPoints ? undefined : this.castingSkill?.effectTest;
   }
 
   getTestRollData() {

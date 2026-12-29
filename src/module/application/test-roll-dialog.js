@@ -45,7 +45,7 @@ export async function openTestDialog(rollData, { title, template }) {
     title,
     template,
     context: { ...rollData, choices, reminders, ...difficultyContext() },
-    onRender: (form) => showChosenModifiers(form, rollData, choices),
+    onRender: (form, dialog) => showChosenModifiers(form, dialog, rollData, choices),
   });
   if (!formData) return null;
 
@@ -65,7 +65,7 @@ function tickedChoices(choices, formData) {
 }
 
 /** Redraws the dialog's magic modifier and skill multiplier whenever a conditional choice is ticked or unticked. */
-function showChosenModifiers(form, rollData, choices) {
+function showChosenModifiers(form, dialog, rollData, choices) {
   let latest = 0;
   form.querySelector('.conditional-choices')?.addEventListener('change', async () => {
     const drawing = ++latest;
@@ -73,7 +73,10 @@ function showChosenModifiers(form, rollData, choices) {
     const contributions = withConditionalChoices(rollData, tickedChoices(choices, formData));
     const html = await renderTemplate(ModifiersTemplate, contributions);
     // Another box may have been ticked while this rendered; that change draws the newer state.
-    if (drawing === latest) form.querySelector('.chosen-modifiers').innerHTML = html;
+    if (drawing !== latest) return;
+    form.querySelector('.chosen-modifiers').innerHTML = html;
+    // A tie takes more lines: move the taller window up where its buttons would leave the screen.
+    dialog.setPosition();
   });
 }
 

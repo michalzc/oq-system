@@ -2,12 +2,21 @@
 // checks conditional choices, reminders, the modifiers it redraws, cancelling and the resulting card. Then checks a
 // characteristic-based change on tests of skills, a weapon, a spell and special abilities, the choices and reminders of
 // a casting test and a rolled ability (and their absence from a Divine cast), and an actor-wide damage term from the
-// effect editor to the damage card. No card is posted: a hook
-// keeps its content and prevents the message.
+// effect editor to the damage card, and that the buttons of a dialog taller than the screen stay visible. No card is
+// posted: a hook keeps its content and prevents the message.
 import { fixtureActors } from './fixture-actors.mjs';
 
 const SKILL = 'QA Lift';
-const DIALOGS = [SKILL, 'QA Athletics', 'QA Cast', 'QA Gaze', 'QA Prayer'];
+const DIALOGS = [
+  SKILL,
+  'QA Athletics',
+  'QA Cast',
+  'QA Gaze',
+  'QA Prayer',
+  'QA Tall skill',
+  'QA Tall cast',
+  'QA Tall gaze',
+];
 const KINDS = ['character', 'npc'];
 
 const text = (element) => element?.textContent.replace(/\s+/g, ' ').trim() ?? '';
@@ -37,7 +46,7 @@ export default async function rollDialog({ check, defer, until, section, note })
     cards.length = 0;
     const rolled = item.rollItemTest(false);
     const dialog = await until(() => findDialog(item.name), 5000, 'the test dialog');
-    const result = await use(dialog.element);
+    const result = await use(dialog.element, dialog);
     dialog.element.querySelector(`[data-action="${action}"]`).click();
     await rolled;
     await until(() => !findDialog(item.name), 5000, 'the test dialog to close');
@@ -53,6 +62,95 @@ export default async function rollDialog({ check, defer, until, section, note })
   const boxes = (element) => [...element.querySelectorAll('.conditional-choice input')];
   const target = (card) => Number(/(\d+)$/.exec(text(card?.querySelector('.dice-formula')))?.[1]);
   const modifiers = (element) => text(element.querySelector('.chosen-modifiers'));
+
+  /** The buttons not wholly inside both the screen and their window, which clips what does not fit. */
+  const cutOff = (element) => {
+    const frame = element.getBoundingClientRect();
+    const top = Math.max(frame.top, 0);
+    const bottom = Math.min(frame.bottom, globalThis.innerHeight);
+    return [...element.querySelectorAll('.form-footer button')]
+      .map((button) => ({ action: button.dataset.action, rect: button.getBoundingClientRect() }))
+      .filter(({ rect }) => !rect.height || rect.top < top || rect.bottom > bottom)
+      .map(({ action, rect }) => `${action} at ${rect.top}-${rect.bottom} of ${top}-${bottom}`)
+      .join('; ');
+  };
+
+  await section('visible buttons', async () => {
+    const actor = await fixtures.create({ name: 'QA tall dialogs', type: 'character' }, (id) => {
+      actorIds.add(id);
+      note('tall dialogs', { actorId: id });
+    });
+    await actor.update({ system: { characteristics: { pow: { base: 12 } }, attributes: { mp: { value: 12 } } } });
+    await actor.createEmbeddedDocuments('Item', [
+      { name: 'QA Tall skill', type: 'skill', system: { formula: '50', type: 'knowledge' } },
+    ]);
+    await actor.createEmbeddedDocuments('Item', [
+      {
+        name: 'QA Tall cast',
+        type: 'spell',
+        system: { type: 'personal', magnitude: 2, skillReference: 'qa-tall-skill' },
+      },
+      { name: 'QA Tall gaze', type: 'specialAbility', system: { formula: '60' } },
+    ]);
+    const choice = (value) => ({
+      key: '',
+      target: 'skillTest',
+      type: 'add',
+      value,
+      selector: { type: 'all', value: '' },
+      conditional: true,
+      phase: 'initial',
+    });
+    await actor.createEmbeddedDocuments('ActiveEffect', [
+      { name: 'Boon', system: { sourceName: 'QA', changes: [choice(20)] } },
+      { name: 'Bane', system: { sourceName: 'QA', changes: [choice(-20)] } },
+    ]);
+    const tie = async (element) => {
+      for (const box of boxes(element)) box.click();
+      await until(() => element.querySelector('.magic-modifier-tie'), 5000, 'the tie in the dialog');
+    };
+
+    const grown = await withDialog(
+      actor.items.getName('QA Tall cast'),
+      async (element, dialog) => {
+        dialog.setPosition({ top: globalThis.innerHeight });
+        const before = element.offsetHeight;
+        await tie(element);
+        return { by: element.offsetHeight - before, cutOff: cutOff(element) };
+      },
+      'cancel',
+    );
+    check('a dialog at the bottom of the screen grows with a tie', grown.by > 0, `by ${grown.by}`);
+    check('its buttons stay visible', !grown.cutOff, grown.cutOff);
+
+    // Rules text taller than any screen.
+    const paragraphs = Math.ceil(globalThis.innerHeight / 10);
+    await actor.createEmbeddedDocuments('ActiveEffect', [
+      { name: 'Lengthy', description: '<p>Long rules text.</p>'.repeat(paragraphs), system: { changes: [] } },
+    ]);
+    for (const name of ['QA Tall skill', 'QA Tall cast', 'QA Tall gaze']) {
+      const tall = await withDialog(
+        actor.items.getName(name),
+        async (element) => {
+          const opened = cutOff(element);
+          await tie(element);
+          const content = element.querySelector('.dialog-content');
+          content.scrollTop = content.scrollHeight;
+          const end = element.querySelector('.reminder:last-child').getBoundingClientRect().bottom;
+          return {
+            opened,
+            tied: cutOff(element),
+            overflows: content.scrollHeight > content.clientHeight,
+            endVisible: end <= content.getBoundingClientRect().bottom,
+          };
+        },
+        'cancel',
+      );
+      check(`${name}: the buttons are visible beside overflowing content`, !tall.opened && tall.overflows, tall.opened);
+      check(`${name}: the buttons stay visible with a tie`, !tall.tied, tall.tied);
+      check(`${name}: the content scrolls to its end`, tall.endVisible, 'the last reminder is out of view');
+    }
+  });
 
   for (const type of KINDS) {
     await section(type, async () => {
