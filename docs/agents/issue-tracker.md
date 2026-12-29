@@ -21,8 +21,10 @@ original files.
   "Dependency notes" in a description only explain the reasons.
 - **Acceptance criteria fit the dependency closure**: every criterion must be satisfiable by the ticket and the
   tickets it depends on. If a criterion names a capability another ticket delivers, add that dependency or narrow
-  the criterion and explain the constraint in a comment. When tickets in one chunk edit the same files or rely on
-  each other's shared seam, record the sequencing dependency so the task graph does not present them as parallel-ready.
+  the criterion and explain the constraint in a comment.
+- **Sequencing**: when open tickets edit the same files or rely on each other's shared seam, record the dependency,
+  across chunks too, so the task graph does not present them as parallel-ready. A refactoring ticket blocks every open
+  ticket that extends the module it moves.
 - **Blocked by another project**: a ticket whose `## Blocked by` section names another project's task gets
   `ready-for-agent` only once that task is Done and merged. Until then it has no triage label: skip it in triage, because
   it is blocked, not untriaged.
@@ -42,12 +44,21 @@ original files.
 - Ticket: `backlog task create "<track> <NN>: <outcome>" -m <milestone> --doc <spec> -l <triage label>` with `-d` for the
   description, one `--ac` per criterion (a single line each) and `--dep` for its blockers. Create blockers first.
 
+Before publishing a ticket that changes behaviour, search `docs/packs/` for the current behaviour. If a page describes
+it, say in the ticket that it reverses that rule and add a criterion naming the page.
+
 Single-quote text that contains backticks, or pass it from a file with `"$(cat FILE)"`.
 
 ## When a skill says "fetch the relevant ticket"
 
 `backlog task view OQ-N`, then the linked spec. Specs run to 60 KB or more: list the headings
 (`backlog doc view doc-N | grep -n '^#'`) and read the sections the ticket names.
+
+About half of a ticket's output can be its dependency graph. To read only the content:
+
+```sh
+backlog task view OQ-N | sed '/^## Dependency Graph/,/^## Description/{/^## Description/!d}'
+```
 
 - What can start now: `backlog task list --ready`; order and blockers: `backlog task flow -m <milestone>`.
 - Claim: `backlog task edit OQ-N -s "In Progress" -a @<name>`, before any work.
