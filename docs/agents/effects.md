@@ -86,8 +86,9 @@ A sheet with any role shows the Effects section, with one add button per role. F
 
 - **Sheet:** the role's key in the static `EFFECT_ROLE_KEYS` of the item type's sheet (`src/module/sheet/item/`).
 - **States, for `ownerWhileActive`:** an item type absent from `ITEM_STATES` has no states, so only the switch gates its
-  passives and the editor shows no eligible states. A type with states needs its entry there and in
-  `DEFAULT_ELIGIBLE_STATES`; `ItemConfig` derives its state lists from `ITEM_STATES`.
+  passives and the editor shows no eligible states (special abilities; `roleHint` in `effect-editing.js` words the role
+  for them). A type with states needs its entry there and in `DEFAULT_ELIGIBLE_STATES`; `ItemConfig` derives its state
+  lists from `ITEM_STATES`.
 - **Checks:** passive eligibility in `test/test-effect-vocabulary.js`, the type in `tools/foundry/item-passives.mjs`.
 - **Pages:** Items (which types have the section and which roles they offer), Actors ("Effects from items").
 

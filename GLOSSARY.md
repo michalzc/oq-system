@@ -77,7 +77,8 @@ An **owner passive** is recorded as an item effect with the role *Owner while ac
 
 **Eligible state**:
 An item state (readied, carried, stored, worn, natural) in which an owner passive of that item works. In any other
-state the passive is **ineligible**: switched on, but changing nothing.
+state the passive is **ineligible**: switched on, but changing nothing. A special ability has no states, so only the
+switch of its passive turns it off.
 
 **Applied effect**:
 A particular instance of an ongoing benefit or restriction on a recipient, with its own duration and ending.

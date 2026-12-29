@@ -8,7 +8,7 @@ import {
   skillValues,
   weaponDamage,
 } from '../src/module/utils/effect-calculations.js';
-import { ACTOR_TARGETS } from '../src/module/utils/effect-vocabulary.js';
+import { ACTOR_TARGETS, eligibleStates, passiveInactiveReason } from '../src/module/utils/effect-vocabulary.js';
 import { SrdRules } from '../src/module/consts/rules-config.js';
 import { effect, ap, mr, weaponDamageChange, thisItem, passive, skillTest, selectedTest } from './helpers/effects.js';
 
@@ -73,6 +73,18 @@ describe('effect-calculations.js', function () {
 
     it('leaves out a suppressed passive', function () {
       assert.deepStrictEqual(activeEffectChanges([{ ...ringOf('A', ward), active: false }]), []);
+    });
+
+    it("applies an ability's passive by its switch alone", function () {
+      const troll = { type: 'specialAbility', id: 'hide', name: 'Thick hide', system: {} };
+      const apOf = (disabled) => {
+        const hide = { ...passive('hide', 'Hide', [ap('add', 2)], { disabled }), parent: troll };
+        assert.strictEqual(eligibleStates(hide, troll.type), undefined);
+        assert.strictEqual(passiveInactiveReason(hide, troll), disabled ? 'disabled' : undefined);
+        return attributeContribution('ap', 1, activeEffectChanges([hide])).value;
+      };
+
+      assert.deepStrictEqual([false, true, false].map(apOf), [3, 1, 3]);
     });
 
     it("adds a weapon's own passive to every weapon once, not again as its item-local term", function () {

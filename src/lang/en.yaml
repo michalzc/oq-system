@@ -249,7 +249,7 @@ OQ:
     ItemPassives: Effects from items
     Learned: Learned, without effects
     Minimum: Minimum
-    MissingSkillOption: Missing skill (deleted)
+    MissingSkillOption: Missing skill
     MissingStandardSkillOption: Missing standard skill
     MissingTargetHint: >-
       The skill this change names is not on the actor, so it changes nothing. Choose a skill in the list to repair it.
@@ -281,6 +281,7 @@ OQ:
         A template, dormant on this spell: neither the spell nor its owner is affected. A successful cast records it,
         and applying the cast gives the recipient its own copy.
       ownerWhileActive: Changes the actor owning this item, while the item is in one of the states ticked below.
+      ownerWhileEnabled: Changes the actor owning this item, unless the effect is disabled. The item has no states.
       thisItem: Changes only this item, wherever it goes. Its owner is unaffected.
     RulesText: Rules text
     Selector: Applies to
