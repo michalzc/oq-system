@@ -247,6 +247,19 @@ describe('effect-contributions.js', function () {
       assert.strictEqual(effectListEntry({ system: { changes: saved } }).changes.length, 2);
     });
 
+    it('keeps every row it saves editable, whatever operation the row had when its target was chosen', function () {
+      const targets = Object.keys(EFFECT_TARGETS);
+      const operations = [...new Set(targets.flatMap((target) => EFFECT_TARGETS[target].types))];
+      const rows = targets.flatMap((target) => operations.map((type) => ({ target, type, value: 2 })));
+      const entry = effectListEntry({ system: { changes: effectChangesToSave([], rows, targets) } }, targets);
+
+      assert.deepStrictEqual(entry.otherChanges, []);
+      assert.deepStrictEqual(
+        entry.changes.map(({ target }) => target),
+        rows.map(({ target }) => target),
+      );
+    });
+
     it('finds damage terms the editor cannot save, allowing a blank one', function () {
       const edited = [
         { target: 'weaponDamage', type: 'add', value: '1D4' },

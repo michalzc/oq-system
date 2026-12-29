@@ -138,6 +138,21 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
     return partContext;
   }
 
+  /**
+   * Saves the form outside its own submission, which alone reports a refusal in core: a value the editor cannot save
+   * leaves the form as it is and shows why.
+   * @param {() => object} [submitOptions] called with the form as it is, so it may refuse too
+   */
+  async #save(submitOptions = () => ({})) {
+    try {
+      await this.submit(submitOptions());
+    } catch (error) {
+      // Core already notifies about socket errors.
+      if (error instanceof foundry.helpers.SocketError) return;
+      ui.notifications.error(error.message, { console: false });
+    }
+  }
+
   _onChangeForm(formConfig, event) {
     super._onChangeForm(formConfig, event);
     // Another target may allow other operations or a minimum: save, so the row is drawn again for its new target.
@@ -145,17 +160,17 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
       // A number no damage term can be (2.5) would be refused, leaving the row drawn for its old target.
       const value = event.target.closest('li.change').querySelector('input.value');
       if (unreadableDamageTerms([{ target: event.target.value, value: value.value }]).length) value.value = '';
-      this.submit();
+      this.#save();
     }
     // Another selector type chooses from other values: drop the chosen one, then draw the row again.
     if (event.target.matches('.oq-changes select.selector-type')) {
       event.target.closest('.selector').querySelector('.selector-value')?.remove();
-      this.submit();
+      this.#save();
     }
     // Only a conditional change has a condition to describe.
-    if (event.target.matches('.oq-changes .conditional-flag')) this.submit();
+    if (event.target.matches('.oq-changes .conditional-flag')) this.#save();
     // Another clock shows other duration fields.
-    if (event.target.matches('.template-duration select.clock')) this.submit();
+    if (event.target.matches('.template-duration select.clock')) this.#save();
   }
 
   _processFormData(event, form, formData) {
@@ -189,7 +204,6 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
    * @this {OQActiveEffectConfig}
    */
   static async #onAddEffectChange() {
-    const { system } = this._processFormData(null, this.form, new FormDataExtended(this.form));
     const targets = this.document.targets;
     const [target] = targets;
     const { types, formula } = EFFECT_TARGETS[target];
@@ -199,7 +213,10 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
       targets,
       this.document._source.system.role,
     );
-    return this.submit({ updateData: { system: { changes: [...system.changes, ...added] } } });
+    await this.#save(() => {
+      const { system } = this._processFormData(null, this.form, new FormDataExtended(this.form));
+      return { updateData: { system: { changes: [...system.changes, ...added] } } };
+    });
   }
 
   /**
@@ -208,6 +225,6 @@ export class OQActiveEffectConfig extends foundry.applications.sheets.ActiveEffe
    */
   static async #onDeleteEffectChange(event, target) {
     target.closest('li.change').remove();
-    return this.submit();
+    await this.#save();
   }
 }

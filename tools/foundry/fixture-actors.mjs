@@ -31,7 +31,28 @@ function fixtureStorage() {
   return storage;
 }
 
+/**
+ * Whether nothing a fixture record names exists any more, so there is nothing left to remove or restore. A record this
+ * does not fully understand counts as live.
+ */
+function isStaleRecord(record) {
+  const { actors, scenes, combats } = globalThis.game;
+  return (
+    record?.version === 1 &&
+    record.world === WORLD &&
+    record.system === SYSTEM &&
+    !record.pendingSceneRestore &&
+    !record.pendingCombatRestore &&
+    Array.isArray(record.actors) &&
+    record.actors.every((id) => !actors.has(id)) &&
+    !(record.scene && scenes.has(record.scene)) &&
+    !(record.combat && combats.has(record.combat))
+  );
+}
+
+/** Throws if a record of earlier fixtures is left, after clearing one whose fixtures are all gone. */
 function assertNoFixtures(storage) {
+  if (isStaleRecord(readFixtureRecord(storage))) storage.removeItem(FIXTURES_KEY);
   if (storage.getItem(FIXTURES_KEY) !== null) {
     throw new Error(
       `Fixtures exist already in localStorage['${FIXTURES_KEY}']: reload and run tools/qa-fixtures-remove.js first`,
@@ -62,7 +83,7 @@ function readFixtureRecord(storage) {
 }
 
 /**
- * Starts a suite's fixtures. Refuses an unsafe session, and a record left by earlier fixtures.
+ * Starts a suite's fixtures. Refuses an unsafe session, and a record naming earlier fixtures that still exist.
  * @param {{defer: (task: () => Promise<void>) => void}} context the suite's context; each actor is removed at its end
  * @returns {{create: (data: {name: string, type: string}, onId?: (id: string) => void) => Promise<Actor>}} `onId`
  *   gets the actor's id as soon as it is recorded

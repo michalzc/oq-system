@@ -274,6 +274,38 @@ export default async function rollDialog({ check, defer, until, section, note })
         `${field('operation').value}, ${field('value').value}`,
       );
       check(`${type}: a row just retargeted adds nothing`, formula() === before, formula());
+
+      // A save the editor refuses keeps the form and says why, also when a change to another row triggers it.
+      const row = (index, name) => effect.sheet.element.querySelector(`[name="oqChanges.${index}.${name}"]`);
+      effect.sheet.element.querySelector('[data-action=addEffectChange]').click();
+      await until(() => row(1, 'target'), 5000, 'the second change row');
+      const refused = (term) =>
+        until(
+          () => [...globalThis.document.querySelectorAll('.notification')].some((shown) => text(shown).includes(term)),
+          5000,
+          `the message refusing ${term}`,
+        );
+      field('value').value = `oops-${type}`;
+      row(1, 'target').value = 'skillTest';
+      row(1, 'target').dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+      await refused(`oops-${type}`);
+      field('value').value = `nope-${type}`;
+      effect.sheet.element.querySelector('[data-action=addEffectChange]').click();
+      await refused(`nope-${type}`);
+      check(
+        `${type}: a refused save keeps the form and stores nothing`,
+        field('value').value === `nope-${type}` &&
+          !row(2, 'target') &&
+          effect
+            .toObject()
+            .system.changes.map(({ value }) => value)
+            .join() === ',0',
+        JSON.stringify(effect.toObject().system.changes),
+      );
+      field('value').value = '';
+      row(1, 'target').closest('li.change').querySelector('[data-action=deleteEffectChange]').click();
+      await until(() => effect.toObject().system.changes.length === 1 && !row(1, 'target'), 5000, 'one row');
+
       field('value').value = '2';
       effect.sheet.element.querySelector('button[type=submit]').click();
       await until(() => formula() !== before, 5000, 'the changed damage');

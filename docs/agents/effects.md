@@ -39,6 +39,20 @@ the code and the invariants the checks enforce.
 - `OQActiveEffect` and item docs apply OpenQuest changes only through `effect-contributions.js`, never core key-path
   application (`shouldApplyChange` skips changes with an OpenQuest target). Follow `CLAUDE.md` data preparation order.
 
+## Adding a change target
+
+`EFFECT_TARGETS` puts a target in the vocabulary; each of these also has to know it:
+
+- **Who may name it:** `TEMPLATE_TARGETS` (also `ACTOR_TARGETS`: a target for actors is offered on spell templates too)
+  or the role's `targets`, and its label under `OQ.Effects.Targets` in `src/lang/en.yaml`.
+- **What it changes:** a function in `effect-contributions.js`, called from the preparation level that owns the value,
+  and the value's marker and tooltip (`src/module/sheet/actor/actor-base-sheet.js`).
+- **A value that is not a plain number** (`formula`): `changeValue`, `savedOperation`, `unreadableDamageTerms`,
+  `valueAtMagnitude` (per magnitude), `isReadableValue` (cast snapshots), `formatContribution` (tooltips, Apply dialog),
+  the editor's input and the value rule in `templateRuleBreaks` (`test/test-pack-content.js`).
+- **Pages that list targets:** Actors (Effect editor, a recipe), Magic (templates), Items ("This item" targets, or the
+  field it changes).
+
 ## Test rolls
 
 A skill, weapon or special ability test runs through four stops; a spell has its own dialog (`promptSpellCast`) and
@@ -84,9 +98,9 @@ The in-world suite `tools/foundry/roll-dialog.mjs` covers the path from dialog t
 - Spell and ability templates are embedded `effects` in `src/packs/spells/*.yml` (and later ability packs): stable
   `_id`, exact `_key`, role `applyToRecipient`, themed `img`, rules text, valid changes and `templateDuration`.
 - `test/test-pack-content.js` enforces template invariants, selector validation (standard slugs in the basic-skills
-  pack; named `skill` rejected on templates), treatment vs template numeric changes, coverage rows,
-  `RELEASED_TEMPLATES`, `CHANGE_FIELDS` and worked examples in `WORKED_EXAMPLES` (skill-aware actor fixtures and
-  missing-target rows).
+  pack; named `skill` rejected on templates), treatment vs template numeric changes and coverage rows. A content batch
+  adds its acceptance examples to `WORKED_EXAMPLES` (skill-aware actor fixtures and missing-target rows), its shipped
+  template ids to `RELEASED_TEMPLATES` and any new change field to `CHANGE_FIELDS`.
   Coverage rows live in `docs/packs/documentation/spell-and-ability-coverage/`; system documentation (Magic, Actors,
   Rolls) lives under `docs/packs/documentation/system-documentation/`. Edit those sources, then run `yarn build:docs`
   and commit regenerated `src/packs/documentation/*.yml`. `GLOSSARY.md` defines terms such as **standard skill**.

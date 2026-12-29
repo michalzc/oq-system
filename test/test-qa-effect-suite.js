@@ -598,6 +598,7 @@ describe('tools/foundry/apply-effect.mjs', function () {
       tokens: {},
     });
     world.storage.set(FIXTURES_KEY, existing);
+    world.actors.set('existingActor', {});
     const { error, cleanupErrors } = await runSuite(world);
 
     assert.match(error?.message ?? '', /Fixtures exist already.*tools\/qa-fixtures-remove\.js/);
@@ -836,6 +837,37 @@ describe('tools/foundry/fixture-actors.mjs', function () {
   });
 
   const recordedActors = (world) => JSON.parse(world.storage.get(FIXTURES_KEY)).actors;
+
+  it('Should clear a left record only when everything it names is gone', function () {
+    const record = { version: 1, world: 'oq-dev', system: 'oq', actors: ['goneActor'], tokens: {} };
+    const startsWith = (stored, prepare = () => {}) => {
+      const world = makeWorld();
+      world.storage.set(FIXTURES_KEY, typeof stored === 'string' ? stored : JSON.stringify(stored));
+      prepare(world);
+      installWorld(world);
+      try {
+        fixtureActors({ defer: () => {} });
+      } catch (error) {
+        assert.match(error.message, /Fixtures exist already/);
+        assert.equal(world.storage.has(FIXTURES_KEY), true);
+        return false;
+      }
+      assert.equal(world.storage.has(FIXTURES_KEY), false);
+      return true;
+    };
+
+    assert.equal(startsWith(record), true);
+    assert.equal(startsWith({ ...record, scene: 'goneScene', combat: 'goneCombat' }), true);
+    const withScene = (world) => world.game.scenes.set('scene', {});
+    assert.equal(startsWith({ ...record, scene: 'scene' }, withScene), false);
+    const withCombat = (world) => world.game.combats.set('combat', {});
+    assert.equal(startsWith({ ...record, combat: 'combat' }, withCombat), false);
+    assert.equal(startsWith({ ...record, pendingSceneRestore: true }), false);
+    assert.equal(startsWith({ ...record, pendingCombatRestore: true }), false);
+    assert.equal(startsWith({ ...record, world: 'other' }), false);
+    assert.equal(startsWith({ ...record, actors: undefined }), false);
+    assert.equal(startsWith('not JSON'), false);
+  });
 
   it('Should record several actors and drop each from the record as it is removed', async function () {
     const world = makeWorld();
