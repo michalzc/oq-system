@@ -20,8 +20,6 @@ the code and the invariants the checks enforce.
   `OQBaseActor#changingEffects` is its own effects plus `itemPassives`. Copies of an item keep the IDs of its effects,
   so tell effects of one actor apart by `effectKey`, not by ID; one copied onto an actor loses its role; `effectSource`
   names a passive's item as its source.
-- Current HP and MP do not follow a maximum changed by a passive yet: only operations on the actor's own effects call
-  `followMaximums`.
 - Templates carry `templateDuration` even when `clock: none`. Applied copies keep the source in `system.applied`
   (`templateKey`, `sourceName`, `messageId`, `applicationId`, `magnitude`, `duration`, `start`).
 
@@ -59,8 +57,12 @@ The pure rules live in four modules of `src/module/utils/`. Of these four, each 
 - `OQActiveEffect` and item docs apply OpenQuest changes only through `effect-calculations.js`, never core key-path
   application (`shouldApplyChange` skips changes with an OpenQuest target). Follow `CLAUDE.md` data preparation order.
 - `OQBaseActor#effectAttribute` gives an attribute's effective value and its tooltip breakdown. Current HP and MP follow
-  a maximum changed by one of the actor's own effects: the client that created, updated or deleted the effect calls
-  `OQBaseActor#followMaximums` once; preparation never moves points.
+  a maximum changed by an operation on the actor's own effects, on its items (a new state, creation, deletion) or on
+  the effects of its items: `OQBaseActor` records its points in core's `_pre…DescendantDocuments`, and the operation
+  callbacks of `OQActiveEffect` and `OQBaseItem` make the client that started the operation call
+  `OQBaseActor#followMaximums` once (`src/module/document/owning-actor.js`). Preparation never moves points, nor does
+  creating an actor with items or changing the base actor of an unlinked token. Tests: `test/test-maximum-transitions.js`
+  (in the order of core's operations) and the arithmetic in `test/test-resource-points.js`.
 
 ## Adding a change target
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import yaml from 'js-yaml';
-import { FakeItem } from './helpers/foundry.js';
+import { FakeActor, FakeItem } from './helpers/foundry.js';
 import { RollConfig } from '../src/module/consts/rolls-config.js';
 import { SrdRules } from '../src/module/consts/rules-config.js';
 import { activeEffectChanges, skillTestContributions } from '../src/module/utils/effect-calculations.js';
@@ -122,7 +122,7 @@ describe('Spell casting', function () {
   before(async function () {
     savedGlobals = Object.fromEntries(globals.map((key) => [key, globalThis[key]]));
     globalThis.Item = FakeItem;
-    globalThis.Actor = class {};
+    globalThis.Actor = FakeActor;
     ({ OQSpell } = await import('../src/module/document/item/spell.js'));
     ({ OQBaseActor } = await import('../src/module/document/actor/base-actor.js'));
   });

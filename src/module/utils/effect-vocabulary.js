@@ -167,7 +167,7 @@ export const EFFECT_TARGETS = Object.freeze({
     ]),
   ),
   // Added to the maximum worked out from CON and SIZ (HP) or unmodified POW (MP). Current points follow the maximum
-  // when such an effect starts, changes or ends (`OQBaseActor#followMaximums`).
+  // when such an effect starts, changes or ends, on the actor or its item (`OQBaseActor#followMaximums`).
   hpMax: { label: 'OQ.Effects.Targets.hpMax', kind: VALUE_KINDS.number, types: ['add'] },
   mpMax: { label: 'OQ.Effects.Targets.mpMax', kind: VALUE_KINDS.number, types: ['add'] },
   // On tests its selector matches: a flat magic modifier, of which the strongest applies (`skillTestModifier`), or a
