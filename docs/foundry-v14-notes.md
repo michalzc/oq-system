@@ -99,6 +99,13 @@ General behaviour is in the [shared Active Effect notes](../foundry-dev-docs/fou
 
 - `token.`-prefixed changes are split off after `shouldApplyChange` into `actor.tokenActiveEffectChanges`, so overriding
   `shouldApplyChange` to skip some changes keeps core status and token handling for the rest.
+- Core reads the prepared `showIcon` when it draws token icons (`Token#_drawEffects`,
+  `client/canvas/placeables/token.mjs:1915-1917`) and tracker icons (`CombatTracker#_prepareTurnContext`,
+  `client/applications/sidebar/tabs/combat-tracker.mjs:296-303`), both from `Actor#appliedEffects`, so only for active
+  effects. `OQActiveEffect#prepareDerivedData` widens the prepared value for marked effects and reminders
+  (`widenedShowIcon`, `src/module/utils/condition-sources.js`), always starting from `_source`. The editor must read
+  `source.showIcon`, never the document's. OpenQuest's tracker does not draw core's `turn.effects`: its icons come from
+  `effectIcons` (same module), which applies the same rule to the stored setting and gives each icon its own tooltip.
 - A system can replace the change schema of `ActiveEffectTypeDataModel` but must keep `type`, `phase` and `priority`.
   To extend core's change fields, take them from a throwaway `super.defineSchema()` and clear their `parent` before
   adopting them; field instances have no `clone`.

@@ -3,7 +3,10 @@
 // effect buttons and dialogs, checks their effects, deterministic ids and receipts, that a double-clicked Confirm
 // writes once and stays visible beside content taller than the screen, and removes the fixture even after a failure.
 // The shared runner compares the world before and after.
+// `yarn test` also runs this suite against the mock of test/test-qa-effect-suite.js, which knows only what these
+// sections use: put a check that needs more of Foundry in another suite.
 import { appliedEffectId, castSnapshot } from '../../src/module/utils/applied-effects.js';
+import { castCards } from './cast-cards.mjs';
 import { assertSession, fixtureActors } from './fixture-actors.mjs';
 import { cutOffButtons } from './visible-buttons.mjs';
 
@@ -33,49 +36,10 @@ async function spellSnapshot(game, actor, name, magnitude) {
   return snapshot;
 }
 
-function findApplyEffectButtonHook() {
-  const entry = globalThis.Hooks.events?.renderChatMessageHTML?.find(
-    (candidate) => candidate.fn?.name === 'addApplyEffectButton',
-  );
-  if (!entry) throw new Error('Add Apply effect chat hook is missing');
-  return entry.fn;
-}
-
-function findDialog(messageId) {
-  return [...globalThis.foundry.applications.instances.values()].find(
-    (app) => app.constructor?.name === 'ApplyEffectDialog' && app.message?.id === messageId,
-  );
-}
-
 export default async function applyEffect({ check, defer, until, section, note }) {
   const fixtures = fixtureActors({ defer });
+  const { openCard, findDialog, dialogForm, applyTo } = castCards({ defer, until });
   let actor;
-
-  async function closeDialog(messageId) {
-    const app = findDialog(messageId);
-    if (!app) return;
-    await app.close();
-    if (findDialog(messageId)) throw new Error(`Apply effect dialog for card ${messageId} did not close`);
-  }
-
-  function openCard(snapshot) {
-    const hook = findApplyEffectButtonHook();
-    const id = globalThis.foundry.utils.randomID();
-    defer(() => closeDialog(id));
-    const html = globalThis.document.createElement('div');
-    html.innerHTML = '<div class="oq chat roll"></div>';
-    hook({ id, alias: 'QA', isContentVisible: true, getFlag: () => snapshot }, html);
-    const button = html.querySelector('button.apply-effect');
-    if (!button) throw new Error('The cast card did not render an Apply effect button');
-    if (button.disabled) throw new Error('The cast card rendered Apply effect disabled');
-    button.click();
-    return id;
-  }
-
-  function dialogForm(messageId) {
-    return globalThis.document.getElementById(`ApplyEffectDialog-${messageId}`)?.querySelector('button[type=submit]')
-      ?.form;
-  }
 
   await section('fixtures', async () => {
     actor = await fixtures.create({ name: FIXTURE_NAME, type: 'character' }, (actorId) => note('fixture', { actorId }));
@@ -95,17 +59,7 @@ export default async function applyEffect({ check, defer, until, section, note }
     const apBefore = actor.system.attributes.ap.value;
     const snapshot = await spellSnapshot(globalThis.game, actor, 'Protection', magnitude);
     const messageId = openCard(snapshot);
-    await until(() => findDialog(messageId), 5000, 'the Apply effect dialog');
-    const form = await until(() => dialogForm(messageId), 5000, 'the Apply effect form');
-    const recipient = form.querySelector(`input[name=recipient][value="${actor.uuid}"]`);
-    if (!recipient) throw new Error(`The Apply effect dialog did not offer recipient ${actor.uuid}`);
-    recipient.click();
-    const submit = form.querySelector('button[type=submit]');
-    if (!submit) throw new Error('The Apply effect dialog has no confirmation button');
-    await until(() => !submit.disabled, 5000, 'the Apply button to enable');
-    assertSession();
-    submit.click();
-    await until(() => !form.isConnected && !findDialog(messageId), 5000, 'the Apply effect dialog to close');
+    await applyTo(messageId, actor.uuid);
     const effect = actor.effects.find((candidate) => candidate.name === 'Protection');
     const stored = actor.toObject();
     const storedEffect = stored.effects?.find((entry) => (entry._id ?? entry.id) === effect?.id);

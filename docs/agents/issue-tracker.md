@@ -26,8 +26,8 @@ original files.
   across chunks too, so the task graph does not present them as parallel-ready. A refactoring ticket blocks every open
   ticket that extends the module it moves.
 - **Blocked by another project**: a ticket whose `## Blocked by` section names another project's task gets
-  `ready-for-agent` only once that task is Done and merged. Until then it has no triage label: skip it in triage, because
-  it is blocked, not untriaged.
+  `ready-for-agent` only once that task is Done and merged. Until then it has no triage label: skip it in triage,
+  because it is blocked, not untriaged.
 - **Chunk**: the tickets that ship in one PR share a `chunk:<name>` label
   (`backlog task list --labels chunk:Fx6a`). A ticket with two shipped with whichever chunk lands second.
 - **Status**: To Do, In Progress, Done. Done means implemented; its PR may still be open. Triage state is a label (see
@@ -41,8 +41,8 @@ original files.
 
 - Spec: `backlog doc create "<title>" -p <feature-slug> -l spec --content "$(cat FILE)"`, then
   `backlog milestone add "<feature>" -d "Spec: doc-N"`.
-- Ticket: `backlog task create "<track> <NN>: <outcome>" -m <milestone> --doc <spec> -l <triage label>` with `-d` for the
-  description, one `--ac` per criterion (a single line each) and `--dep` for its blockers. Create blockers first.
+- Ticket: `backlog task create "<track> <NN>: <outcome>" -m <milestone> --doc <spec> -l <triage label>` with `-d` for
+  the description, one `--ac` per criterion (a single line each) and `--dep` for its blockers. Create blockers first.
 
 Before publishing a ticket that changes behaviour, search `docs/packs/` for the current behaviour. If a page describes
 it, say in the ticket that it reverses that rule and add a criterion naming the page.
@@ -51,14 +51,11 @@ Single-quote text that contains backticks, or pass it from a file with `"$(cat F
 
 ## When a skill says "fetch the relevant ticket"
 
-`backlog task view OQ-N`, then the linked spec. Specs run to 60 KB or more: list the headings
+`yarn -s ticket OQ-N`, then the linked spec. Specs run to 60 KB or more: list the headings
 (`backlog doc view doc-N | grep -n '^#'`) and read the sections the ticket names.
 
-About half of a ticket's output can be its dependency graph. To read only the content:
-
-```sh
-backlog task view OQ-N | sed '/^## Dependency Graph/,/^## Description/{/^## Description/!d}'
-```
+`yarn -s ticket OQ-N` prints a ticket without its dependency graph, which can be about half of the output; use
+`backlog task view OQ-N` when you need the graph.
 
 - What can start now: `backlog task list --ready`; order and blockers: `backlog task flow -m <milestone>`.
 - Claim: `backlog task edit OQ-N -s "In Progress" -a @<name>`, before any work.

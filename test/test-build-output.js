@@ -29,6 +29,7 @@ async function copyProjectFiles(root) {
   }
   for (const name of [
     'build-packs.mjs',
+    'cli-flags.mjs',
     'compile-packs.mjs',
     'pack-locks.mjs',
     'pack-sources.mjs',

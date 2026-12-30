@@ -1,8 +1,11 @@
 import assert from 'assert';
+import { ConditionPalette } from '../src/module/consts/conditions-config.js';
 import {
+  conditionsField,
   effectChangesToSave,
   effectListEntry,
   roleHint,
+  statusesToSave,
   unreadableDamageTerms,
 } from '../src/module/utils/effect-editing.js';
 import { EFFECT_TARGETS, effectTargets } from '../src/module/utils/effect-vocabulary.js';
@@ -219,6 +222,60 @@ describe('effect-editing.js', function () {
       ];
 
       assert.deepStrictEqual(unreadableDamageTerms(edited), ['1D4 + @str']);
+    });
+  });
+
+  describe('conditions in the editor', function () {
+    const venom = { ...effect('venom', 'Ghoul venom', []), statuses: ['stun', 'paralysis', 'prone'] };
+
+    it('offers every palette condition in palette order, with its label, icon and rules summary', function () {
+      const { choices } = conditionsField(ConditionPalette, effect('new', 'New effect', []));
+
+      assert.strictEqual(choices.length, 17);
+      assert.deepStrictEqual([choices[0].id, choices[16].id], ['dead', 'invisible']);
+      assert.deepStrictEqual(choices[3], {
+        id: 'prone',
+        label: 'OQ.Conditions.prone.Label',
+        rulesSummary: 'OQ.Conditions.prone.Summary',
+        img: 'systems/oq/assets/icons/themed/conditions/half-body-crawling.svg',
+        selected: false,
+      });
+    });
+
+    it('selects the conditions the effect carries and lists its other stored statuses apart', function () {
+      const { choices, otherStatuses } = conditionsField(ConditionPalette, venom);
+
+      assert.deepStrictEqual(
+        choices.filter(({ selected }) => selected).map(({ id }) => id),
+        ['prone', 'paralysis'],
+      );
+      assert.deepStrictEqual(otherStatuses, ['stun']);
+    });
+
+    it('is offered where the marker can reach a creature: also on templates, not on "this item" effects', function () {
+      const template = effect('tmpl', 'Demoralise', [], {
+        statuses: ['prone', 'stun'],
+        system: { role: 'applyToRecipient', changes: [] },
+      });
+
+      const { choices, otherStatuses } = conditionsField(ConditionPalette, template);
+      assert.deepStrictEqual(
+        choices.filter(({ selected }) => selected).map(({ id }) => id),
+        ['prone'],
+      );
+      assert.deepStrictEqual(otherStatuses, ['stun']);
+      assert.strictEqual(conditionsField(ConditionPalette, thisItem('edge', 'Edge', [])), undefined);
+      assert.ok(conditionsField(ConditionPalette, passive('curse', 'Wasting', [])));
+    });
+
+    it('saves the selection, keeping other stored statuses', function () {
+      assert.deepStrictEqual(statusesToSave(ConditionPalette, ['stun', 'prone'], ['paralysis']), ['stun', 'paralysis']);
+      assert.deepStrictEqual(statusesToSave(ConditionPalette, ['stun', 'prone'], []), ['stun']);
+    });
+
+    it('saves an untouched selection exactly as stored, and new conditions in palette order', function () {
+      assert.deepStrictEqual(statusesToSave(ConditionPalette, venom.statuses, ['prone', 'paralysis']), venom.statuses);
+      assert.deepStrictEqual(statusesToSave(ConditionPalette, [], ['burning', 'dead']), ['dead', 'burning']);
     });
   });
 

@@ -2,8 +2,8 @@
  * What the effects list and the effect editor show of an effect, and what the editor saves.
  *
  * Pure logic over plain effect data: no Foundry calls, so it is tested in plain Node. An effect is read as its plain
- * fields: `name`, `img`, `disabled`, `description` (the rules text) and `system` (`sourceName`, `changes`). Effect
- * documents and their `toObject()` copies both fit.
+ * fields: `name`, `img`, `disabled`, `description` (the rules text), `statuses` and `system` (`sourceName`, `changes`).
+ * Effect documents and their `toObject()` copies both fit.
  */
 
 import {
@@ -16,6 +16,8 @@ import {
   changeSelector,
   isChosen,
   passiveInactiveReason,
+  isTemplate,
+  staysOnItem,
   withSelector,
   withCondition,
   withMinimum,
@@ -131,6 +133,45 @@ export function effectChangesToSave(storedChanges, edited, targets = ACTOR_TARGE
       ),
       phase: 'initial',
     })),
+  ];
+}
+
+/**
+ * What the editor's Conditions field shows: the conditions to choose from and the effect's other stored statuses.
+ * @param {readonly object[]} palette the condition palette
+ * @param {object} effect plain effect data with its `statuses`
+ * @returns {{choices: Array<{id: string, label: string, rulesSummary: string, img: string, selected: boolean}>,
+ *   otherStatuses: string[]}|undefined} `choices` are in palette order, with localization keys; `otherStatuses` are
+ *   the stored IDs outside the palette. Undefined for a "this item" effect, which marks no creature; a template has
+ *   the field for its applied copies
+ */
+export function conditionsField(palette, effect) {
+  if (staysOnItem(effect) && !isTemplate(effect)) return undefined;
+  const statuses = [...(effect.statuses ?? [])];
+  return {
+    choices: palette.map(({ id, name, description, img }) => ({
+      id,
+      label: name,
+      rulesSummary: description,
+      img,
+      selected: statuses.includes(id),
+    })),
+    otherStatuses: statuses.filter((status) => !palette.some(({ id }) => id === status)),
+  };
+}
+
+/**
+ * The statuses an effect editor saves. Those that stay keep their stored order, so an untouched field changes nothing.
+ * @param {readonly object[]} palette the condition palette
+ * @param {string[]} storedStatuses the effect's stored statuses; those outside the palette are kept
+ * @param {string[]} selected the IDs of the conditions selected in the editor
+ * @returns {string[]}
+ */
+export function statusesToSave(palette, storedStatuses, selected) {
+  const paletteIds = palette.map(({ id }) => id);
+  return [
+    ...storedStatuses.filter((id) => !paletteIds.includes(id) || selected.includes(id)),
+    ...paletteIds.filter((id) => selected.includes(id) && !storedStatuses.includes(id)),
   ];
 }
 

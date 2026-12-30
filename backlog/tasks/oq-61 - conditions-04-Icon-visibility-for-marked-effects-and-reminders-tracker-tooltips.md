@@ -3,15 +3,18 @@ id: OQ-61
 title: >-
   conditions 04: Icon visibility for marked effects and reminders; tracker
   tooltips
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@claude'
 created_date: '2026-12-25T01:33:56Z'
-updated_date: '2026-12-25T01:35:27Z'
+updated_date: '2026-12-29T18:26:19Z'
 field_updated_at:
-  content: '2026-12-25T01:35:27.139Z'
+  status: '2026-12-29T18:26:18.889Z'
+  assignee: '2026-12-29T18:00:41.991Z'
+  labels: '2026-12-29T18:26:18.889Z'
+  content: '2026-12-29T18:26:19.018Z'
 labels:
   - chunk:Cnd1
-  - ready-for-agent
 milestone: m-5
 dependencies:
   - OQ-59
@@ -22,6 +25,14 @@ ordinal: 61000
 workflow_history:
   - at: '2026-12-25T01:33:58Z'
     status: To Do
+  - at: '2026-12-29T18:00:41Z'
+    from: To Do
+    status: In Progress
+  - at: '2026-12-29T18:26:18Z'
+    author: '@claude'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5, 6, 7, 8]}
 ---
 
 ## Description
@@ -48,12 +59,48 @@ which defines curated changes (the reminder test)
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Effects with any status, and reminders, show on the token and tracker under the default setting even without a duration. Numeric effects without a duration or marker stay off.
-- [ ] #2 The effect editor exposes the show-icon setting with the labels: always; when temporary, marked or a reminder (the default); never.
-- [ ] #3 Disabled and suppressed effects show no icon regardless of the setting.
-- [ ] #4 OpenQuest's combat tracker gives each effect icon its own tooltip with name, source name, markers and rules text, using the module's summary data. Dead still shows as defeated, not as an icon. Existing refresh hooks keep the tracker current.
-- [ ] #5 Condition-sources module tests: icon visibility for each show-icon setting against temporary, marked, reminder and plain numeric effects, and for inactive effects.
-- [ ] #6 The Actors documentation page explains icon visibility; the Combat page explains the tracker tooltips and Dead as defeated.
-- [ ] #7 Manual: the spec's Cnd1 rows "Any actor: add a no-change reminder without duration; reload; view tracker" and "Actor with Protection +3 AP, no duration" pass, on linked and unlinked tokens.
-- [ ] #8 `yarn test`, `yarn lint` and `yarn build` pass.
+- [x] #1 Effects with any status, and reminders, show on the token and tracker under the default setting even without a duration. Numeric effects without a duration or marker stay off.
+- [x] #2 The effect editor exposes the show-icon setting with the labels: always; when temporary, marked or a reminder (the default); never.
+- [x] #3 Disabled and suppressed effects show no icon regardless of the setting.
+- [x] #4 OpenQuest's combat tracker gives each effect icon its own tooltip with name, source name, markers and rules text, using the module's summary data. Dead still shows as defeated, not as an icon. Existing refresh hooks keep the tracker current.
+- [x] #5 Condition-sources module tests: icon visibility for each show-icon setting against temporary, marked, reminder and plain numeric effects, and for inactive effects.
+- [x] #6 The Actors documentation page explains icon visibility; the Combat page explains the tracker tooltips and Dead as defeated.
+- [x] #7 Manual: the spec's Cnd1 rows "Any actor: add a no-change reminder without duration; reload; view tracker" and "Actor with Protection +3 AP, no duration" pass, on linked and unlinked tokens.
+- [x] #8 `yarn test`, `yarn lint` and `yarn build` pass.
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: @claude
+created: 2026-12-29T18:26:18Z
+
+---
+
+Manual QA 2026-12-29, Foundry 14.371, world oq-dev, GM client and a temporary player. Character and NPC, linked and unlinked, reloaded before acting. All fixtures removed.
+- After a reload a no-change reminder without duration shows on the token and in the tracker; Protection +3 AP does not. Always shows it, Never hides the reminder.
+- After an unrelated edit the server still stores show icon 1 (the default), while the prepared value is 2.
+- No icon for a disabled effect or the passive of a stored armour, even at Always; it returns when undone.
+- Tracker: a tooltip per icon with name, source, markers and rules text; HTML in names is escaped. Dead shows as defeated without an icon. Adding, editing and deleting effects updates it in both phases. A player without permission on the combatant sees the public rules text, not the secret block.
+- After the fix below: 12 of 12 icons reachable for GM and player in both phases.
+- start-dev test on the final code: effect 14/14, item-passives 69/69, roll-dialog 109/109.
+Not covered: the icon of an expired effect.
+
+---
+
+author: @claude
+created: 2026-12-29T18:26:19Z
+
+---
+
+Review 2026-12-29 (standards and spec, with OQ-60): no blocking findings. Fixed: tracker icons past the first row were clipped, so their tooltips could not be reached (6 of 10 for the GM); a renamed standalone marker now names its condition in the tooltip; the show icon hint and the agent docs.
+Left: an effect with only core or macro changes counts as a reminder, by the spec's "no curated changes", so it shows its icon by default. A tooltip with about 2600 characters of rules text and six conditions runs off a small screen.
+
+---
+<!-- COMMENTS:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+utils/condition-sources.js decides which effects show an icon; OQActiveEffect sets the prepared showIcon from the stored one, which token and tracker read. The editor offers the setting, and each tracker icon has its own tooltip.
+<!-- SECTION:FINAL_SUMMARY:END -->

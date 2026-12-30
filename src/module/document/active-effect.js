@@ -1,8 +1,10 @@
 import { endedReceiptTime } from '../utils/applied-effects.js';
+import { widenedShowIcon } from '../utils/condition-sources.js';
 import { effectListEntry } from '../utils/effect-editing.js';
 import {
   effectTargets,
   eligibleStates,
+  isManagedChange,
   isOpenQuestChange,
   isPassive,
   passiveInactiveReason,
@@ -93,6 +95,16 @@ export class OQActiveEffect extends foundry.documents.ActiveEffect {
   }
 
   /**
+   * Core draws the icons of tokens by the prepared `showIcon`. Only the prepared value is widened: the source keeps
+   * the chosen setting, which the effect editor shows and saves.
+   * @override
+   */
+  prepareDerivedData() {
+    super.prepareDerivedData();
+    this.showIcon = widenedShowIcon(this.conditionRecord);
+  }
+
+  /**
    * OpenQuest changes are applied only by the actor's own preparation (`utils/effect-calculations.js`), so core
    * key-path application skips them. Other changes keep core behaviour. Statuses and `token.` changes are collected by
    * `Actor#applyActiveEffects` around this check, so they are unaffected.
@@ -139,11 +151,12 @@ export class OQActiveEffect extends foundry.documents.ActiveEffect {
   }
 
   /**
-   * This effect as plain data for `utils/condition-sources.js`.
+   * This effect as plain data for `utils/condition-sources.js`. Its own preparation reads it, before the actor's items
+   * are prepared, so it takes nothing from them.
    * @returns {import('../utils/condition-sources.js').EffectRecord}
    */
   get conditionRecord() {
-    const { id, name, img, showIcon, isTemporary, active, parent } = this;
+    const { id, name, img, description, isTemporary, active, parent, targets } = this;
     // Core's `active` leaves out expired effects too: `isSuppressed` includes expiry.
     // Expired before disabled, as on application receipts.
     const reason = this.duration.expired ? 'expired' : this.disabled ? 'disabled' : 'suppressed';
@@ -152,9 +165,10 @@ export class OQActiveEffect extends foundry.documents.ActiveEffect {
       name,
       img,
       sourceName: this.system.sourceName,
+      rulesText: description ?? '',
       statuses: [...this.statuses],
-      hasChanges: this.listEntry.changes.length > 0,
-      showIcon,
+      hasChanges: (this._source.system.changes ?? []).some((change) => isManagedChange(change, targets)),
+      showIcon: this._source.showIcon,
       isTemporary,
       active,
       inactiveReason: active ? undefined : reason,

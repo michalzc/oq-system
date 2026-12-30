@@ -64,7 +64,8 @@ its own applied effect; none is preselected, and a one-template item has no choi
 
 **Cast snapshot**:
 The record a successful cast's chat card keeps of what was cast: source, caster, magnitude and each effect template
-resolved at that magnitude. Applying a cast reads only its snapshot, never the item as it is now.
+resolved at that magnitude, status markers included. Applying a cast reads only its snapshot, never the item as it is
+now.
 
 **Item-local effect**:
 A benefit or restriction that changes only the item bearing it, rather than its owner's general capabilities.

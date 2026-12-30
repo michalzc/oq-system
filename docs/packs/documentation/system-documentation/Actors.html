@@ -170,10 +170,19 @@
     <li><strong>Source</strong>: where the effect came from, such as the spell's name. It is plain text, so it stays
         readable even when the spell is gone. An owner passive has no such field: its source is its item.</li>
     <li><strong>Disabled</strong>: the same as the toggle in the effects list.</li>
+    <li><strong>Show icon</strong>: when the token and the combat tracker show the effect's icon; see <em>Icons on the
+        token and in the tracker</em> below. An item's <em>This item</em> effects and a spell's templates have
+        no such field, as they do not affect an actor themselves.</li>
     <li><strong>Rules text</strong>: what the effect does in play, shown when the row is expanded in the effects
         list.</li>
     <li><strong>Works while</strong>, on an owner passive of a weapon, armour or equipment only: the item states
         in which it works. See <em>Owner passives</em> on the <em>Items</em> page.</li>
+    <li><strong>Conditions</strong>: the conditions the creature has while the effect is active, such as
+        <em>Paralysed</em> for a ghoul's venom. Hover over one to read its rules summary. They change no values: add
+        changes for those. Statuses that are not OpenQuest conditions are listed below as <strong>Other stored
+        statuses</strong>; they are kept until you click the trash icon next to one. A template's conditions mark the
+        recipient of its applied copies. <em>This item</em> effects have no such field. See the <em>Conditions</em>
+        page.</li>
     <li><strong>Changes</strong>: the values the effect changes. <strong>Add change</strong> adds a row; the trash
         icon removes one. Each row has a target, an operation and a value. The editor offers only the targets the
         system supports: <strong>Armour points</strong>, <strong>Movement rate</strong>, each characteristic, from
@@ -219,11 +228,27 @@
     then a <em>Set to</em> replaces the result. If several <em>Set to</em> changes apply, the highest is used. Last,
     effects cannot take the value below the highest minimum of the changes that apply. A minimum never raises a value
     that is already lower without effects: Slow on a creature with Movement Rate 0 leaves it at 0.</p>
-<p>An effect with no changes is a <strong>reminder</strong>: it only shows its rules text, for example
-    <em>Owes the river spirit a favour</em>.</p>
+<p>An effect with no changes is a <strong>reminder</strong>: it only shows its rules text and any conditions it carries,
+    for example <em>Owes the river spirit a favour</em>.</p>
 <p>Effects created by macros or modules before this version may contain changes the editor does not manage. They
     are listed under <em>Other stored changes not managed by OpenQuest</em> and saved back exactly as they are; their
     behaviour is not guaranteed.</p>
+
+<h3>Icons on the token and in the tracker</h3>
+<p>The token and the combat tracker show the icons of the effects working on the actor, those from its items included.
+    <strong>Show icon</strong> in the effect editor chooses which:</p>
+<ul>
+    <li><strong>Always</strong>: the icon always shows.</li>
+    <li><strong>When temporary, marked or a reminder</strong>, the default: the icon shows when the effect has a Foundry
+        duration, carries a condition or another status, or has no OpenQuest changes. An effect that only changes
+        values, such as <em>Protection 3</em> in the recipe below, stays off the token, while a reminder such as
+        <em>Owes the river spirit a favour</em> shows until it is disabled or deleted. The editor has no field for
+        Foundry's duration.</li>
+    <li><strong>Never</strong>: the icon never shows.</li>
+</ul>
+<p>An effect that is disabled, has run out or comes from an item in none of the states in which it works shows no icon,
+    whatever the setting. In the combat tracker an effect that carries Dead shows the combatant as defeated instead; see
+    the <em>Combat</em> page.</p>
 
 <h3>Values changed by effects</h3>
 <p>A value changed by effects shows a wand icon next to it. Hover over the value to see the value without effects and

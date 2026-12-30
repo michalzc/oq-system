@@ -1,6 +1,7 @@
 # Triage Labels
 
-The skills speak in terms of five canonical triage roles. This file maps those roles to the actual label strings used in this repo's issue tracker.
+The skills speak in terms of five canonical triage roles. This file maps those roles to the actual label strings used in
+this repo's issue tracker.
 
 | Label in mattpocock/skills | Label in our tracker | Meaning                                  |
 | -------------------------- | -------------------- | ---------------------------------------- |
@@ -14,7 +15,8 @@ Labels are Backlog.md task labels (`backlog task edit OQ-N --add-label <label>`)
 triage label and gets the status Done; its PR may still be open. A `wontfix` ticket keeps the label and is archived
 (`backlog task archive OQ-N`).
 
-When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
+When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this
+table.
 
 The category role is the task's type, not a label (`--type`): `bug` for a bug; `enhancement`, `feature` or `chore` (a
 refactoring) for an enhancement.

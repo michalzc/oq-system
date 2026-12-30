@@ -1,4 +1,4 @@
-// Static checks for documentation relative links, heading anchors and Foundry source references.
+// Static checks for documentation relative links, heading anchors, Foundry source references and line width.
 // Pure Node code, runnable without Foundry; references into foundry-dev-docs or foundryvtt-api are skipped when
 // those dev-shell symlinks are absent.
 
@@ -25,6 +25,11 @@ const INLINE_CODE = /(`+)([^`\n]*?)\1/g;
 const FENCE = /^\s*(`{3,}|~{3,})/;
 const FOUNDRY_REFERENCE =
   /^((?:client|common|public|dist)\/[\w./()-]+\.(?:mjs|js|css|json|hbs|html)|templates\/[\w./()-]+\.(?:hbs|html))(?::(\d+)(?:-(\d+))?)?$/;
+
+const MAX_COLUMNS = 120;
+/** Text the Backlog.md CLI writes and rewrites. */
+const MANAGED_BLOCK = /<!-- BACKLOG\.MD GUIDELINES START -->[\s\S]*?<!-- BACKLOG\.MD GUIDELINES END -->/g;
+const LINE_PREFIX = /^\s*(?:>\s*)*(?:(?:[-*+]|\d+[.)])\s+)?/;
 
 function maskFencedCode(text) {
   const lines = text.split('\n');
@@ -131,12 +136,25 @@ function checkFoundryReference(diagnostics, file, ref, foundryRoot) {
   }
 }
 
+/** Lines that are too long and have a space to wrap at. Headings and table rows cannot be wrapped. */
+function checkLineWidth(diagnostics, file, withoutFences) {
+  const prose = withoutFences.replace(MANAGED_BLOCK, (match) => match.replace(/[^\n]/g, ''));
+  prose.split('\n').forEach((line, index) => {
+    const text = line.trimEnd();
+    if (text.length <= MAX_COLUMNS || /^\s*(?:\||#)/.test(text)) return;
+    if (/\s/.test(text.replace(LINE_PREFIX, ''))) {
+      diagnostics.push(`${file}:${index + 1}: longer than ${MAX_COLUMNS} columns; wrap it`);
+    }
+  });
+}
+
 export function checkDocumentation(root, { foundryRoot = join(root, 'foundryvtt-api') } = {}) {
   const diagnostics = [];
   const hasFoundrySources = existsSync(foundryRoot);
   for (const file of findDocumentationFiles(root)) {
     const source = readFileSync(join(root, file), 'utf8');
     const withoutFences = maskFencedCode(source);
+    checkLineWidth(diagnostics, file, withoutFences);
     const withoutCode = maskInlineCode(withoutFences);
     for (const match of withoutCode.matchAll(MARKDOWN_LINK)) {
       const raw = parseLinkTarget(match[2]);

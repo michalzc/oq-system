@@ -64,6 +64,39 @@ describe('tools/doc-links.mjs documentation references', function () {
     }
   });
 
+  it('Should report lines over 120 columns that could be wrapped', function () {
+    const root = mkdtempSync(join(tmpdir(), 'oq-doc-links-'));
+    try {
+      const long = `${'word '.repeat(24)}tail`;
+      const unbreakable = 'x'.repeat(130);
+      writeFileSync(
+        join(root, 'guide.md'),
+        [
+          `# ${long}`,
+          'word '.repeat(24).trim(),
+          long,
+          `- ${long}`,
+          `- ${unbreakable}`,
+          `| ${long} |`,
+          '```sh',
+          long,
+          '```',
+          '<!-- BACKLOG.MD GUIDELINES START -->',
+          long,
+          '<!-- BACKLOG.MD GUIDELINES END -->',
+          `  1. ${long}`,
+        ].join('\n'),
+      );
+      assert.deepEqual(checkDocumentation(root), [
+        'guide.md:3: longer than 120 columns; wrap it',
+        'guide.md:4: longer than 120 columns; wrap it',
+        'guide.md:13: longer than 120 columns; wrap it',
+      ]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('Should skip dev-shell-only links and Foundry references when the symlinks are absent', function () {
     const root = mkdtempSync(join(tmpdir(), 'oq-doc-links-'));
     try {

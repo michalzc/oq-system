@@ -1,4 +1,7 @@
+import { ConditionPalette } from '../consts/conditions-config.js';
+import { effectIcons } from '../utils/condition-sources.js';
 import { getDeclaration, getInitiativeOptions } from '../utils/initiative.js';
+import { renderTemplate } from '../utils/utils.js';
 
 export class OQCombatTracker extends foundry.applications.sidebar.tabs.CombatTracker {
   static DEFAULT_OPTIONS = { classes: ['oq-combat-tracker'] };
@@ -52,8 +55,34 @@ export class OQCombatTracker extends foundry.applications.sidebar.tabs.CombatTra
       initiative: declaration?.total ?? turn.initiative,
       declarationRound: combat.declarationRound,
       encounterId: combat.id,
+      effectIcons: await this.#prepareEffectIcons(combatant.actor),
     });
     return turn;
+  }
+
+  /**
+   * The effect icons of a combatant, each with its own tooltip, in place of core's `effects` with their shared one.
+   * Secret blocks of the rules text show only to the actor's owners.
+   * @param {OQBaseActor|null} actor for an unlinked token, its own
+   * @returns {Promise<Array<{name: string, img: string, tooltip: string}>>}
+   */
+  async #prepareEffectIcons(actor) {
+    const records = actor?.appliedEffects.map((effect) => effect.conditionRecord) ?? [];
+    const { DEFEATED } = CONFIG.specialStatusEffects;
+    const icons = effectIcons(ConditionPalette, records, DEFEATED, (key) => game.i18n.localize(key));
+    return Promise.all(
+      icons.map(async (icon) => {
+        const enrichedRulesText = await foundry.applications.ux.TextEditor.implementation.enrichHTML(icon.rulesText, {
+          secrets: actor.isOwner,
+          relativeTo: actor,
+        });
+        const tooltip = await renderTemplate('systems/oq/templates/applications/combat-tracker/effect-tooltip.hbs', {
+          ...icon,
+          enrichedRulesText,
+        });
+        return { name: icon.name, img: icon.img, tooltip };
+      }),
+    );
   }
 
   _getEntryContextOptions() {

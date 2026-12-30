@@ -3,6 +3,7 @@ import { readFile, readdir, rm, writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import yaml from 'js-yaml';
+import { readFlags } from './cli-flags.mjs';
 import { isTooLong, MAX_LINE, wrapHtml } from './wrap-html.mjs';
 
 // Generates journal pack sources from HTML documentation. Run manually and commit the output:
@@ -10,8 +11,9 @@ import { isTooLong, MAX_LINE, wrapHtml } from './wrap-html.mjs';
 // With --check, writes nothing and exits 1 when the committed sources differ from what would be generated. Sources
 // are compared as parsed YAML, so formatting alone (Prettier in the pre-commit hook) is not a difference.
 // With --wrap, first wraps the page lines that are too long (`wrap-html.mjs`).
-const CHECK = process.argv.includes('--check');
-const WRAP = !CHECK && process.argv.includes('--wrap');
+const flags = readFlags('build-docs', ['--check', '--wrap']);
+const CHECK = flags.has('--check');
+const WRAP = !CHECK && flags.has('--wrap');
 const DOCS_PACKS = join('docs', 'packs');
 const SRC_PACKS = join('src', 'packs');
 const JOURNAL_META = 'journal.yml';

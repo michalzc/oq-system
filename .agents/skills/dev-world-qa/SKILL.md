@@ -17,18 +17,23 @@ with data reads and screenshots.
 The suites configured in `flake.nix` run through the shared foundry-dev runner against a ready `oq-dev` session:
 
 ```sh
-start-dev test --json
+start-dev test
 # Outside the shell:
-nix run .#start-dev -- test --json
-# More detail, or one suite:
+nix run .#start-dev -- test
+# One suite, listing its passed checks and notes too:
 start-dev test --suite=roll-dialog --verbose
 ```
+
+Plain output is one line per suite, with the failed checks. `--json` is one line of about 20 KB: write it to a file and
+read fields from it with a script.
 
 Each suite's header comment says what it covers; keep that description there only. Extend a suite for a change it covers
 instead of driving the dialogs by hand:
 
 - `roll-dialog` (`tools/foundry/roll-dialog.mjs`): test, cast and ability dialogs, quick rolls, their cards.
 - `effect` (`tools/foundry/apply-effect.mjs`): applying effect templates from a cast card.
+- `effect-editor` (`tools/foundry/effect-editor.mjs`): conditions and Show icon in the effect editor, conditions of an
+  applied template, tracker icons.
 - `item-passives` (`tools/foundry/item-passives.mjs`): owner passives of items, their states, copies and rows.
 
 If fixture cleanup fails, the report names the leftover actor id. Reload and run `tools/qa-fixtures-remove.js` (fixture
@@ -90,7 +95,7 @@ later suite writes.
    ```js
    const actor = game.actors.getName('A'); // unlinked token: canvas.scene.tokens.get(id).actor
    await actor.sheet.render(true);
-   actor.sheet.changeTab('effects', 'primary');
+   if (actor.type === 'character') actor.sheet.changeTab('effects', 'primary'); // an NPC's are on its first tab
    actor.sheet.element.querySelector('[data-action=addEffect]').click();
    await new Promise((r) => setTimeout(r, 1000)); // let the update and re-render land
    ```
@@ -161,15 +166,18 @@ reload and run it again to retry.
 
 ## Recipe: several reloads or two clients
 
-For a sequence with a reload between steps, or a GM and a player at once, write a throwaway Node script in the scratchpad
-over [tools/qa-clients.mjs](../../../tools/qa-clients.mjs) (import it by absolute path) instead of one MCP call per step:
+For a sequence with a reload between steps, or a GM and a player at once, write a throwaway Node script in the
+scratchpad over [tools/qa-clients.mjs](../../../tools/qa-clients.mjs) (import it by absolute path) instead of one MCP
+call per step:
 
 ```js
 const gm = await gmClient(); // the start-dev tab
 const player = await joinSecondClient(gm, { name: 'QA OQ-36 player' }); // a temporary user in its own browser context
 try {
   await gm.run(async (id) => game.actors.get(id).update({ name: 'QA renamed' }), actorId); // one JSON argument
-  await Promise.all([gm.reload(), player.reload()]); // resolves when the world is ready
+  await Promise.all([gm.reload(), player.reload()]); // resolves when the world is ready, on the active scene
+  await gm.viewScene(ids.scene); // back to the fixture scene; `ids` is what qa-fixtures-create.js returned
+  // Return plain data, never documents.
   console.log(await player.run((id) => game.actors.get(id).name, actorId), gm.problems(), player.problems());
 } finally {
   await player.leave(); // also deletes the user
@@ -186,13 +194,17 @@ The editor's toolbar adds about a hundred `data-action`s, so use these selectors
    offers: pick by `[data-role=…]` (`thisItem`, `ownerWhileActive`, `applyToRecipient`).
 2. `[data-action=addEffectChange]` adds a change row; the editor re-renders, so query fields again after it.
 3. Fields: `name`, `system.sourceName` (not on passives), `system.eligibleStates` (passives of items with states: a
-   `multi-checkbox`), `disabled`, and per row `oqChanges.<n>.target`, `oqChanges.<n>.operation`,
-   `oqChanges.<n>.value` (a number input, or text for formula targets such as `weaponDamage`). Set each value and fire
-   `change`; a target change re-renders the row.
+   `multi-checkbox`), `disabled`, `showIcon` (a select), `statuses` (the conditions: checkboxes sharing that name, so
+   pick one by its `value`, such as `[name=statuses][value=prone]`), and per row `oqChanges.<n>.target`,
+   `oqChanges.<n>.operation`, `oqChanges.<n>.value` (a number input, or text for formula targets such as
+   `weaponDamage`). Set each value and fire `change`; a target change re-renders the row. `thisItem` effects have
+   neither `showIcon` nor `statuses`, templates no `showIcon`. A stored status outside the palette has a trash button,
+   `[data-action=removeStoredStatus][data-status=…]`, which saves the form and re-renders it.
 4. `button[type=submit]` saves and closes the editor; check `effect.toObject().system.changes`.
 
 For fixtures the editor is not under test for, `createEmbeddedDocuments('ActiveEffect', [{ name, system: { role,
-sourceName, changes: [{ key: '', target, type, value, phase: 'initial' }] } }])` is faster; give `role` only on item effects.
+sourceName, changes: [{ key: '', target, type, value, phase: 'initial' }] } }])` is faster; give `role` only on item
+effects.
 
 ## More recipes
 
@@ -208,8 +220,8 @@ sourceName, changes: [{ key: '', target, type, value, phase: 'initial' }] } }])`
 - On a fresh unlinked token named like its actor, effects or items created in one batch appear until reload, then
   disappear (`foundry-dev-docs/foundry-14-notes.md`, Unlinked tokens). Create them one per call, or use the fixtures
   recipe (`docs/foundry-v14-notes.md`, Unlinked tokens).
-- Give a fixture weapon a `correspondingSkill` the actor has: the NPC sheet, and the character's Combat tab, list weapons
-  only under their skill.
+- Give a fixture weapon a `correspondingSkill` the actor has: the NPC sheet, and the character's Combat tab, list
+  weapons only under their skill.
 - Documents created in one batch come back, and sit in their collection, in any order. Look them up by name, and sort
   before comparing lists.
 - "Vision unchanged" passes vacuously where tokens have no vision source, as on the default `oq-dev` scene. Test on a
@@ -225,11 +237,17 @@ sourceName, changes: [{ key: '', target, type, value, phase: 'initial' }] } }])`
 - `take_screenshot` with `filePath` writes only inside the MCP's workspace roots; the job tmp directory is outside.
 - Core `ActiveEffectConfig` (the system effect editor) closes on submit. Call `effect.sheet.render(true)` again before
   the next interaction; `sheet.form` is `null` while closed.
-- An action that submits the form without closing it (add or delete a change row) re-renders the sheet: query inputs
-  again afterwards.
+- An action that submits the form without closing it (add or delete a change row, remove a stored status) re-renders
+  the sheet: query inputs again afterwards.
 - Find an open dialog by class and document, not by a guessed id (ids embed the document, e.g.
   `TemporaryPointsDialog-Actor-<id>-mp`):
-  `[...foundry.applications.instances.values()].find((a) => a.constructor.name === 'TemporaryPointsDialog' && a.actor === actor)`.
+
+  ```js
+  [...foundry.applications.instances.values()].find(
+    (app) => app.constructor.name === 'TemporaryPointsDialog' && app.actor === actor,
+  );
+  ```
+
 - After a browser restart, page ids change: call `list_pages` again.
 - `resize_page` resizes the user's real browser window, and the window manager overrides the size it asks for (a
   1400×900 request left a 513 px wide page at a new device pixel ratio). Size screenshots with `emulate`, which

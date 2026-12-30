@@ -319,6 +319,16 @@ export function roleTransfer(effect) {
 }
 
 /**
+ * Whether an effect's role keeps it on its item, so the effect itself never works on a creature ("this item" effects
+ * and templates, whose copies do). Such an effect marks no one and no token shows its icon.
+ * @param {object} effect plain effect data
+ * @returns {boolean}
+ */
+export function staysOnItem(effect) {
+  return roleTransfer(effect) === false;
+}
+
+/**
  * The targets an effect's editor offers: those of its role, or the actor targets for an actor effect. An item effect
  * without a role (stored before v0.9) is offered none; its changes keep core behaviour.
  * @param {object} effect plain effect data

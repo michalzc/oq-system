@@ -3,8 +3,8 @@
  * Foundry calls, so it is tested in plain Node. Dialogs, cards and hooks gather plain data, call it and perform the
  * writes it describes.
  *
- * A template is read as its plain effect fields (`_id`, `name`, `img`, `description`, `system`), so effect documents'
- * `toObject()` copies fit.
+ * A template is read as its plain effect fields (`_id`, `name`, `img`, `description`, `statuses`, `system`), so effect
+ * documents' `toObject()` copies fit.
  */
 
 import { isReadableValue, valueAtMagnitude } from './effect-calculations.js';
@@ -50,7 +50,7 @@ export function templateKey(item, templateId) {
  * @param {object} template plain data of an "apply to recipient" effect
  * @param {number} magnitude the cast magnitude
  * @param {{uuid: string, compendiumSource?: string|null}} [item] the item bearing the template, for its key
- * @returns {{key: string|undefined, name: string, img: string, rulesText: string,
+ * @returns {{key: string|undefined, name: string, img: string, rulesText: string, statuses: string[],
  *   changes: Array<{target: string, type: string, value: number|string, minimum?: number}>,
  *   duration: ReturnType<typeof resolveDuration>}}
  */
@@ -61,6 +61,7 @@ export function resolveTemplate(template, magnitude, item) {
     name,
     img,
     rulesText,
+    statuses: [...(template.statuses ?? [])],
     changes: changes.map(({ perMagnitude, ...change }) =>
       perMagnitude ? { ...change, value: valueAtMagnitude(change, magnitude) } : change,
     ),
@@ -109,6 +110,8 @@ function isValidTemplateEntry(entry) {
     isObject(entry) &&
     isText(entry.key) &&
     isText(entry.name) &&
+    // Absent on cards made before snapshots recorded markers.
+    (entry.statuses === undefined || (Array.isArray(entry.statuses) && entry.statuses.every(isText))) &&
     Array.isArray(entry.changes) &&
     entry.changes.every((change) => isObject(change) && isText(change.target) && isReadableValue(change)) &&
     isValidDuration(entry.duration)
@@ -251,8 +254,8 @@ export function proposedTiming(duration, { worldTime, combat }) {
 }
 
 /**
- * The creation data of the effect one snapshot entry gives its recipient: the recorded changes, rules text and icon,
- * and where it came from. It is an ordinary actor effect, without a role, whose lifecycle is its own.
+ * The creation data of the effect one snapshot entry gives its recipient: the recorded changes, markers, rules
+ * text and icon, and where it came from. It is an ordinary actor effect, without a role, whose lifecycle is its own.
  * @param {object} snapshot a valid cast snapshot
  * @param {object} entry one of its `templates`
  * @param {object} application
@@ -268,6 +271,7 @@ export function appliedEffectData(snapshot, entry, { sourceName, messageId, appl
     img: entry.img,
     description: entry.rulesText ?? '',
     disabled: false,
+    statuses: [...(entry.statuses ?? [])],
     system: {
       sourceName,
       changes: entry.changes.map((change) => ({ key: '', ...change, phase: 'initial' })),
@@ -374,8 +378,7 @@ export function applicationPlan({
         name: effect.name,
         rulesText: effect.description ?? '',
         state: effectState(effect),
-        // Preserve the reviewed values even if the actor updates the same objects in place.
-        system: structuredClone(effect.system),
+        source: reviewedSource(effect),
         duplicate: templates.some((entry) => (templateKey && templateKey === entry.key) || effect.name === entry.name),
       };
     });
@@ -473,6 +476,16 @@ export function revalidateApplication(confirmed, fresh, permitted) {
     current.delete(effect.id);
   }
   return current.size ? 'needsReview' : 'ready';
+}
+
+/**
+ * All of an effect's plain data but its save statistics, for `sameDetails`: whatever changed after the review counts,
+ * so a new field needs no entry here. A copy, as the actor may update the same objects in place.
+ */
+function reviewedSource(effect) {
+  const source = structuredClone(effect);
+  delete source._stats;
+  return source;
 }
 
 function sameDetails(before, after) {

@@ -5,6 +5,7 @@ import {
   effectiveCharacteristics,
   normalMaximums,
   skillTestModifier,
+  skillTestMultiplier,
   skillValues,
   weaponDamage,
 } from '../src/module/utils/effect-calculations.js';
@@ -575,6 +576,35 @@ describe('effect-calculations.js', function () {
 
         assert.deepStrictEqual(weaponDamage(sword, changes(added), []).contributions, []);
       });
+    });
+  });
+
+  describe('status markers', function () {
+    const demoralise = effect('dem', 'Demoralise', [
+      ap('add', 3),
+      mr('add', -5),
+      weaponDamageChange('1D4'),
+      selectedTest({ type: 'group', value: 'combat' }, 0.5, 'multiply'),
+    ]);
+    const marked = { ...demoralise, statuses: ['prone', 'paralysis', 'stun'] };
+    const proneMarker = { ...effect('oqConditionProne', 'Prone', []), statuses: ['prone'] };
+
+    it('of an effect do not change what it contributes', function () {
+      const changes = activeEffectChanges([marked]);
+
+      assert.deepStrictEqual(changes, activeEffectChanges([demoralise]));
+      assert.strictEqual(attributeContribution('ap', 2, changes).value, 5);
+      assert.strictEqual(attributeContribution('mr', 15, changes).value, 10);
+      assert.strictEqual(weaponDamage({ formula: '1D8', dm: '' }, changes, []).formula, '1D8 +1D4');
+      assert.strictEqual(skillTestMultiplier({ id: 'cc', group: 'combat' }, changes).value, 0.5);
+    });
+
+    it('of the same condition on several effects stack nothing: +3 AP over 2 stays 5', function () {
+      const changes = activeEffectChanges([marked, proneMarker]);
+
+      assert.strictEqual(attributeContribution('ap', 2, changes).value, 5);
+      assert.strictEqual(skillTestMultiplier({ id: 'cc', group: 'combat' }, changes).value, 0.5);
+      assert.deepStrictEqual(activeEffectChanges([proneMarker]), []);
     });
   });
 

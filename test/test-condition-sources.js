@@ -3,8 +3,11 @@ import { ConditionPalette } from '../src/module/consts/conditions-config.js';
 import {
   conditionSources,
   conditionSummary,
+  effectIcons,
   effectMarkers,
+  showsIcon,
   standaloneTogglePlan,
+  widenedShowIcon,
 } from '../src/module/utils/condition-sources.js';
 
 const PRONE_MARKER = 'oqConditionProne';
@@ -17,6 +20,7 @@ const record = (data) => ({
   name: 'Ghoul venom',
   img: 'venom.svg',
   sourceName: '',
+  rulesText: '',
   statuses: [],
   hasChanges: false,
   showIcon: 1,
@@ -137,6 +141,110 @@ describe('Condition sources', function () {
           ['stun', 'stun', 'own.svg'],
         ],
       );
+    });
+  });
+
+  describe('Icon visibility', function () {
+    // Core's `CONST.ACTIVE_EFFECT_SHOW_ICON`.
+    const NEVER = 0;
+    const CONDITIONAL = 1;
+    const ALWAYS = 2;
+    const effects = {
+      'plain numeric': record({ name: 'Protection', hasChanges: true }),
+      'temporary numeric': record({ name: 'Protection', hasChanges: true, isTemporary: true }),
+      'marked numeric': record({ name: 'Web', hasChanges: true, statuses: ['entangled'] }),
+      'numeric with a status outside the palette': record({ hasChanges: true, statuses: ['stun'] }),
+      reminder: record({ name: 'Demoralised' }),
+    };
+    const shown = (data) => Object.keys(effects).filter((kind) => showsIcon({ ...effects[kind], ...data }));
+
+    it('by default shows temporary and marked effects and reminders, not plain numeric ones', function () {
+      assert.deepEqual(shown({ showIcon: CONDITIONAL }), [
+        'temporary numeric',
+        'marked numeric',
+        'numeric with a status outside the palette',
+        'reminder',
+      ]);
+    });
+
+    it('shows every effect set to always and none set to never', function () {
+      assert.deepEqual(shown({ showIcon: ALWAYS }), Object.keys(effects));
+      assert.deepEqual(shown({ showIcon: NEVER }), []);
+    });
+
+    it('shows no inactive effect, whatever its setting', function () {
+      for (const inactiveReason of ['disabled', 'suppressed', 'expired']) {
+        for (const showIcon of [NEVER, CONDITIONAL, ALWAYS]) {
+          assert.deepEqual(shown({ showIcon, active: false, inactiveReason }), [], `${inactiveReason}, ${showIcon}`);
+        }
+      }
+    });
+
+    it('widens only the default setting, leaving temporariness and activity to core', function () {
+      const widened = (kind, data) => widenedShowIcon({ ...effects[kind], ...data });
+      assert.equal(widened('reminder'), ALWAYS);
+      assert.equal(widened('reminder', { active: false }), ALWAYS);
+      assert.equal(widened('marked numeric'), ALWAYS);
+      assert.equal(widened('temporary numeric'), CONDITIONAL);
+      assert.equal(widened('plain numeric'), CONDITIONAL);
+      assert.equal(widened('reminder', { showIcon: NEVER }), NEVER);
+      assert.equal(widened('plain numeric', { showIcon: ALWAYS }), ALWAYS);
+    });
+  });
+
+  describe('Icons of the combat tracker', function () {
+    const labels = { 'OQ.Conditions.prone.Label': 'Prone', 'OQ.Conditions.held.Label': 'Held' };
+    const icons = (records) => effectIcons(ConditionPalette, records, 'dead', (key) => labels[key] ?? key);
+
+    it('have the name, icon and origin of each effect, with the conditions it carries', function () {
+      const healed = { ...venom, rulesText: '<p>Lasts until 1 HP is healed.</p>' };
+      assert.deepEqual(icons([healed, curse]), [
+        {
+          name: 'Ghoul venom',
+          img: 'venom.svg',
+          origin: 'Ghoul',
+          rulesText: '<p>Lasts until 1 HP is healed.</p>',
+          markers: [{ label: 'OQ.Conditions.paralysis.Label', rulesSummary: 'OQ.Conditions.paralysis.Summary' }],
+        },
+        {
+          name: 'Wasting',
+          img: 'venom.svg',
+          origin: 'Cursed amulet',
+          rulesText: '',
+          markers: [{ label: 'OQ.Conditions.disease.Label', rulesSummary: 'OQ.Conditions.disease.Summary' }],
+        },
+      ]);
+    });
+
+    it('are only those of effects whose icon shows', function () {
+      const protection = record({ name: 'Protection', hasChanges: true });
+      const disabled = { ...venom, name: 'Old venom', active: false, inactiveReason: 'disabled' };
+      const names = icons([protection, disabled, venom, { ...protection, name: 'Shown', showIcon: 2 }]).map(
+        ({ name }) => name,
+      );
+      assert.deepEqual(names, ['Ghoul venom', 'Shown']);
+    });
+
+    it('leave out every effect that carries the defeated status', function () {
+      const deadMarker = record({ id: DEAD_MARKER, name: 'Dead', statuses: ['dead'], showIcon: 2 });
+      const slain = record({ name: 'Slain', statuses: ['prone', 'dead'] });
+      assert.deepEqual(icons([deadMarker, slain]), []);
+    });
+
+    describe('of a standalone marker', function () {
+      const summary = '<p>Close combat: −20 to attack and defend.</p>';
+      const prone = record({ id: PRONE_MARKER, name: 'Prone', statuses: ['prone', 'held'], rulesText: summary });
+      const held = { label: 'OQ.Conditions.held.Label', rulesSummary: 'OQ.Conditions.held.Summary' };
+
+      it('do not repeat the condition its name already tells', function () {
+        assert.deepEqual(icons([prone])[0].markers, [held]);
+      });
+
+      it('name the condition once the marker is renamed, without the summary its rules text holds', function () {
+        const renamed = icons([{ ...prone, name: 'Knocked down by the troll' }])[0];
+        assert.deepEqual(renamed.markers, [{ label: 'OQ.Conditions.prone.Label', rulesSummary: '' }, held]);
+        assert.equal(renamed.rulesText, summary);
+      });
     });
   });
 

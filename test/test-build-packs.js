@@ -7,6 +7,7 @@ import { compilePack } from '@foundryvtt/foundryvtt-cli';
 import { ClassicLevel } from 'classic-level';
 import { validatePackSources } from '../tools/pack-sources.mjs';
 import { cliCalls, closedPack, fakeCli, readLevelDB, readSentinel, runTool } from './helpers/pack-tooling.js';
+import { snapshotDirectory } from './helpers/project-fixtures.js';
 
 const BUILD_PACKS = fileURLToPath(new URL('../tools/build-packs.mjs', import.meta.url));
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -59,6 +60,18 @@ describe('tools/build-packs.mjs', function () {
     assert.equal((await readLevelDB(previous, ITEM_KEY)).name, 'Test Item');
     await assert.rejects(stat(stale), { code: 'ENOENT' });
     assert.equal(await readFile(marker, 'utf8'), 'live');
+  });
+
+  it('Should refuse an unknown argument and leave the existing output alone', async function () {
+    const root = await temporaryProject();
+    await closedPack(join(root, 'build', 'packs', 'gear'), 'Previous');
+    const before = await snapshotDirectory(root);
+
+    const result = await runBuild(root, ['--help']);
+
+    assert.notEqual(result.code, 0);
+    assert.match(result.stderr, /unknown argument '--help'; expected --check or none/);
+    assert.deepEqual(await snapshotDirectory(root), before);
   });
 
   it('Should refuse an open pack through the local fallback when the shared CLI is missing', async function () {

@@ -223,6 +223,8 @@ OQ:
       rounds: Rounds
       worldTime: World time
     Condition: Condition
+    Conditions: Conditions
+    ConditionsHint: A creature has them while the effect is active on it. They change no values.
     ConditionPlaceholder: When it applies, such as STR-based Athletics only
     Conditional: Conditional
     ConditionalHint: >-
@@ -270,12 +272,15 @@ OQ:
     PerMagnitudeHint: The value counts once per point of the cast magnitude, so +1 at magnitude 3 applies +3.
     OtherChanges: Other stored changes not managed by OpenQuest
     OtherChangesHint: Made by a macro or module. They are kept as stored and their behaviour is not guaranteed.
+    OtherStatuses: Other stored statuses
+    OtherStatusesHint: Not OpenQuest conditions, such as Foundry's own Stunned. They are kept until you remove them.
     Role: Role
     Roles:
       none: No role
       applyToRecipient: Apply to recipient
       ownerWhileActive: Owner while active
       thisItem: This item
+    RemoveStatus: Remove status
     RoleHint:
       applyToRecipient: >-
         A template, dormant on this spell: neither the spell nor its owner is affected. A successful cast records it,
@@ -326,6 +331,14 @@ OQ:
       streetwise: Streetwise
       trade: Trade
       unarmed-combat: Unarmed Combat
+    ShowIcon: Show icon
+    ShowIconHint: >-
+      Whether the token and the combat tracker show the icon while the effect works. A marked effect carries a
+      condition or another status; a reminder has no OpenQuest changes.
+    ShowIconOptions:
+      always: Always
+      conditional: When temporary, marked or a reminder
+      never: Never
     ShowRulesText: Show or hide the rules text
     SourceName: Source
     SourceNameHint: Where the effect came from, such as a spell, a blessing or a ruling.

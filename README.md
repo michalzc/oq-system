@@ -80,7 +80,8 @@ The AppV2 sheets and dialogs, the new combat tracker and the pack cleanup are me
 * ~~v0.5 - https://github.com/michalzc/oq-system/issues/138 - Support for V13~~ **Done**
 * ~~v0.5 - https://github.com/michalzc/oq-system/milestone/5. Quality of life improvements.~~ _Postponed_
 * ~~v0.4 - Update to FoundryVTT V12~~ **Done**
-* ~~v0.3 - https://github.com/michalzc/oq-system/milestone/3. SRD content (without bestiary) in compendiums and few QoL features.~~ **Done**
+* ~~v0.3 - https://github.com/michalzc/oq-system/milestone/3. SRD content (without bestiary) in compendiums and few QoL
+  features.~~ **Done**
 * ~~v0.2 - https://github.com/michalzc/oq-system/milestone/2.~~ **Done**
 * ~~v0.1 - Basic character and npc sheets, skill, damage rolls. Skills in compendium.~~ **Done**
 
@@ -261,10 +262,11 @@ Protection and one Fear alternative from the spell compendium through cast cards
 checks the AP change, deterministic effect ids, stored effect sources and receipts, and removes the fixture even when
 the suite fails. The shared runner compares document ids, tokens and open windows before and after and reports any
 difference. The suite records the actor id in the QA fixture record under
-`localStorage['oq-qa-fixtures:oq-dev:oq']` before creating it and clears only its own entry after deletion succeeds. If removing the fixture fails, the error names the leftover actor id and keeps that record for
-retry, so reload and run `tools/qa-fixtures-remove.js` from the dev-world QA recipe. `start-dev test --json` prints one
-report object, and `--fail-fast` stops before a later suite writes. See
-[the dev-world QA skill](.agents/skills/dev-world-qa/SKILL.md) for the workflow and manual recipes.
+`localStorage['oq-qa-fixtures:oq-dev:oq']` before creating it and clears only its own entry after deletion succeeds. If
+removing the fixture fails, the error names the leftover actor id and keeps that record for retry, so reload and run
+`tools/qa-fixtures-remove.js` from the dev-world QA recipe. `start-dev test --json` prints one report object, and
+`--fail-fast` stops before a later suite writes. See [the dev-world QA skill](.agents/skills/dev-world-qa/SKILL.md) for
+the workflow and manual recipes.
 
 `start-dev` defaults to the `oq-dev` world and `foundryvtt-data` at the Git checkout root,
 including from subdirectories. Use `FOUNDRY_WORLD`, `FOUNDRY_PORT`, and `FOUNDRY_DATA_PATH` to override these

@@ -3,6 +3,7 @@ import {
   EFFECT_TARGETS,
   effectTargets,
   roleTransfer,
+  staysOnItem,
   referencedCharacteristics,
   selectorTypes,
   eligibleStates,
@@ -36,6 +37,12 @@ describe('effect-vocabulary.js', function () {
       assert.deepStrictEqual(effectTargets({ system: { role } }, 'Item'), effectTargets({ system: {} }, 'Actor'));
       assert.deepStrictEqual(selectorTypes('skillTest', role), selectorTypes('skillTest'));
       assert.strictEqual(roleTransfer({ transfer: false, system: { role } }), true);
+    });
+
+    it('keeps "this item" definitions and templates on their item, but not passives or effects without a role', function () {
+      const stays = (role) => staysOnItem({ system: { role } });
+      assert.deepStrictEqual(['thisItem', 'applyToRecipient'].map(stays), [true, true]);
+      assert.deepStrictEqual(['ownerWhileActive', undefined].map(stays), [false, false]);
     });
 
     it('offers item effects without a role, stored before v0.9, no targets at all', function () {
