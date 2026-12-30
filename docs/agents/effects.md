@@ -151,6 +151,7 @@ The in-world suite `tools/foundry/roll-dialog.mjs` covers the path from dialog t
 - `effectIcons` supplies the combat tracker's icons and tooltips (`src/module/application/combat-tracker.js`, template
   `applications/combat-tracker/effect-tooltip.hbs`) in place of core's `turn.effects`; it leaves out every effect that
   carries Dead, whatever else it carries, as the tracker shows its combatant as defeated.
+- **Pages:** Conditions (HUD, sources, recipes), Combat (icons, defeated combatants), Actors (Effects list, editor).
 
 ## Adding a field to the cast snapshot
 

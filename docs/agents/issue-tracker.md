@@ -59,6 +59,8 @@ Single-quote text that contains backticks, or pass it from a file with `"$(cat F
 
 - What can start now: `backlog task list --ready`; order and blockers: `backlog task flow -m <milestone>`.
 - Claim: `backlog task edit OQ-N -s "In Progress" -a @<name>`, before any work.
+- A known limit the work leaves behind gets its own ticket (`needs-triage`) before this one is Done; name it in a
+  comment.
 - Finish: check each criterion with `--check-ac`, remove the triage label, set `-s Done`. Commit the `backlog/` changes
   with the ticket's work.
 
