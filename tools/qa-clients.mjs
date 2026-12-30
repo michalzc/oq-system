@@ -1,7 +1,8 @@
 // Drives the Foundry clients of a running `start-dev` session from Node, over the debug port of its Chromium. For
 // in-world QA the MCP is clumsy at: many page reloads, or two clients at once. Import it from a throwaway script
 // (recipe in .agents/skills/dev-world-qa/SKILL.md); it writes nothing to the world except the
-// temporary user of `joinSecondClient`.
+// fixtures of `createFixtures` and the temporary user of `joinSecondClient`.
+import { readFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const DEBUG_URL = 'http://127.0.0.1:9222';
@@ -130,6 +131,28 @@ export async function gmClient() {
     throw new Error('The tab is not a GM in oq-dev');
   }
   return client;
+}
+
+/** Runs a script written for the `evaluate_script` tool of the MCP: one function expression in a file of `tools/`. */
+async function runScript(client, name) {
+  const source = await readFile(new URL(name, import.meta.url), 'utf8');
+  return client.run(source.trim().replace(/;$/, ''));
+}
+
+/**
+ * Creates the linked and unlinked fixtures of `qa-fixtures-create.js` and views their scene.
+ * @param {object} gm the client of `gmClient`
+ * @returns {Promise<{scene: string, combat: string, actors: string[], tokens: Object<string, string>}>} their IDs
+ */
+export async function createFixtures(gm) {
+  const ids = await runScript(gm, 'qa-fixtures-create.js');
+  await gm.viewScene(ids.scene);
+  return ids;
+}
+
+/** Removes the recorded fixtures, also after a reload or a failed creation; call it in a `finally`. */
+export function removeFixtures(gm) {
+  return runScript(gm, 'qa-fixtures-remove.js');
 }
 
 /**

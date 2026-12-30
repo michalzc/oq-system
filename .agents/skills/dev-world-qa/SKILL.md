@@ -149,6 +149,8 @@ later suite writes.
    - Every control of a form the change touches, not only the ones the scenario needs: set each `select`/`input`
      and fire `change` on it while a `window` `error` listener records exceptions. Core listeners that throw on a
      change (see `foundry-dev-docs/foundry-14-notes.md`, Active Effects) leave no console warning and no visible trace.
+   - Each recipe the change adds or edits in `docs/packs/`: follow its steps as written and check that every result it
+     states appears.
    - `list_console_messages` with `types: ["error", "warn"]`: none expected. Errors logged at startup or during a
      reload are also in the `start-dev` log: `grep -F '[browser]' "$LOG"` (trimmed to 12 lines; warnings are not
      printed).
@@ -175,15 +177,19 @@ call per step:
 
 ```js
 const gm = await gmClient(); // the start-dev tab
-const player = await joinSecondClient(gm, { name: 'QA OQ-36 player' }); // a temporary user in its own browser context
+let player;
 try {
+  const ids = await createFixtures(gm); // the recipe above, with its scene viewed
+  player = await joinSecondClient(gm, { name: 'QA OQ-36 player' }); // a temporary user in its own browser context
+  const actorId = ids.actors[0]; // the linked character
   await gm.run(async (id) => game.actors.get(id).update({ name: 'QA renamed' }), actorId); // one JSON argument
   await Promise.all([gm.reload(), player.reload()]); // resolves when the world is ready, on the active scene
-  await gm.viewScene(ids.scene); // back to the fixture scene; `ids` is what qa-fixtures-create.js returned
+  await gm.viewScene(ids.scene); // a reload returns to the active scene
   // Return plain data, never documents.
   console.log(await player.run((id) => game.actors.get(id).name, actorId), gm.problems(), player.problems());
 } finally {
-  await player.leave(); // also deletes the user
+  await player?.leave(); // also deletes the user
+  await removeFixtures(gm);
   gm.close();
 }
 ```

@@ -11,6 +11,7 @@ import { cutOffButtons, squeezedText } from './layout.mjs';
 import { viewedScene } from './viewed-scene.mjs';
 
 const PARALYSED_MARKER = 'oqConditionParal';
+const ABILITY = 'QA stiffness of a very old and very unquiet corpse';
 const text = (element) => element?.textContent.replace(/\s+/g, ' ').trim() ?? '';
 
 export default async function conditionSources({ check, defer, until, section, note }) {
@@ -219,6 +220,8 @@ export default async function conditionSources({ check, defer, until, section, n
     await end(curse, base, 'yes');
     await hudShows('disease', 'off');
     check('and an inherited one the base actor', npc.effects.has(base.id) && otherGoblin.actor.statuses.has('disease'));
+    await otherGoblin.actor.effects.find(({ name }) => name === 'QA venom').delete();
+    await base.delete();
     await closeViews();
     await canvas.tokens.hud.close();
   });
@@ -273,12 +276,9 @@ export default async function conditionSources({ check, defer, until, section, n
     const { actor, name } = token;
     await section(`ability passive, ${name}`, async () => {
       const others = tokens.filter((other) => other !== token);
-      // The other goblin is still paralysed by the venom of the section before.
-      const paralysed = () => others.map((other) => other.actor.statuses.has('paralysis')).join();
-      const before = paralysed();
-      const [ability] = await actor.createEmbeddedDocuments('Item', [{ name: 'QA stiffness', type: 'specialAbility' }]);
+      const [ability] = await actor.createEmbeddedDocuments('Item', [{ name: ABILITY, type: 'specialAbility' }]);
       const passive = await addEffect(ability, {
-        name: 'QA rigor',
+        name: 'QA rigor of the unquiet dead of the old barrow',
         statuses: ['paralysis'],
         system: { role: 'ownerWhileActive' },
       });
@@ -293,6 +293,12 @@ export default async function conditionSources({ check, defer, until, section, n
       const view = await viewOpen(actor, 'paralysis');
       const theSwitch = (position) =>
         rowOf(view, passive)?.querySelector(`[data-action=toggleEffect]:has(.fa-toggle-${position})`);
+      const squeezed = squeezedText(view.element);
+      check(`${name}: no text beside the switch is squeezed`, !squeezed, squeezed);
+      const cutOff = cutOffButtons(view.element, [theSwitch('on')]);
+      check(`${name}: the switch is visible`, !cutOff, cutOff);
+      const { scrollWidth, clientWidth } = view.element.querySelector('.dialog-body');
+      check(`${name}: the row fits the view`, scrollWidth <= clientWidth, `${scrollWidth} in ${clientWidth}`);
       theSwitch('on').click();
       await hudShows('paralysis', 'off');
       await until(() => theSwitch('off'), 5000, 'the switched-off passive');
@@ -311,7 +317,7 @@ export default async function conditionSources({ check, defer, until, section, n
       check(`${name}: switching on restores it`, actor.statuses.has('paralysis'));
       check(
         `${name}: other tokens are not affected`,
-        paralysed() === before && others.every((other) => !other.actor.items.has(ability.id)),
+        others.every((other) => !other.actor.statuses.has('paralysis') && !other.actor.items.has(ability.id)),
       );
       await actor.sheet.close({ animate: false });
       await ability.delete();

@@ -5,12 +5,12 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-25T01:34:01Z'
-updated_date: '2026-12-30T20:18:50Z'
+updated_date: '2026-12-30T20:29:17Z'
 field_updated_at:
   status: '2026-12-30T20:18:50.258Z'
   assignee: '2026-12-30T20:09:37.543Z'
-  content: '2026-12-30T20:18:50.258Z'
   labels: '2026-12-30T20:18:50.258Z'
+  content: '2026-12-30T20:29:17.305Z'
 labels:
   - chunk:Cnd2
 milestone: m-5
@@ -83,6 +83,14 @@ Browser suites: condition-sources 83/83, item-passives 69/69, effect-editor 62/6
 Review (standards and spec, against master): the switch now shows its real position on every passive row, also of an ineligible or expired one, and uses the shared `toggleEffect` handler; the recipe no longer sends the reader to the HUD to switch a passive on again. The switch works both ways in the view, although the spec lists only switching off.
 
 Known limit, not changed: an item effect without a role that transfers (made before v0.9 or by a macro) counts as a source and has the switch, but the actor sheet's "Effects from items" does not list it. Once it is switched off and the view is closed, switch it on again on the item's sheet.
+
+---
+
+created: 2026-12-30T20:29:17Z
+
+---
+
+The known limit above, transferring item effects without a role missing from the actor sheet, is OQ-119. The undine recipe was followed as written in-world on 2026-12-30 (unlinked NPC token): every stated result appeared.
 
 ---
 <!-- COMMENTS:END -->
