@@ -1,12 +1,13 @@
 import { ConditionPalette } from '../consts/conditions-config.js';
-import { deleteEffectAfterConfirmation, editEffect } from '../sheet/effect/effect-list-actions.js';
+import { deleteEffectAfterConfirmation, editEffect, toggleEffect } from '../sheet/effect/effect-list-actions.js';
 import { conditionOf, hasStandaloneMarker, isPaletteCondition } from '../utils/condition-sources.js';
 import { OQLiveActorDialog } from './actor-dialog.js';
 
 /**
  * The condition sources view: what supplies one condition of one actor, and the effects that carry it without working,
- * with their reason. Its actions need the right to edit the actor; anyone else only reads it. It is re-rendered when
- * the actor, its effects or its items change. An item's passive can be opened here, not ended.
+ * with their reason. Its actions need the right to edit the actor, which is also the right to edit its items; anyone
+ * else only reads it. It is re-rendered when the actor, its effects or its items change. An item's passive is not ended
+ * here but switched off, and on again: it stays on its item.
  */
 export class ConditionSourcesDialog extends OQLiveActorDialog {
   static DEFAULT_OPTIONS = {
@@ -15,6 +16,7 @@ export class ConditionSourcesDialog extends OQLiveActorDialog {
     actions: {
       editEffect: ConditionSourcesDialog.onEditEffect,
       endEffect: deleteEffectAfterConfirmation,
+      toggleEffect,
       addMarker: ConditionSourcesDialog.onAddMarker,
       removeMarker: ConditionSourcesDialog.onRemoveMarker,
     },
@@ -73,13 +75,14 @@ export class ConditionSourcesDialog extends OQLiveActorDialog {
   /** @param {import('../utils/condition-sources.js').ConditionCarrier[]} carriers */
   async #prepareRows(carriers) {
     return Promise.all(
-      carriers.map(async ({ id, name, img, sourceName, kind, owner, inactiveReason, rulesText }) => ({
+      carriers.map(async ({ id, name, img, sourceName, kind, owner, disabled, inactiveReason, rulesText }) => ({
         id,
         itemId: owner.id,
         name,
         img,
         sourceName,
         kind,
+        disabled,
         kindLabel: game.i18n.format(`OQ.Conditions.Kinds.${kind}`, { item: owner.name }),
         reasonLabel: inactiveReason && `OQ.Conditions.InactiveReasons.${inactiveReason}`,
         // Secret blocks show only to the actor's owners.

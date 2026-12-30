@@ -59,6 +59,8 @@ OQ:
     RemoveMarker: Remove the standalone marker
     Sources: Sources
     SourcesTitle: '{condition}: {name}'
+    SwitchOffPassive: Switch this effect off on its item
+    SwitchOnPassive: Switch this effect on again on its item
     blind:
       Label: Blinded
       Summary: >-
