@@ -63,8 +63,9 @@ The pure rules live in four modules of `src/module/utils/`. Of these four, each 
   `OQBaseActor#followMaximums` once (`src/module/document/owning-actor.js`). Preparation never moves points, nor does
   creating an actor with items or changing the base actor of an unlinked token. A `modifyBatch` combining an item or
   effect change with an HP or MP write on the same actor is not supported: core stores the whole batch before the
-  callbacks of its first result, so `followMaximums` can overwrite the batch's points. Tests: `test/test-maximum-transitions.js`
-  (in the order of core's operations) and the arithmetic in `test/test-resource-points.js`.
+  callbacks of its first result, so `followMaximums` can overwrite the batch's points. Tests:
+  `test/test-maximum-transitions.js` (in the order of core's operations) and the arithmetic in
+  `test/test-resource-points.js`.
 
 ## Adding a change target
 
@@ -143,6 +144,20 @@ The in-world suite `tools/foundry/roll-dialog.mjs` covers the path from dialog t
 - `effectIcons` supplies the combat tracker's icons and tooltips (`src/module/application/combat-tracker.js`, template
   `applications/combat-tracker/effect-tooltip.hbs`) in place of core's `turn.effects`; it leaves out every effect that
   carries Dead, whatever else it carries, as the tracker shows its combatant as defeated.
+
+## Adding a field to the cast snapshot
+
+A template's data reaches the recipient only through the snapshot, so each of these in `applied-effects.js` has to know
+a new field:
+
+- `resolveTemplate` records it, copied and resolved at the cast magnitude.
+- `isValidTemplateEntry` refuses a malformed value and accepts an absent one: cards made before the field stay
+  applicable under the same `SNAPSHOT_VERSION`.
+- `appliedEffectData` writes it to the applied effect, with a default for those older cards.
+
+Then show it in the review dialog (`entryContext` in `apply-effect-dialog.js`) and name it on the Magic page, among what
+the card records and what the dialog shows. The recheck at confirmation needs nothing: it compares an effect marked to
+end or replace by all its stored data.
 
 ## Applying a template
 

@@ -17,12 +17,15 @@ with data reads and screenshots.
 The suites configured in `flake.nix` run through the shared foundry-dev runner against a ready `oq-dev` session:
 
 ```sh
-start-dev test --json
+start-dev test
 # Outside the shell:
-nix run .#start-dev -- test --json
-# More detail, or one suite:
+nix run .#start-dev -- test
+# One suite, listing its passed checks and notes too:
 start-dev test --suite=roll-dialog --verbose
 ```
+
+Plain output is one line per suite, with the failed checks. `--json` is one line of about 20 KB: write it to a file and
+read fields from it with a script.
 
 Each suite's header comment says what it covers; keep that description there only. Extend a suite for a change it covers
 instead of driving the dialogs by hand:
@@ -163,8 +166,9 @@ reload and run it again to retry.
 
 ## Recipe: several reloads or two clients
 
-For a sequence with a reload between steps, or a GM and a player at once, write a throwaway Node script in the scratchpad
-over [tools/qa-clients.mjs](../../../tools/qa-clients.mjs) (import it by absolute path) instead of one MCP call per step:
+For a sequence with a reload between steps, or a GM and a player at once, write a throwaway Node script in the
+scratchpad over [tools/qa-clients.mjs](../../../tools/qa-clients.mjs) (import it by absolute path) instead of one MCP
+call per step:
 
 ```js
 const gm = await gmClient(); // the start-dev tab
@@ -199,7 +203,8 @@ The editor's toolbar adds about a hundred `data-action`s, so use these selectors
 4. `button[type=submit]` saves and closes the editor; check `effect.toObject().system.changes`.
 
 For fixtures the editor is not under test for, `createEmbeddedDocuments('ActiveEffect', [{ name, system: { role,
-sourceName, changes: [{ key: '', target, type, value, phase: 'initial' }] } }])` is faster; give `role` only on item effects.
+sourceName, changes: [{ key: '', target, type, value, phase: 'initial' }] } }])` is faster; give `role` only on item
+effects.
 
 ## More recipes
 
@@ -215,8 +220,8 @@ sourceName, changes: [{ key: '', target, type, value, phase: 'initial' }] } }])`
 - On a fresh unlinked token named like its actor, effects or items created in one batch appear until reload, then
   disappear (`foundry-dev-docs/foundry-14-notes.md`, Unlinked tokens). Create them one per call, or use the fixtures
   recipe (`docs/foundry-v14-notes.md`, Unlinked tokens).
-- Give a fixture weapon a `correspondingSkill` the actor has: the NPC sheet, and the character's Combat tab, list weapons
-  only under their skill.
+- Give a fixture weapon a `correspondingSkill` the actor has: the NPC sheet, and the character's Combat tab, list
+  weapons only under their skill.
 - Documents created in one batch come back, and sit in their collection, in any order. Look them up by name, and sort
   before comparing lists.
 - "Vision unchanged" passes vacuously where tokens have no vision source, as on the default `oq-dev` scene. Test on a
@@ -236,7 +241,13 @@ sourceName, changes: [{ key: '', target, type, value, phase: 'initial' }] } }])`
   the sheet: query inputs again afterwards.
 - Find an open dialog by class and document, not by a guessed id (ids embed the document, e.g.
   `TemporaryPointsDialog-Actor-<id>-mp`):
-  `[...foundry.applications.instances.values()].find((a) => a.constructor.name === 'TemporaryPointsDialog' && a.actor === actor)`.
+
+  ```js
+  [...foundry.applications.instances.values()].find(
+    (app) => app.constructor.name === 'TemporaryPointsDialog' && app.actor === actor,
+  );
+  ```
+
 - After a browser restart, page ids change: call `list_pages` again.
 - `resize_page` resizes the user's real browser window, and the window manager overrides the size it asks for (a
   1400×900 request left a 513 px wide page at a new device pixel ratio). Size screenshots with `emulate`, which

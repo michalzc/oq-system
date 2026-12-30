@@ -378,9 +378,7 @@ export function applicationPlan({
         name: effect.name,
         rulesText: effect.description ?? '',
         state: effectState(effect),
-        statuses: [...(effect.statuses ?? [])],
-        // Preserve the reviewed values even if the actor updates the same objects in place.
-        system: structuredClone(effect.system),
+        source: reviewedSource(effect),
         duplicate: templates.some((entry) => (templateKey && templateKey === entry.key) || effect.name === entry.name),
       };
     });
@@ -478,6 +476,16 @@ export function revalidateApplication(confirmed, fresh, permitted) {
     current.delete(effect.id);
   }
   return current.size ? 'needsReview' : 'ready';
+}
+
+/**
+ * All of an effect's plain data but its save statistics, for `sameDetails`: whatever changed after the review counts,
+ * so a new field needs no entry here. A copy, as the actor may update the same objects in place.
+ */
+function reviewedSource(effect) {
+  const source = structuredClone(effect);
+  delete source._stats;
+  return source;
 }
 
 function sameDetails(before, after) {

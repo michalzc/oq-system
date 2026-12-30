@@ -7,7 +7,8 @@ verifies Foundry 14; the development environment pins Foundry 14.368 and Node.js
 
 - Both actor sheets and all six item sheets use the v2 document sheet classes with `HandlebarsApplicationMixin`.
 - All five dialogs use `ApplicationV2` or `DialogV2`.
-- `OQCombatTracker` extends Foundry's v2 `CombatTracker`, with owned templates and declarations before every round (C10).
+- `OQCombatTracker` extends Foundry's v2 `CombatTracker`, with owned templates and declarations before every round
+  (C10).
 - No AppV1 classes, legacy application lifecycle methods or jQuery usage remain in the system code.
 - C1–C10 are complete. C8 uses the permitted forced light theme; dark-theme support and CSS layers are optional
   future improvements.
@@ -486,13 +487,13 @@ version X until it is removed in version Y.
     The actor sheets retain the light parchment theme (C8). AppV2 windows don't get core's AppV1 content styles, so the
     ones the layout relied on are restored: field height, input padding, headings and `.flexrow` alignment
     (`appv1-layout.less`, shared with the dialogs) and tab spacing.
-    Validated on Foundry 14.368 against screenshots of the AppV1 sheets: both actor types and all tabs, header, attribute,
-    characteristic, money and initiative fields, HP/MP adjustment and clamping, skill advancement (including a negative
-    entry setting the total), quantity, item states, adding, editing and deleting items, test and damage rolls with and
-    without dialogs, send to chat, the attributes, characteristics and short-description dialogs, money consolidation,
-    NPC characteristic rolls, rich-text saving and enriched links, world, compendium, same-sheet and folder drops,
-    unlinked token sheets, focus and scroll restoration, and read-only controls and actions. Lint, build and all 36
-    unit tests pass.
+    Validated on Foundry 14.368 against screenshots of the AppV1 sheets: both actor types and all tabs, header,
+    attribute, characteristic, money and initiative fields, HP/MP adjustment and clamping, skill advancement (including
+    a negative entry setting the total), quantity, item states, adding, editing and deleting items, test and damage
+    rolls with and without dialogs, send to chat, the attributes, characteristics and short-description dialogs, money
+    consolidation, NPC characteristic rolls, rich-text saving and enriched links, world, compendium, same-sheet and
+    folder drops, unlinked token sheets, focus and scroll restoration, and read-only controls and actions. Lint, build
+    and all 36 unit tests pass.
   - [x] **Part 3 — Dialogs:** forms and dialogs → `ApplicationV2`, or `foundry.applications.api.DialogV2.input/prompt`
     for the simple ones: test-roll, damage-roll, attributes, characteristics, short description.
     The test and damage roll dialogs are `DialogV2.wait` prompts (`roll-dialog.js`) that return the chosen options;

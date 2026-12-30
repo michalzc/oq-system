@@ -22,7 +22,7 @@ yarn verify:build     # isolated Vite build and pack compile in temp: checks man
 yarn build:docs       # regenerate journal sources in src/packs/ from docs/packs/ HTML; not part of build, commit output
 yarn build:docs --wrap # same, wrapping docs/packs/ lines over 120 columns first
 yarn check:docs       # fail if the committed journal sources differ from what build:docs would write (CI runs it)
-yarn check:docs:links # validate Markdown links, heading anchors and Foundry source references (dev shell checks sources)
+yarn check:docs:links # validate Markdown links, heading anchors, line width and Foundry source references (dev shell checks sources)
 yarn dev              # watch mode for code/styles/meta/public assets; removes stale generated output, never rebuilds packs
 yarn clean            # remove build/; refuses while packs are open or unchecked (stop Foundry and the watcher first)
 yarn lint             # eslint JS + stylelint Less + eslint on Handlebars templates, --max-warnings 0
@@ -37,11 +37,12 @@ OQ_TEST_LOGS=1 npx mocha test/test-migrations.js   # keep the system's own log l
 ```
 
 Before submitting changes, run `yarn test:quiet`, `yarn lint`, `yarn build:quiet` and `yarn verify:build` (use
-`yarn test` and `yarn build` for full output), and `yarn check:docs` after editing `docs/packs/`. Foundry need not be stopped:
-once the world is left for Setup (Return to Setup), `yarn build` runs; while the dev world runs, `yarn check:packs` and
-`yarn build:code` stand in for it; under `start-dev --watch` the watcher builds the code and Vite refuses
-`yarn build:code`, so use `start-dev reload`. A pre-commit hook refuses commits on `master`, then runs lint-staged (eslint
---fix, stylelint, prettier, check:docs, check:docs:links). Prettier: single quotes, trailing commas, 120 columns.
+`yarn test` and `yarn build` for full output), and `yarn check:docs` after editing `docs/packs/`. Foundry need not be
+stopped: once the world is left for Setup (Return to Setup), `yarn build` runs; while the dev world runs,
+`yarn check:packs` and `yarn build:code` stand in for it; under `start-dev --watch` the watcher builds the code and Vite
+refuses `yarn build:code`, so use `start-dev reload`. A pre-commit hook refuses commits on `master`, then runs
+lint-staged (eslint --fix, stylelint, prettier, check:docs, check:docs:links). Prettier: single quotes, trailing commas,
+120 columns.
 
 The optional Nix shell (`direnv allow` / `nix develop`) comes from the shared
 [`michalzc/foundry-dev`](https://github.com/michalzc/foundry-dev) flake (read its README before changing `flake.nix`).
@@ -118,8 +119,9 @@ has handlers per document name (`Actor`, `Item`, `Token`, ...) receiving the doc
 `remove`, `parent`, `worldActor`, and returning the changes (or `{}`). They run on world documents (with embedded ones)
 and world compendia; system compendia are rebuilt from `src/packs/`, so fix those sources directly. Sources are taken
 after load, so a data model's `migrateData` has already converted them; actor deltas (`ObjectField`) are not. Add tests
-to `test/test-migrations.js`; runner tests pass the migrations they run to `applyPendingMigrations` (only the tests of its
-default run the registered list), so registering one leaves the others alone. **Never edit a released migration** — add a new one.
+to `test/test-migrations.js`; runner tests pass the migrations they run to `applyPendingMigrations` (only the tests of
+its default run the registered list), so registering one leaves the others alone. **Never edit a released migration** —
+add a new one.
 
 ## Compendium content
 
@@ -141,8 +143,8 @@ references; `test/test-legacy-icons.js` checks they match the themed set.
 Mocha with Node `assert` / `expect.js`, run in plain Node without Foundry. Tests import pure modules from
 `src/module/` and stub the globals they need (e.g. `globalThis.CONFIG = { OQ: { RollConfig } }`), so logic meant to
 be tested should stay free of direct Foundry API calls at import time. Take stubs of Foundry classes from
-`test/helpers/foundry.js`: item classes keep the first `Item` stub loaded in a mocha run as their base. Recovery code follows
-`CODING_STANDARDS.md` (Recovery keeps state until success); its tests exercise each failure path named there.
+`test/helpers/foundry.js`: item classes keep the first `Item` stub loaded in a mocha run as their base. Recovery code
+follows `CODING_STANDARDS.md` (Recovery keeps state until success); its tests exercise each failure path named there.
 
 ## Agent skills
 
@@ -154,7 +156,8 @@ prompt, which must report a result for each of its sections.
 ### Issue tracker
 
 Issues and specs live in Backlog.md (`backlog/`, changed only through the `backlog` CLI). See
-`docs/agents/issue-tracker.md` for this repo's conventions.
+`docs/agents/issue-tracker.md` for this repo's conventions. Read a ticket with `yarn -s ticket OQ-<N>`: the tracker's
+own view without the dependency graph, which is about half of it.
 
 ### Triage labels
 

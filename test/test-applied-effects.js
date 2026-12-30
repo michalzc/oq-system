@@ -698,14 +698,35 @@ describe('applied-effects', function () {
       }
     });
 
-    it('requires review when the conditions of a marked effect changed', function () {
-      const withStatuses = (statuses) => [...review.effects.slice(0, 2), { ...review.effects[2], statuses }];
-      const decisions = { key: 'alongside', name: 'replace', other: 'end' };
-      const confirmed = plan({ ...review, effects: withStatuses(['paralysis']), decisions });
-      const check = (statuses) =>
-        revalidateApplication(confirmed, plan({ ...review, effects: withStatuses(statuses) }), true);
-      assert.strictEqual(check(['paralysis']), 'ready');
-      assert.strictEqual(check(['dead']), 'needsReview');
+    it('requires review when any stored field of a marked effect changed, whatever the field', function () {
+      const stored = {
+        ...review.effects[2],
+        statuses: ['paralysis'],
+        img: 'a.svg',
+        showIcon: 1,
+        anyLaterField: { deep: 1 },
+        _stats: { modifiedTime: 1 },
+      };
+      const planWith = (changes) =>
+        plan({
+          ...review,
+          effects: [...review.effects.slice(0, 2), { ...stored, ...changes }],
+          decisions: { key: 'alongside', name: 'replace', other: 'end' },
+        });
+      const confirmed = planWith({});
+      const check = (changes) => revalidateApplication(confirmed, planWith(changes), true);
+      assert.strictEqual(check({}), 'ready');
+      assert.strictEqual(check({ _stats: { modifiedTime: 2 } }), 'ready');
+      for (const changes of [
+        { statuses: ['dead'] },
+        { img: 'b.svg' },
+        { showIcon: 2 },
+        { disabled: true },
+        { description: 'Other rules' },
+        { anyLaterField: { deep: 2 } },
+      ]) {
+        assert.strictEqual(check(changes), 'needsReview', JSON.stringify(changes));
+      }
     });
 
     it('ignores order and unrelated removals but rechecks new effects and lost duplicates', function () {

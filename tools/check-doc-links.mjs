@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Validate documentation relative links, heading anchors and Foundry source references.
+// Validate documentation relative links, heading anchors, Foundry source references and line width.
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkDocumentation } from './doc-links.mjs';

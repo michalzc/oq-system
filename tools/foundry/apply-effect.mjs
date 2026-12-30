@@ -3,6 +3,8 @@
 // effect buttons and dialogs, checks their effects, deterministic ids and receipts, that a double-clicked Confirm
 // writes once and stays visible beside content taller than the screen, and removes the fixture even after a failure.
 // The shared runner compares the world before and after.
+// `yarn test` also runs this suite against the mock of test/test-qa-effect-suite.js, which knows only what these
+// sections use: put a check that needs more of Foundry in another suite.
 import { appliedEffectId, castSnapshot } from '../../src/module/utils/applied-effects.js';
 import { castCards } from './cast-cards.mjs';
 import { assertSession, fixtureActors } from './fixture-actors.mjs';
