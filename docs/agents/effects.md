@@ -146,7 +146,8 @@ The in-world suite `tools/foundry/roll-dialog.mjs` covers the path from dialog t
   actor and status, also one outside the palette. It is opened by `OQTokenHUD` (`token-hud.js`, beside it), by the
   sheet's chips and row conditions, and by `OQBaseActor#toggleStatusEffect` when a condition is switched off and other
   sources remain, marker or not, which covers the tracker's defeated toggle. It ends effects through
-  `effect-list-actions.js`. Item passives are listed and can be opened. The in-world suite is
+  `effect-list-actions.js`. An item
+  passive is never ended there: its switch (`disabled`) is written on the item's effect. The in-world suite is
   `tools/foundry/condition-sources.mjs`.
 - `effectIcons` supplies the combat tracker's icons and tooltips (`src/module/application/combat-tracker.js`, template
   `applications/combat-tracker/effect-tooltip.hbs`) in place of core's `turn.effects`; it leaves out every effect that

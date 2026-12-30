@@ -1,12 +1,13 @@
 import { ConditionPalette } from '../consts/conditions-config.js';
-import { deleteEffectAfterConfirmation, editEffect } from '../sheet/effect/effect-list-actions.js';
+import { deleteEffectAfterConfirmation, editEffect, effectFromElement } from '../sheet/effect/effect-list-actions.js';
 import { conditionOf, hasStandaloneMarker, isPaletteCondition } from '../utils/condition-sources.js';
 import { OQLiveActorDialog } from './actor-dialog.js';
 
 /**
  * The condition sources view: what supplies one condition of one actor, and the effects that carry it without working,
- * with their reason. Its actions need the right to edit the actor; anyone else only reads it. It is re-rendered when
- * the actor, its effects or its items change. An item's passive can be opened here, not ended.
+ * with their reason. Its actions need the right to edit the actor, which is also the right to edit its items; anyone
+ * else only reads it. It is re-rendered when the actor, its effects or its items change. An item's passive is not ended
+ * here but switched off, and on again: it stays on its item.
  */
 export class ConditionSourcesDialog extends OQLiveActorDialog {
   static DEFAULT_OPTIONS = {
@@ -15,6 +16,8 @@ export class ConditionSourcesDialog extends OQLiveActorDialog {
     actions: {
       editEffect: ConditionSourcesDialog.onEditEffect,
       endEffect: deleteEffectAfterConfirmation,
+      switchOffPassive: ConditionSourcesDialog.onSwitchOffPassive,
+      switchOnPassive: ConditionSourcesDialog.onSwitchOnPassive,
       addMarker: ConditionSourcesDialog.onAddMarker,
       removeMarker: ConditionSourcesDialog.onRemoveMarker,
     },
@@ -80,6 +83,9 @@ export class ConditionSourcesDialog extends OQLiveActorDialog {
         img,
         sourceName,
         kind,
+        // An ineligible or expired passive has no switch here: neither position would make it work.
+        switchedOff: inactiveReason === 'disabled',
+        switchable: kind === 'itemPassive' && (!inactiveReason || inactiveReason === 'disabled'),
         kindLabel: game.i18n.format(`OQ.Conditions.Kinds.${kind}`, { item: owner.name }),
         reasonLabel: inactiveReason && `OQ.Conditions.InactiveReasons.${inactiveReason}`,
         // Secret blocks show only to the actor's owners.
@@ -99,6 +105,14 @@ export class ConditionSourcesDialog extends OQLiveActorDialog {
 
   static onEditEffect(event, target) {
     if (this.isEditable) editEffect.call(this, event, target);
+  }
+
+  static async onSwitchOffPassive(event, target) {
+    if (this.isEditable) await effectFromElement(this, target)?.update({ disabled: true });
+  }
+
+  static async onSwitchOnPassive(event, target) {
+    if (this.isEditable) await effectFromElement(this, target)?.update({ disabled: false });
   }
 
   static async onAddMarker() {

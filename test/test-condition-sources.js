@@ -94,6 +94,18 @@ describe('Condition sources', function () {
       );
     });
 
+    it('names the item of an inactive passive: switched off, or suppressed by the state of its item', function () {
+      for (const inactiveReason of ['disabled', 'suppressed']) {
+        const { sources, inactive } = sourcesOf([{ ...curse, active: false, inactiveReason }], 'disease');
+        assert.deepEqual(sources, [], inactiveReason);
+        assert.equal(inactive.length, 1);
+        assert.deepEqual(
+          [inactive[0].kind, inactive[0].owner.name, inactive[0].inactiveReason],
+          ['itemPassive', 'Cursed amulet', inactiveReason],
+        );
+      }
+    });
+
     it('lists stored statuses outside the palette after it, under their status ID and the icon of the effect', function () {
       const stunned = record({ name: 'Stunned', img: 'icons/svg/daze.svg', statuses: ['stun'] });
       const conditions = conditionSources(ConditionPalette, [stunned]);
@@ -315,6 +327,15 @@ describe('Condition sources', function () {
         assert.equal(click([inactive]), 'create', inactiveReason);
         assert.deepEqual(state([inactive, paralysedMarker]), { state: 'standalone', count: 1 }, inactiveReason);
         assert.deepEqual(state([inactive, spiderBite]), { state: 'sourceBacked', count: 1 }, inactiveReason);
+      }
+    });
+
+    it('does not count a passive that is switched off or whose item is in no eligible state', function () {
+      for (const inactiveReason of ['disabled', 'suppressed']) {
+        const inactive = { ...curse, active: false, inactiveReason };
+        assert.deepEqual(state([inactive], 'disease'), { state: 'off', count: 0 }, inactiveReason);
+        const cough = record({ statuses: ['disease'] });
+        assert.deepEqual(state([inactive, cough], 'disease'), { state: 'sourceBacked', count: 1 }, inactiveReason);
       }
     });
 

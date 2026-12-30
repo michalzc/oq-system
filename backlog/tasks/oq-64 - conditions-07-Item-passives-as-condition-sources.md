@@ -1,12 +1,15 @@
 ---
 id: OQ-64
 title: 'conditions 07: Item passives as condition sources'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-25T01:34:01Z'
-updated_date: '2026-12-25T01:35:27Z'
+updated_date: '2026-12-30T20:09:37Z'
 field_updated_at:
   content: '2026-12-25T01:35:27.641Z'
+  status: '2026-12-30T20:09:37.543Z'
+  assignee: '2026-12-30T20:09:37.543Z'
 labels:
   - chunk:Cnd2
   - ready-for-agent
@@ -20,6 +23,9 @@ ordinal: 64000
 workflow_history:
   - at: '2026-12-25T01:34:03Z'
     status: To Do
+  - at: '2026-12-30T20:09:37Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

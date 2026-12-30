@@ -16,6 +16,14 @@
       {{else if (eq source.kind 'actorEffect')}}
         <a data-action="endEffect" data-tooltip="{{ localize 'OQ.Conditions.EndEffect' }}"
            aria-label="{{ localize 'OQ.Conditions.EndEffect' }}"><i class="fas fa-trash"></i></a>
+      {{else if source.switchable}}
+        {{#if source.switchedOff}}
+          <a data-action="switchOnPassive" data-tooltip="{{ localize 'OQ.Conditions.SwitchOnPassive' }}"
+             aria-label="{{ localize 'OQ.Conditions.SwitchOnPassive' }}"><i class="fas fa-toggle-off"></i></a>
+        {{else}}
+          <a data-action="switchOffPassive" data-tooltip="{{ localize 'OQ.Conditions.SwitchOffPassive' }}"
+             aria-label="{{ localize 'OQ.Conditions.SwitchOffPassive' }}"><i class="fas fa-toggle-on"></i></a>
+        {{/if}}
       {{/if}}
     </div>
   {{/if}}

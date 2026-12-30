@@ -237,8 +237,8 @@ pages:
             condition, with its icon and name. Hover over a chip to read the condition's rules summary and what supplies it:
             its standalone marker, another effect in the list, or an effect of one of the actor's items,
             with the item's name. A condition supplied by several effects has one chip. Click a chip to open the condition's
-            sources, where you can read them and, if you can edit the actor, open them and end those that
-            do not come from an item; see <em>Condition sources</em> on the <em>Conditions</em> page.</p>
+            sources, where you can read them and, if you can edit the actor, open them, end them or,
+            when they come from an item, switch them off; see <em>Condition sources</em> on the <em>Conditions</em> page.</p>
         <p>The conditions an effect carries are shown under its row; clicking one opens its sources too. A disabled effect still
             shows them there, but supplies no chip. A status that is not one of the OpenQuest conditions, such as one stored by
             an earlier version of the system, is shown under its stored ID (<code>stun</code>) with the effect's own icon. See
@@ -1206,7 +1206,7 @@ pages:
         <p>The GM's skull button marks a combatant defeated and adds the standalone Dead marker to its actor; clicking it again
             clears both. If another active effect still supplies Dead, the combatant stays defeated and the <strong>condition
             sources</strong> window opens. It lists every effect that supplies Dead with its rules text, and lets you open or
-            end each one, except the effect of an item, which it only opens. The combatant is back once no source supplies Dead
+            end each one; the effect of an item is switched off instead. The combatant is back once no source supplies Dead
             any more. See <em>Condition sources</em> on the <em>Conditions</em> page.</p>
 
         <h3>Special cases</h3>
@@ -1305,7 +1305,7 @@ pages:
         <ul>
             <li>from the token HUD, as described above;</li>
             <li>from the actor sheet, by clicking a chip of the condition summary or a condition under an effect's row. The
-                latter also reaches a condition that only disabled effects carry;</li>
+                latter also reaches a condition that only disabled effects, or effects of items not in use, carry;</li>
             <li>by removing the standalone marker while other effects still supply the condition, for example with the skull
                 button of the combat tracker: the window then opens by itself.</li>
         </ul>
@@ -1313,8 +1313,12 @@ pages:
         <ul>
             <li>The <strong>edit</strong> icon opens the effect in the effect editor.</li>
             <li>The <strong>trash</strong> icon ends the effect: it is deleted after you confirm. On the standalone marker it
-                removes the marker at once. The effect of an item has no trash icon here: open it, or change it on the
-                item.</li>
+                removes the marker at once.</li>
+            <li>The effect of an item, such as a special ability or a readied amulet, has a <strong>switch</strong> instead of a
+                trash icon. Switching it off suspends the effect and keeps both it and the item. It moves to <strong>Not
+                active</strong> as <em>Disabled</em>, where you can switch it on again. An effect that is switched on while its
+                item is in no eligible state is listed there too, without a switch: change the item's state to make it
+                work.</li>
             <li><strong>Add standalone marker</strong> marks the condition in addition to its other sources.</li>
         </ul>
         <p>When two effects paralyse a creature and you end one, it stays Paralysed and the number in the HUD drops from 2 to 1;
@@ -1468,6 +1472,24 @@ pages:
         <p>The victim's effects now open with a Paralysed chip, whose tooltip names the venom. Delete the effect when the time
             is up or when healing really restores a Hit Point; healing that restores none does not end it. A creature paralysed
             by something else as well stays Paralysed until that source ends too.</p>
+
+        <h3>Recipe: a creature ability that supplies a condition</h3>
+        <p>An elemental lying next to its own element is almost invisible: the SRD gives it the equivalent of a 90% Deception.
+            To show that on an undine's token while it lies in a pool, you can rule that it carries the Invisible condition:</p>
+        <ol>
+            <li>Create an item of type Special Ability, name it <em>Almost invisible</em> and give it to the undine.</li>
+            <li>Click <strong>Add effect</strong> in its Effects section and name the effect <em>Hidden in water</em>. Write in
+                its rules text that the undine has the equivalent of a 90% Deception while it lies in water.</li>
+            <li>Tick <strong>Invisible</strong> under <strong>Conditions</strong>, add no changes and click <strong>Submit
+                Changes</strong>. The undine is Invisible at once: the token and the combat tracker show the effect's icon, and
+                the token HUD shows Invisible with the number 1.</li>
+            <li>When the undine leaves the pool, click Invisible in the HUD and switch the effect off in the condition sources.
+                The condition clears and the ability stays. Switch the effect on again, there or on the undine's sheet, when it
+                returns to the water.</li>
+        </ol>
+        <p>An amulet that makes its bearer Diseased works the same way as an item of type Equipment, but its effect also follows
+            the item's state: it supplies the condition while the amulet is <em>Readied</em>, and stops when you store it. See
+            <em>Owner passives</em> on the <em>Items</em> page.</p>
 
         <h3>Recipe: Demoralise</h3>
         <p>Demoralise halves combat skills and forbids offensive spells. Apply it from the card of the cast (see <em>Applying an

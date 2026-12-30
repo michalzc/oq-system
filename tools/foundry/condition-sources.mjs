@@ -2,9 +2,10 @@
 // linked character and two unlinked tokens of one NPC on a temporary scene the canvas shows meanwhile. The three HUD
 // states with their badges, left and right clicks, and that the HUD follows effect and item changes. The view: its
 // rows, inactive records with their reason, ending a source with and without confirming, the standalone marker, opened
-// rules texts across a re-render, and that ending a source reaches no other token; a view reopened
-// while closing, and a confirmation whose effect is already gone. The sheet's chips and row conditions, and unmarking
-// defeated in the tracker. Real reloads and a player's client are not covered.
+// rules texts across a re-render, and that ending a source reaches no other token; a view reopened while closing, and a
+// confirmation whose effect is already gone. Passives of items: of an amulet in and out of its eligible states, and of
+// an ability switched off and on from the view. The sheet's chips and row conditions, and unmarking defeated in the
+// tracker. Real reloads and a player's client are not covered.
 import { fixtureActors } from './fixture-actors.mjs';
 import { cutOffButtons, squeezedText } from './layout.mjs';
 import { viewedScene } from './viewed-scene.mjs';
@@ -63,6 +64,8 @@ export default async function conditionSources({ check, defer, until, section, n
   };
   const hudShows = (statusId, state) =>
     until(() => shown(statusId) === state, 5000, `${statusId} as ${state} on the HUD; it is ${shown(statusId)}`);
+  /** The number of effect icons on the token; the container also holds their background. */
+  const drawnIcons = ({ object: { effects } }) => effects.children.filter((child) => child !== effects.bg).length;
   const rightClick = (element) =>
     element.dispatchEvent(new globalThis.MouseEvent('auxclick', { bubbles: true, button: 2 }));
   /** Clicks End on a row and answers the confirmation. */
@@ -235,6 +238,21 @@ export default async function conditionSources({ check, defer, until, section, n
     const kind = text(rowOf(view, passive).querySelector('.source-kind'));
     check('the view names the item of a passive', kind.includes(item.name), kind);
     check('and does not end it', !rowOf(view, passive).querySelector('[data-action=endEffect]'));
+    await item.update({ 'system.state': 'stored' });
+    await passive.update({ system: { eligibleStates: ['readied'] } });
+    await hudShows('disease', 'off');
+    await until(() => rows(view, 'inactive-sources').join() === passive.id, 5000, 'the passive of the stored item');
+    const reason = text(rowOf(view, passive).querySelector('.inactive-reason'));
+    check(
+      'a stored item leaves its passive inactive, with the reason',
+      reason === localize('OQ.Conditions.InactiveReasons.suppressed'),
+      reason,
+    );
+    check('and without a switch', !rowOf(view, passive).querySelector('[data-action^=switch]'));
+    await until(() => !drawnIcons(linked), 5000, 'the token icon to go');
+    await item.update({ 'system.state': 'readied' });
+    await hudShows('disease', '1');
+    await until(() => rows(view, 'active-sources').join() === passive.id, 5000, 'the passive of the readied item');
     rowOf(view, passive).querySelector('[data-action=editEffect]').click();
     await until(() => passive.sheet.rendered, 5000, 'the editor of the passive');
     check('but opens it', true);
@@ -245,6 +263,57 @@ export default async function conditionSources({ check, defer, until, section, n
     await closeViews();
     await canvas.tokens.hud.close();
   });
+
+  for (const token of [linked, goblin]) {
+    const { actor, name } = token;
+    await section(`ability passive, ${name}`, async () => {
+      const others = tokens.filter((other) => other !== token);
+      // The other goblin is still paralysed by the venom of the section before.
+      const paralysed = () => others.map((other) => other.actor.statuses.has('paralysis')).join();
+      const before = paralysed();
+      const [ability] = await actor.createEmbeddedDocuments('Item', [{ name: 'QA stiffness', type: 'specialAbility' }]);
+      const passive = await addEffect(ability, {
+        name: 'QA rigor',
+        statuses: ['paralysis'],
+        system: { role: 'ownerWhileActive' },
+      });
+      await openHud(token);
+      await hudShows('paralysis', '1');
+      await until(() => drawnIcons(token) === 1, 5000, 'the icon of the passive on the token');
+      await actor.sheet.render(true);
+      await until(() => actor.sheet.rendered, 5000, 'the sheet');
+      const chip = () => actor.sheet.element.querySelector('.condition-chip[data-condition-id=paralysis]');
+      check(`${name}: the chip names the ability`, chip()?.dataset.tooltipHtml.includes(ability.name));
+      icon('paralysis').click();
+      const view = await viewOpen(actor, 'paralysis');
+      const theSwitch = (action) => rowOf(view, passive)?.querySelector(`[data-action=${action}]`);
+      theSwitch('switchOffPassive').click();
+      await hudShows('paralysis', 'off');
+      await until(() => theSwitch('switchOnPassive'), 5000, 'the switched-off passive');
+      check(
+        `${name}: switching off keeps the ability and its effect`,
+        actor.items.has(ability.id) && ability.effects.get(passive.id)?._source.disabled === true,
+      );
+      check(`${name}: copies nothing to the actor`, !actor.effects.size, `${actor.effects.size} effects`);
+      check(`${name}: and clears the condition`, !actor.statuses.has('paralysis'));
+      const reason = text(rowOf(view, passive).querySelector('.inactive-reason'));
+      check(`${name}: it is listed as disabled`, reason === localize('OQ.Conditions.InactiveReasons.disabled'), reason);
+      await until(() => !chip() && !drawnIcons(token), 5000, 'the chip and the token icon to go');
+      theSwitch('switchOnPassive').click();
+      await hudShows('paralysis', '1');
+      await until(() => chip() && drawnIcons(token) === 1, 5000, 'the chip and the token icon again');
+      check(`${name}: switching on restores it`, actor.statuses.has('paralysis'));
+      check(
+        `${name}: other tokens are not affected`,
+        paralysed() === before && others.every((other) => !other.actor.items.has(ability.id)),
+      );
+      await actor.sheet.close({ animate: false });
+      await ability.delete();
+      await hudShows('paralysis', 'off');
+      await closeViews();
+      await canvas.tokens.hud.close();
+    });
+  }
 
   await section('reopening and conflicts', async () => {
     const effect = await addEffect(character, { name: 'QA venom', statuses: ['paralysis'] });
