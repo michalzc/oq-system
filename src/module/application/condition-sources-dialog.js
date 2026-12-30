@@ -1,5 +1,5 @@
 import { ConditionPalette } from '../consts/conditions-config.js';
-import { deleteEffectAfterConfirmation, editEffect, effectFromElement } from '../sheet/effect/effect-list-actions.js';
+import { deleteEffectAfterConfirmation, editEffect, toggleEffect } from '../sheet/effect/effect-list-actions.js';
 import { conditionOf, hasStandaloneMarker, isPaletteCondition } from '../utils/condition-sources.js';
 import { OQLiveActorDialog } from './actor-dialog.js';
 
@@ -16,8 +16,7 @@ export class ConditionSourcesDialog extends OQLiveActorDialog {
     actions: {
       editEffect: ConditionSourcesDialog.onEditEffect,
       endEffect: deleteEffectAfterConfirmation,
-      switchOffPassive: ConditionSourcesDialog.onSwitchOffPassive,
-      switchOnPassive: ConditionSourcesDialog.onSwitchOnPassive,
+      toggleEffect,
       addMarker: ConditionSourcesDialog.onAddMarker,
       removeMarker: ConditionSourcesDialog.onRemoveMarker,
     },
@@ -76,16 +75,14 @@ export class ConditionSourcesDialog extends OQLiveActorDialog {
   /** @param {import('../utils/condition-sources.js').ConditionCarrier[]} carriers */
   async #prepareRows(carriers) {
     return Promise.all(
-      carriers.map(async ({ id, name, img, sourceName, kind, owner, inactiveReason, rulesText }) => ({
+      carriers.map(async ({ id, name, img, sourceName, kind, owner, disabled, inactiveReason, rulesText }) => ({
         id,
         itemId: owner.id,
         name,
         img,
         sourceName,
         kind,
-        // An ineligible or expired passive has no switch here: neither position would make it work.
-        switchedOff: inactiveReason === 'disabled',
-        switchable: kind === 'itemPassive' && (!inactiveReason || inactiveReason === 'disabled'),
+        disabled,
         kindLabel: game.i18n.format(`OQ.Conditions.Kinds.${kind}`, { item: owner.name }),
         reasonLabel: inactiveReason && `OQ.Conditions.InactiveReasons.${inactiveReason}`,
         // Secret blocks show only to the actor's owners.
@@ -105,14 +102,6 @@ export class ConditionSourcesDialog extends OQLiveActorDialog {
 
   static onEditEffect(event, target) {
     if (this.isEditable) editEffect.call(this, event, target);
-  }
-
-  static async onSwitchOffPassive(event, target) {
-    if (this.isEditable) await effectFromElement(this, target)?.update({ disabled: true });
-  }
-
-  static async onSwitchOnPassive(event, target) {
-    if (this.isEditable) await effectFromElement(this, target)?.update({ disabled: false });
   }
 
   static async onAddMarker() {

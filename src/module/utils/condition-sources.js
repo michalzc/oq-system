@@ -13,6 +13,7 @@
  * @property {number} showIcon the stored show-icon setting, a value of `SHOW_ICON`
  * @property {boolean} isTemporary
  * @property {boolean} active
+ * @property {boolean} disabled whether its switch is off; it may be inactive for another reason too
  * @property {'disabled'|'suppressed'|'expired'|undefined} inactiveReason
  * @property {{kind: 'actor'}|{kind: 'item', id: string, name: string}} owner
  *

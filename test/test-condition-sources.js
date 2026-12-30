@@ -30,6 +30,7 @@ const record = (data) => ({
   showIcon: 1,
   isTemporary: false,
   active: true,
+  disabled: false,
   inactiveReason: undefined,
   owner: { kind: 'actor' },
   ...data,

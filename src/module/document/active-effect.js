@@ -171,6 +171,7 @@ export class OQActiveEffect extends foundry.documents.ActiveEffect {
       showIcon: this._source.showIcon,
       isTemporary,
       active,
+      disabled: this.disabled,
       inactiveReason: active ? undefined : reason,
       owner: parent?.documentName === 'Item' ? { kind: 'item', id: parent.id, name: parent.name } : { kind: 'actor' },
     };

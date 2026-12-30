@@ -248,7 +248,12 @@ export default async function conditionSources({ check, defer, until, section, n
       reason === localize('OQ.Conditions.InactiveReasons.suppressed'),
       reason,
     );
-    check('and without a switch', !rowOf(view, passive).querySelector('[data-action^=switch]'));
+    const theSwitch = () => rowOf(view, passive).querySelector('[data-action=toggleEffect]');
+    theSwitch().click();
+    await until(() => theSwitch().querySelector('.fa-toggle-off'), 5000, 'the switch off');
+    theSwitch().click();
+    await until(() => theSwitch().querySelector('.fa-toggle-on'), 5000, 'the switch on');
+    check('and its switch works both ways', !passive.disabled && !character.statuses.has('disease'));
     await until(() => !drawnIcons(linked), 5000, 'the token icon to go');
     await item.update({ 'system.state': 'readied' });
     await hudShows('disease', '1');
@@ -286,10 +291,11 @@ export default async function conditionSources({ check, defer, until, section, n
       check(`${name}: the chip names the ability`, chip()?.dataset.tooltipHtml.includes(ability.name));
       icon('paralysis').click();
       const view = await viewOpen(actor, 'paralysis');
-      const theSwitch = (action) => rowOf(view, passive)?.querySelector(`[data-action=${action}]`);
-      theSwitch('switchOffPassive').click();
+      const theSwitch = (position) =>
+        rowOf(view, passive)?.querySelector(`[data-action=toggleEffect]:has(.fa-toggle-${position})`);
+      theSwitch('on').click();
       await hudShows('paralysis', 'off');
-      await until(() => theSwitch('switchOnPassive'), 5000, 'the switched-off passive');
+      await until(() => theSwitch('off'), 5000, 'the switched-off passive');
       check(
         `${name}: switching off keeps the ability and its effect`,
         actor.items.has(ability.id) && ability.effects.get(passive.id)?._source.disabled === true,
@@ -299,7 +305,7 @@ export default async function conditionSources({ check, defer, until, section, n
       const reason = text(rowOf(view, passive).querySelector('.inactive-reason'));
       check(`${name}: it is listed as disabled`, reason === localize('OQ.Conditions.InactiveReasons.disabled'), reason);
       await until(() => !chip() && !drawnIcons(token), 5000, 'the chip and the token icon to go');
-      theSwitch('switchOnPassive').click();
+      theSwitch('off').click();
       await hudShows('paralysis', '1');
       await until(() => chip() && drawnIcons(token) === 1, 5000, 'the chip and the token icon again');
       check(`${name}: switching on restores it`, actor.statuses.has('paralysis'));

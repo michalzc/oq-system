@@ -1,18 +1,18 @@
 ---
 id: OQ-64
 title: 'conditions 07: Item passives as condition sources'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-25T01:34:01Z'
-updated_date: '2026-12-30T20:09:37Z'
+updated_date: '2026-12-30T20:18:50Z'
 field_updated_at:
-  content: '2026-12-25T01:35:27.641Z'
-  status: '2026-12-30T20:09:37.543Z'
+  status: '2026-12-30T20:18:50.258Z'
   assignee: '2026-12-30T20:09:37.543Z'
+  content: '2026-12-30T20:18:50.258Z'
+  labels: '2026-12-30T20:18:50.258Z'
 labels:
   - chunk:Cnd2
-  - ready-for-agent
 milestone: m-5
 dependencies:
   - OQ-63
@@ -26,6 +26,10 @@ workflow_history:
   - at: '2026-12-30T20:09:37Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-30T20:18:50Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5, 6, 7, 8]}
 ---
 
 ## Description
@@ -51,12 +55,34 @@ which closes Itm2 (owner passives from items and abilities)
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Active item passives carrying a condition count on the HUD and show on the token, in the tracker tooltip and in the sheet summary with their item name.
-- [ ] #2 The sources view shows passives with their item name; "switch off" sets the passive's switch off on the item, and a switched-off or ineligible passive appears among inactive records with its reason.
-- [ ] #3 Switch-off follows the item's permissions; users without them see it read-only.
-- [ ] #4 Passives on an unlinked token's items affect only that token's actor.
-- [ ] #5 Condition-sources module tests: item-passive sources with item name; a suppressed passive is inactive with its reason and not counted in the HUD state.
-- [ ] #6 The Conditions documentation page covers passives as sources, with a creature ability recipe.
-- [ ] #7 Manual: the spec's Cnd2 rows "Creature ability passive carrying Paralysed" and "Readied amulet passive carrying Diseased" pass, with reloads.
-- [ ] #8 `yarn test`, `yarn lint` and `yarn build` pass.
+- [x] #1 Active item passives carrying a condition count on the HUD and show on the token, in the tracker tooltip and in the sheet summary with their item name.
+- [x] #2 The sources view shows passives with their item name; "switch off" sets the passive's switch off on the item, and a switched-off or ineligible passive appears among inactive records with its reason.
+- [x] #3 Switch-off follows the item's permissions; users without them see it read-only.
+- [x] #4 Passives on an unlinked token's items affect only that token's actor.
+- [x] #5 Condition-sources module tests: item-passive sources with item name; a suppressed passive is inactive with its reason and not counted in the HUD state.
+- [x] #6 The Conditions documentation page covers passives as sources, with a creature ability recipe.
+- [x] #7 Manual: the spec's Cnd2 rows "Creature ability passive carrying Paralysed" and "Readied amulet passive carrying Diseased" pass, with reloads.
+- [x] #8 `yarn test`, `yarn lint` and `yarn build` pass.
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-12-30T20:18:50Z
+
+---
+
+Manual QA 2026-12-30, Foundry 14, world oq-dev, GM client plus a temporary player. Linked and unlinked tokens of a character and an NPC, each step checked again after a page reload.
+
+- Special ability passive carrying Paralysed: HUD badge 1, one token icon, tracker tooltip and sheet chip name the ability. Switched off from the condition sources view: ability kept, passive disabled, condition cleared on HUD, token, tracker and sheet. Switched on again: all restored. No effect on the actor at any point; the second unlinked token of the same actor did not change.
+- Readied amulet passive carrying Diseased: shown the same way; stored, the badge and icons are gone and the view lists it as "Item not in an eligible state" (the view row by the browser suite, on a linked character).
+- Player observer: rules text only, no actions. Player owner: open, switch, add marker.
+
+Browser suites: condition-sources 83/83, item-passives 69/69, effect-editor 62/62, effect 14/14, roll-dialog 109/109. No screenshots were compared.
+
+Review (standards and spec, against master): the switch now shows its real position on every passive row, also of an ineligible or expired one, and uses the shared `toggleEffect` handler; the recipe no longer sends the reader to the HUD to switch a passive on again. The switch works both ways in the view, although the spec lists only switching off.
+
+Known limit, not changed: an item effect without a role that transfers (made before v0.9 or by a macro) counts as a source and has the switch, but the actor sheet's "Effects from items" does not list it. Once it is switched off and the view is closed, switch it on again on the item's sheet.
+
+---
+<!-- COMMENTS:END -->
