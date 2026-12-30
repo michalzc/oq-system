@@ -9,8 +9,8 @@
   {{#if conditions.length}}
     <div class="condition-summary" role="list" aria-label="{{ localize 'OQ.Conditions.ActiveConditions' }}">
       {{#each conditions as |condition|}}
-        <span class="condition-chip" role="listitem" data-condition-id="{{condition.id}}"
-              data-tooltip-html="{{condition.tooltip}}"><img src="{{condition.img}}" alt="">{{ localize condition.label }}</span>
+        <span role="listitem"><a class="condition-chip" data-action="openConditionSources" data-condition-id="{{condition.id}}"
+              data-tooltip-html="{{condition.tooltip}}"><img src="{{condition.img}}" alt="">{{ localize condition.label }}</a></span>
       {{/each}}
     </div>
   {{/if}}

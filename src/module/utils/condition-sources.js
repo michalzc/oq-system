@@ -30,14 +30,15 @@
 const SHOW_ICON = Object.freeze({ never: 0, conditional: 1, always: 2 });
 
 /**
- * What to show for a status an effect carries: the palette's data, or the stored status ID and the effect's own icon.
+ * What to show for a status: the palette's data, or the stored status ID and the icon of the effect carrying it, if
+ * any.
  * @returns {ConditionInfo}
  */
 function conditionInfo(palette, statusId, record) {
   const entry = palette.find(({ id }) => id === statusId);
   return entry
     ? { id: entry.id, label: entry.name, rulesSummary: entry.description, img: entry.img }
-    : { id: statusId, label: statusId, rulesSummary: '', img: record.img };
+    : { id: statusId, label: statusId, rulesSummary: '', img: record?.img ?? '' };
 }
 
 /** Only the actor's effect with the palette's fixed ID is the standalone marker: it alone is what core toggles. */
@@ -50,31 +51,45 @@ function sourceKind(palette, statusId, record) {
   return isStandalone(palette, statusId, record) ? 'standalone' : 'actorEffect';
 }
 
+/** Whether the actor has the condition's standalone marker, active or not. */
+export function hasStandaloneMarker(palette, records, statusId) {
+  return records.some((record) => isStandalone(palette, statusId, record));
+}
+
 /** Where an effect is shown to come from: the item of an item passive, else the recorded source, '' when none. */
 function recordOrigin({ owner, sourceName }) {
   return owner.name ?? sourceName;
 }
 
 /**
+ * One condition with what supplies it, also when nothing carries it.
+ * @param {readonly object[]} palette
+ * @param {EffectRecord[]} records
+ * @param {string} statusId
+ * @returns {ConditionInfo & {sources: ConditionCarrier[], inactive: ConditionCarrier[]}} `sources` are active;
+ *   `inactive` records carry the status without supplying it, for their `inactiveReason`
+ */
+export function conditionOf(palette, records, statusId) {
+  const carriers = records
+    .filter(({ statuses }) => statuses.includes(statusId))
+    .map((record) => ({ ...record, kind: sourceKind(palette, statusId, record) }));
+  const sources = carriers.filter(({ active }) => active);
+  return {
+    ...conditionInfo(palette, statusId, sources[0] ?? carriers[0]),
+    sources,
+    inactive: carriers.filter(({ active }) => !active),
+  };
+}
+
+/**
  * Every palette condition in palette order, then every other status the records carry, with what supplies it.
  * @param {readonly object[]} palette
  * @param {EffectRecord[]} records
- * @returns {Array<ConditionInfo & {sources: ConditionCarrier[], inactive: ConditionCarrier[]}>} `sources` are active;
- *   `inactive` records carry the status without supplying it, for their `inactiveReason`
+ * @returns {Array<ReturnType<typeof conditionOf>>}
  */
 export function conditionSources(palette, records) {
   const statusIds = new Set([...palette.map(({ id }) => id), ...records.flatMap(({ statuses }) => statuses)]);
-  return [...statusIds].map((statusId) => {
-    const carriers = records
-      .filter(({ statuses }) => statuses.includes(statusId))
-      .map((record) => ({ ...record, kind: sourceKind(palette, statusId, record) }));
-    const sources = carriers.filter(({ active }) => active);
-    return {
-      ...conditionInfo(palette, statusId, sources[0] ?? carriers[0]),
-      sources,
-      inactive: carriers.filter(({ active }) => !active),
-    };
-  });
+  return [...statusIds].map((statusId) => conditionOf(palette, records, statusId));
 }
 
 /**
@@ -168,10 +183,41 @@ export function effectIcons(palette, records, defeatedStatus, localize) {
  */
 export function standaloneTogglePlan(palette, records, statusId, active) {
   if (!palette.some(({ id }) => id === statusId)) return undefined;
-  const isMarker = (record) => isStandalone(palette, statusId, record);
-  const marked = records.some(isMarker);
+  const marked = hasStandaloneMarker(palette, records, statusId);
   const switchOn = active ?? !marked;
   if (switchOn) return { action: marked ? 'none' : 'create', remaining: [] };
-  const { sources } = conditionSources(palette, records).find(({ id }) => id === statusId);
-  return { action: marked ? 'remove' : 'none', remaining: sources.filter((source) => !isMarker(source)) };
+  const { sources } = conditionOf(palette, records, statusId);
+  return { action: marked ? 'remove' : 'none', remaining: sources.filter(({ kind }) => kind !== 'standalone') };
+}
+
+/**
+ * How the token HUD shows a palette condition.
+ * @param {readonly object[]} palette
+ * @param {EffectRecord[]} records
+ * @param {string} statusId
+ * @returns {{state: 'off'|'standalone'|'sourceBacked', count: number}} `standalone`: the standalone marker is the
+ *   only active source; `sourceBacked`: another effect supplies the condition; `count` is of the active sources, the
+ *   marker included
+ */
+export function hudState(palette, records, statusId) {
+  const { sources } = conditionOf(palette, records, statusId);
+  const count = sources.length;
+  if (!count) return { state: 'off', count };
+  return { state: sources.every(({ kind }) => kind === 'standalone') ? 'standalone' : 'sourceBacked', count };
+}
+
+/**
+ * What a click on a palette condition in the token HUD does: adds or removes the standalone marker, or opens the
+ * condition sources view. The view also opens for a marker that is there but inactive, which cannot be added again and
+ * whose reason only the view shows.
+ * @param {readonly object[]} palette
+ * @param {EffectRecord[]} records
+ * @param {string} statusId
+ * @returns {'create'|'remove'|'openSources'}
+ */
+export function hudClickAction(palette, records, statusId) {
+  const { state } = hudState(palette, records, statusId);
+  const { inactive } = conditionOf(palette, records, statusId);
+  if (state === 'sourceBacked' || inactive.some(({ kind }) => kind === 'standalone')) return 'openSources';
+  return standaloneTogglePlan(palette, records, statusId).action;
 }

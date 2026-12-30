@@ -22,3 +22,29 @@
 #token-hud .status-effects .effect-control[src*='/icons/themed/'] {
   filter: none;
 }
+
+// A condition supplied by effects, not only by its standalone marker: outlined, with the number of its sources.
+#token-hud .status-effects .oq-source-backed {
+  position: relative;
+  width: var(--effect-size);
+  height: var(--effect-size);
+  outline: 1px solid @source-backed-hud-color;
+  border-radius: 2px;
+
+  .source-count {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    min-width: 12px;
+    padding: 0 2px;
+    border-radius: 6px;
+    background: @source-backed-hud-color;
+    color: #000000;
+    font-size: 10px;
+    font-weight: bold;
+    line-height: 12px;
+    text-align: center;
+    // Clicks and the tooltip belong to the icon under it.
+    pointer-events: none;
+  }
+}

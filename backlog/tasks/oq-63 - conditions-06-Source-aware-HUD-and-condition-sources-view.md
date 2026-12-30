@@ -1,12 +1,15 @@
 ---
 id: OQ-63
 title: 'conditions 06: Source-aware HUD and condition sources view'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-25T01:33:59Z'
-updated_date: '2026-12-25T01:35:27Z'
+updated_date: '2026-12-30T19:18:52Z'
 field_updated_at:
-  content: '2026-12-25T01:35:27.470Z'
+  content: '2026-12-30T19:18:52.184Z'
+  status: '2026-12-30T19:18:52.184Z'
+  assignee: '2026-12-30T19:18:52.184Z'
 labels:
   - chunk:Cnd2
   - ready-for-agent
@@ -20,6 +23,9 @@ ordinal: 63000
 workflow_history:
   - at: '2026-12-25T01:34:01Z'
     status: To Do
+  - at: '2026-12-30T19:18:52Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -57,3 +63,13 @@ and item changes (read the v14 notes doc first).
 - [ ] #9 Manual: the spec's Cnd2 rows "Two hand-made Paralysed sources", "Disabled effect carrying Prone", "Paralysed from a source only", "Dead from a hand-made effect plus standalone Dead", "Player observer on another's sheet" and "Two unlinked tokens; Paralysed source on one" pass, with reloads.
 - [ ] #10 `yarn test`, `yarn lint` and `yarn build` pass.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. condition-sources module, test first: HUD state, HUD click plan (create, remove, openSources), one condition for the sources view
+2. OQTokenHUD subclass: states, count badge, tooltips, clicks
+3. ConditionSourcesView dialog; entry points: HUD, sheet chips and row markers, toggleStatusEffect when other sources remain (replaces the notification)
+4. Docs pages, agent docs, browser suite condition-sources
+5. In-world QA of the Cnd2 rows, full checks, review
+<!-- SECTION:PLAN:END -->

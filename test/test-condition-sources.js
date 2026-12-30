@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import { ConditionPalette } from '../src/module/consts/conditions-config.js';
 import {
+  conditionOf,
   conditionSources,
   conditionSummary,
   effectIcons,
   effectMarkers,
+  hasStandaloneMarker,
+  hudClickAction,
+  hudState,
   showsIcon,
   standaloneTogglePlan,
   widenedShowIcon,
@@ -97,6 +101,30 @@ describe('Condition sources', function () {
       const { id, label, rulesSummary, img, sources } = conditions.at(-1);
       assert.deepEqual([id, label, rulesSummary, img], ['stun', 'stun', '', 'icons/svg/daze.svg']);
       assert.deepEqual(kinds(sources), [['Stunned', 'actorEffect']]);
+    });
+  });
+
+  describe('One condition', function () {
+    it('keeps its label, summary and icon when nothing carries it', function () {
+      assert.deepEqual(conditionOf(ConditionPalette, [curse], 'prone'), {
+        id: 'prone',
+        label: 'OQ.Conditions.prone.Label',
+        rulesSummary: 'OQ.Conditions.prone.Summary',
+        img: 'systems/oq/assets/icons/themed/conditions/half-body-crawling.svg',
+        sources: [],
+        inactive: [],
+      });
+    });
+
+    it('is only a status ID once the last effect with a status outside the palette is gone', function () {
+      const { label, img, sources } = conditionOf(ConditionPalette, [], 'stun');
+      assert.deepEqual([label, img, sources], ['stun', '', []]);
+    });
+
+    it('has its standalone marker also while that is disabled', function () {
+      const marked = (records) => hasStandaloneMarker(ConditionPalette, records, 'paralysis');
+      assert.equal(marked([{ ...paralysedMarker, active: false, inactiveReason: 'disabled' }]), true);
+      assert.equal(marked([venom]), false);
     });
   });
 
@@ -245,6 +273,55 @@ describe('Condition sources', function () {
         assert.deepEqual(renamed.markers, [{ label: 'OQ.Conditions.prone.Label', rulesSummary: '' }, held]);
         assert.equal(renamed.rulesText, summary);
       });
+    });
+  });
+
+  describe('HUD', function () {
+    const spiderBite = record({ id: 'spiderBite000001', name: 'Spider bite', statuses: ['paralysis', 'poison'] });
+    const disabled = { active: false, inactiveReason: 'disabled' };
+    const state = (records, statusId = 'paralysis') => hudState(ConditionPalette, records, statusId);
+    const click = (records, statusId = 'paralysis') => hudClickAction(ConditionPalette, records, statusId);
+
+    it('shows a condition without sources as off, and a click adds the standalone marker', function () {
+      assert.deepEqual(state([curse]), { state: 'off', count: 0 });
+      assert.equal(click([curse]), 'create');
+    });
+
+    it('shows a lone standalone marker as such, and a click removes it', function () {
+      assert.deepEqual(state([paralysedMarker]), { state: 'standalone', count: 1 });
+      assert.equal(click([paralysedMarker]), 'remove');
+    });
+
+    it('counts every active source once another effect supplies the condition, and a click opens them', function () {
+      for (const [records, count] of [
+        [[venom], 1],
+        [[venom, spiderBite], 2],
+        [[venom, spiderBite, paralysedMarker], 3],
+      ]) {
+        assert.deepEqual(state(records), { state: 'sourceBacked', count });
+        assert.equal(click(records), 'openSources');
+      }
+    });
+
+    it('counts an effect with several statuses for each, and an item passive', function () {
+      assert.deepEqual(state([spiderBite], 'poison'), { state: 'sourceBacked', count: 1 });
+      assert.deepEqual(state([curse], 'disease'), { state: 'sourceBacked', count: 1 });
+    });
+
+    it('does not count disabled, suppressed and expired sources', function () {
+      for (const inactiveReason of ['disabled', 'suppressed', 'expired']) {
+        const inactive = { ...venom, active: false, inactiveReason };
+        assert.deepEqual(state([inactive]), { state: 'off', count: 0 }, inactiveReason);
+        assert.equal(click([inactive]), 'create', inactiveReason);
+        assert.deepEqual(state([inactive, paralysedMarker]), { state: 'standalone', count: 1 }, inactiveReason);
+        assert.deepEqual(state([inactive, spiderBite]), { state: 'sourceBacked', count: 1 }, inactiveReason);
+      }
+    });
+
+    it('opens the sources when the standalone marker exists but is inactive: it can be neither added nor seen', function () {
+      const records = [{ ...paralysedMarker, ...disabled }];
+      assert.deepEqual(state(records), { state: 'off', count: 0 });
+      assert.equal(click(records), 'openSources');
     });
   });
 

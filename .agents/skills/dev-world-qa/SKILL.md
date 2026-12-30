@@ -31,6 +31,8 @@ Each suite's header comment says what it covers; keep that description there onl
 instead of driving the dialogs by hand:
 
 - `roll-dialog` (`tools/foundry/roll-dialog.mjs`): test, cast and ability dialogs, quick rolls, their cards.
+- `condition-sources` (`tools/foundry/condition-sources.mjs`): conditions on the token HUD, the condition sources view,
+  its entry points on the sheet and in the tracker.
 - `effect` (`tools/foundry/apply-effect.mjs`): applying effect templates from a cast card.
 - `effect-editor` (`tools/foundry/effect-editor.mjs`): conditions and Show icon in the effect editor, conditions of an
   applied template, tracker icons.

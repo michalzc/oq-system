@@ -1,5 +1,6 @@
 import _ from 'lodash-es';
 import { AttributesDialog } from '../../application/attributes-dialog.js';
+import { ConditionSourcesDialog } from '../../application/condition-sources-dialog.js';
 import { TemporaryPointsDialog } from '../../application/temporary-points-dialog.js';
 import { ConditionPalette } from '../../consts/conditions-config.js';
 import { OQBaseActor } from '../../document/actor/base-actor.js';
@@ -81,6 +82,7 @@ export class OQActorBaseSheet extends foundry.applications.api.HandlebarsApplica
       editEffect,
       deleteEffect,
       toggleEffect,
+      openConditionSources: OQActorBaseSheet.onOpenConditionSources,
       toggleEffectRulesText: OQActorBaseSheet.onToggleEffectRulesText,
       // Left click raises the value, right click lowers it.
       adjustResource: { handler: OQActorBaseSheet.onUpdateResource, buttons: [0, 2] },
@@ -386,6 +388,12 @@ export class OQActorBaseSheet extends foundry.applications.api.HandlebarsApplica
     event.preventDefault();
     if (!this.isEditable) return;
     return TemporaryPointsDialog.open(this.actor, { resource: target.dataset.resourceId });
+  }
+
+  /** Viewers may open it too: they get the view read-only. */
+  static onOpenConditionSources(event, target) {
+    event.preventDefault();
+    return ConditionSourcesDialog.open(this.actor, { statusId: target.dataset.conditionId });
   }
 
   async onUpdateItemAdv(event) {

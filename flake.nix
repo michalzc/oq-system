@@ -52,6 +52,7 @@
           # Browser suites for `start-dev test`; only oq-dev is approved because the suites write fixtures.
           test = {
             suites = {
+              condition-sources = "tools/foundry/condition-sources.mjs";
               effect = "tools/foundry/apply-effect.mjs";
               effect-editor = "tools/foundry/effect-editor.mjs";
               item-passives = "tools/foundry/item-passives.mjs";

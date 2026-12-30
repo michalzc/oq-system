@@ -40,9 +40,26 @@ OQ:
 
   Conditions:
     ActiveConditions: Active conditions
+    AddMarker: Add standalone marker
+    EndEffect: End this effect
+    HudSources: 'Active sources: {count}. Click to list them.'
+    Inactive: Not active
+    InactiveHint: These effects carry the condition but do not supply it now.
+    InactiveReasons:
+      disabled: Disabled
+      expired: Expired
+      suppressed: Item not in an eligible state
+    Kinds:
+      actorEffect: Effect on the actor
+      itemPassive: 'Passive effect of {item}'
+      standalone: Standalone marker
+    NoSources: Nothing supplies this condition now.
+    OpenEffect: Open the effect
+    OpenSourcesHint: Click to list the sources
+    RemoveMarker: Remove the standalone marker
     Sources: Sources
+    SourcesTitle: '{condition}: {name}'
     StandaloneMarker: Standalone marker
-    StillSupplied: '{actor}: {condition} is still supplied by {sources}.'
     blind:
       Label: Blinded
       Summary: >-

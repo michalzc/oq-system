@@ -135,12 +135,18 @@ The in-world suite `tools/foundry/roll-dialog.mjs` covers the path from dialog t
 ## Conditions and icons
 
 - `src/module/utils/condition-sources.js` is the pure module deciding over plain records
-  (`OQActiveEffect#conditionRecord`) which effects supply which conditions, what a marker toggle does and which icons
-  show. `conditionRecord` is read while the effect itself is prepared, so it must not depend on prepared items.
+  (`OQActiveEffect#conditionRecord`) which effects supply which conditions, what a marker toggle and a HUD click do, the
+  state the HUD shows and which icons show. `conditionRecord` is read while the effect itself is prepared, so it must
+  not depend on prepared items.
 - `widenedShowIcon` turns the default show-icon setting into "always" for marked effects and reminders;
   `OQActiveEffect#prepareDerivedData` applies it to the prepared `showIcon`, which core draws token icons by. The source
   keeps the chosen setting: the editor and `conditionRecord` read it from there. An item effect whose role does not
   transfer has no such field in the editor.
+- `ConditionSourcesDialog` (`src/module/application/condition-sources-dialog.js`) is the condition sources view for one
+  actor and status, also one outside the palette. It is opened by `OQTokenHUD` (`token-hud.js`, beside it), by the
+  sheet's chips and row conditions, and by `OQBaseActor#toggleStatusEffect` when a marker is switched off and other
+  sources remain, which covers the tracker's defeated toggle. It ends effects through `effect-list-actions.js`. Item
+  passives are listed and can be opened. The in-world suite is `tools/foundry/condition-sources.mjs`.
 - `effectIcons` supplies the combat tracker's icons and tooltips (`src/module/application/combat-tracker.js`, template
   `applications/combat-tracker/effect-tooltip.hbs`) in place of core's `turn.effects`; it leaves out every effect that
   carries Dead, whatever else it carries, as the tracker shows its combatant as defeated.
