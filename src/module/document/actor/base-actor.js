@@ -310,9 +310,9 @@ export class OQBaseActor extends Actor {
   }
 
   /**
-   * Core toggles only the standalone marker of a palette condition. When other effects still supply the condition
-   * after it is switched off, as the tracker's defeated toggle can do, the condition sources view opens, so it is clear
-   * why the condition still shows and each source can be ended there.
+   * Core toggles only the standalone marker of a palette condition. When the condition is switched off, as by the
+   * tracker's defeated toggle, while other effects still supply it, the condition sources view opens, whether or not
+   * there was a marker to remove: it shows why the condition remains.
    * @override
    */
   async toggleStatusEffect(statusId, options = {}) {

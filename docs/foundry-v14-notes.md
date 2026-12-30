@@ -90,12 +90,11 @@ OpenQuest's exceptions:
 - Blinded and Invisible are reminders, so registration deletes the `BLIND` and `INVISIBLE` entries from
   `CONFIG.specialStatusEffects`; Dead remains the defeated status.
 - `OQActiveEffect._fromStatusEffect` also localizes the entry's `description` (the rules summary), where core only
-  localizes `name`. `OQBaseActor#toggleStatusEffect` opens the condition sources view when other effects still supply a
-  condition after its standalone marker is removed.
+  localizes `name`. `OQBaseActor#toggleStatusEffect` opens the condition sources view when a condition
+  is switched off while other effects still supply it, whether or not there was a standalone marker to remove.
 - `OQTokenHUD` (`src/module/application/token-hud.js`, `CONFIG.Token.hudClass`) replaces core's per-marker highlighting
   and its `effect` action for palette conditions; statuses other modules add keep core's. It needs no hooks to stay
-  current: every change of an actor's effects or items, also of an unlinked token's, ends in
-  `TokenDocument#_onRelatedUpdate`, which renders an open HUD (`client/documents/token.mjs:3848`).
+  current, as core renders an open HUD after such changes (`client/documents/token.mjs:3848`).
 
 ## Active Effects
 

@@ -1,15 +1,15 @@
 ---
 id: OQ-63
 title: 'conditions 06: Source-aware HUD and condition sources view'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-25T01:33:59Z'
-updated_date: '2026-12-30T19:18:52Z'
+updated_date: '2026-12-30T19:36:07Z'
 field_updated_at:
-  content: '2026-12-30T19:18:52.184Z'
-  status: '2026-12-30T19:18:52.184Z'
+  status: '2026-12-30T19:36:07.902Z'
   assignee: '2026-12-30T19:18:52.184Z'
+  content: '2026-12-30T19:36:07.902Z'
 labels:
   - chunk:Cnd2
   - ready-for-agent
@@ -26,6 +26,11 @@ workflow_history:
   - at: '2026-12-30T19:18:52Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-30T19:36:07Z'
+    author: '@claude'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}
 ---
 
 ## Description
@@ -52,16 +57,16 @@ and item changes (read the v14 notes doc first).
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 HUD entries show three distinct states: off, standalone only (core's active look), source-backed (distinct style and a count badge). Disabled, suppressed and expired effects do not count.
-- [ ] #2 Clicks follow the plan above; nothing is deleted by clicking a source-backed entry.
-- [ ] #3 The sources view lists active sources (icon, name, source name, kind, expandable rules text) and inactive records with their reason. Per-row actions: open (the effect sheet), end (delete after confirmation through the Effects list path), remove (the standalone marker). It offers adding the standalone marker when absent.
-- [ ] #4 The sheet's condition chips open the view. Unmarking defeated from the tracker removes the standalone Dead marker and, when other sources still supply Dead, opens the view instead of only notifying.
-- [ ] #5 Actions follow the actor's permissions; others see the view read-only with the rules text.
-- [ ] #6 Ending a source on an unlinked token changes only that token's synthetic actor.
-- [ ] #7 Condition-sources module tests: HUD state (off, standalone only, source-backed with count, inactive sources not counted); toggle plans for off, standalone only, source-backed, and defeated removal with remaining sources.
-- [ ] #8 The Combat documentation page explains the sources view and the defeated toggle; the Conditions page explains HUD states and badges.
-- [ ] #9 Manual: the spec's Cnd2 rows "Two hand-made Paralysed sources", "Disabled effect carrying Prone", "Paralysed from a source only", "Dead from a hand-made effect plus standalone Dead", "Player observer on another's sheet" and "Two unlinked tokens; Paralysed source on one" pass, with reloads.
-- [ ] #10 `yarn test`, `yarn lint` and `yarn build` pass.
+- [x] #1 HUD entries show three distinct states: off, standalone only (core's active look), source-backed (distinct style and a count badge). Disabled, suppressed and expired effects do not count.
+- [x] #2 Clicks follow the plan above; nothing is deleted by clicking a source-backed entry.
+- [x] #3 The sources view lists active sources (icon, name, source name, kind, expandable rules text) and inactive records with their reason. Per-row actions: open (the effect sheet), end (delete after confirmation through the Effects list path), remove (the standalone marker). It offers adding the standalone marker when absent.
+- [x] #4 The sheet's condition chips open the view. Unmarking defeated from the tracker removes the standalone Dead marker and, when other sources still supply Dead, opens the view instead of only notifying.
+- [x] #5 Actions follow the actor's permissions; others see the view read-only with the rules text.
+- [x] #6 Ending a source on an unlinked token changes only that token's synthetic actor.
+- [x] #7 Condition-sources module tests: HUD state (off, standalone only, source-backed with count, inactive sources not counted); toggle plans for off, standalone only, source-backed, and defeated removal with remaining sources.
+- [x] #8 The Combat documentation page explains the sources view and the defeated toggle; the Conditions page explains HUD states and badges.
+- [x] #9 Manual: the spec's Cnd2 rows "Two hand-made Paralysed sources", "Disabled effect carrying Prone", "Paralysed from a source only", "Dead from a hand-made effect plus standalone Dead", "Player observer on another's sheet" and "Two unlinked tokens; Paralysed source on one" pass, with reloads.
+- [x] #10 `yarn test`, `yarn lint` and `yarn build` pass.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -73,3 +78,29 @@ and item changes (read the v14 notes doc first).
 4. Docs pages, agent docs, browser suite condition-sources
 5. In-world QA of the Cnd2 rows, full checks, review
 <!-- SECTION:PLAN:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: @claude
+created: 2026-12-30T19:36:07Z
+
+---
+
+QA 2026-12-30, Foundry 14.371, oq-dev, headless GM client plus a temporary player, page reloads between steps.
+- Two hand-made Paralysed sources, unlinked NPC token: badge 2 after reload; one ended: badge 1, other listed, the other token and the base actor unchanged; after another reload ended the second: off, still off after reload.
+- Disabled Prone: HUD off; the condition under the effect row on the sheet opens the view, listed as Disabled.
+- Paralysed from a source only: click opens the view, nothing deleted.
+- Dead from an effect plus standalone Dead, after reload: unmarking removed the marker and opened the view with the effect; still defeated.
+- Player observer: chip opens the view with rules text, no actions, secret block absent; follows a GM change live; controls appear once made owner.
+- start-dev test: condition-sources 67/67, effect 14/14, effect-editor 62/62, item-passives 69/69, roll-dialog 109/109.
+
+---
+<!-- COMMENTS:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Token HUD subclass with three condition states, count badge and click plan; condition sources view (ConditionSourcesDialog) opened from the HUD, the sheet and toggleStatusEffect, where it replaces the notification. New browser suite condition-sources.
+Choices: conditions under effect rows open the view too, as inactive effects have no chip; clicking an off condition whose standalone marker is disabled opens the view; switching a condition off opens the view on every route, macros included, while other sources remain; item passives are listed and can be opened, switching them off is OQ-64.
+<!-- SECTION:FINAL_SUMMARY:END -->

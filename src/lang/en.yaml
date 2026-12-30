@@ -59,7 +59,6 @@ OQ:
     RemoveMarker: Remove the standalone marker
     Sources: Sources
     SourcesTitle: '{condition}: {name}'
-    StandaloneMarker: Standalone marker
     blind:
       Label: Blinded
       Summary: >-

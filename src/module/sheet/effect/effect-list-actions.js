@@ -31,7 +31,9 @@ export async function deleteEffect(event, target) {
 export async function deleteEffectAfterConfirmation(event, target) {
   event.preventDefault();
   if (!this.isEditable) return;
-  await effectFromElement(this, target)?.deleteDialog();
+  // Someone else may end the effect, or take the right to, while the confirmation is open.
+  const callback = () => (this.isEditable ? effectFromElement(this, target)?.delete() : undefined);
+  await effectFromElement(this, target)?.deleteDialog({ yes: { callback } });
 }
 
 export async function toggleEffect(event, target) {

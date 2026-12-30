@@ -1,8 +1,6 @@
 import { ConditionPalette } from '../consts/conditions-config.js';
-import { hudClickAction, hudState } from '../utils/condition-sources.js';
+import { hudClickAction, hudState, isPaletteCondition } from '../utils/condition-sources.js';
 import { ConditionSourcesDialog } from './condition-sources-dialog.js';
-
-const isPaletteCondition = (statusId) => ConditionPalette.some(({ id }) => id === statusId);
 
 /**
  * The token HUD with source-aware conditions: a condition is active while anything supplies it, one supplied by more
@@ -24,7 +22,7 @@ export class OQTokenHUD extends foundry.applications.hud.TokenHUD {
     const choices = super._getStatusEffectChoices();
     const records = this.actor?.conditionRecords ?? [];
     for (const choice of Object.values(choices)) {
-      if (!isPaletteCondition(choice.id)) continue;
+      if (!isPaletteCondition(ConditionPalette, choice.id)) continue;
       const { state, count } = hudState(ConditionPalette, records, choice.id);
       const marker = this.actor?.effects.get(choice._id);
       choice.isActive = state !== 'off';
@@ -75,7 +73,7 @@ export class OQTokenHUD extends foundry.applications.hud.TokenHUD {
    */
   static async onClickCondition(event, target) {
     const { statusId } = target.dataset;
-    if (!this.actor || !isPaletteCondition(statusId)) {
+    if (!this.actor || !isPaletteCondition(ConditionPalette, statusId)) {
       return foundry.applications.hud.TokenHUD.DEFAULT_OPTIONS.actions.effect.handler.call(this, event, target);
     }
     const action = hudClickAction(ConditionPalette, this.actor.conditionRecords, statusId);

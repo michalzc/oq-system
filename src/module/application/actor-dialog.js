@@ -1,7 +1,7 @@
 /**
  * A form editing part of an actor, one per actor and {@link OQActorDialog.dialogId}. Unlike a document sheet it isn't
  * re-rendered when the actor changes, so unsaved input survives updates made elsewhere; a dialog that must show live
- * data registers itself in `actor.apps`.
+ * data extends {@link OQLiveActorDialog}.
  */
 export class OQActorDialog extends foundry.applications.api.HandlebarsApplicationMixin(
   foundry.applications.api.ApplicationV2,
@@ -34,7 +34,9 @@ export class OQActorDialog extends foundry.applications.api.HandlebarsApplicatio
   }
 
   /**
-   * Shows the dialog for the actor. An open one is brought to the front as it is, keeping any unsaved input.
+   * Shows the dialog for the actor. An open one is brought to the front as it is, keeping any unsaved input. One
+   * that is still closing, or was opened for a token's actor that core has since built anew, is closed first: closing
+   * removes whatever is registered under the dialog's id.
    * @param {Actor} actor
    * @param {object} [options] Further options of the dialog class
    * @returns {Promise<OQActorDialog>}
@@ -42,7 +44,9 @@ export class OQActorDialog extends foundry.applications.api.HandlebarsApplicatio
   static async open(actor, options = {}) {
     const dialog = new this({ actor, ...options });
     const existing = foundry.applications.instances.get(dialog.id);
-    if (existing?.rendered) {
+    const closing = existing?.state === foundry.applications.api.ApplicationV2.RENDER_STATES.CLOSING;
+    if (existing && (closing || existing.actor !== actor)) await existing.close({ animate: false });
+    else if (existing?.rendered) {
       await existing.maximize();
       existing.bringToFront();
       return existing;
@@ -62,5 +66,24 @@ export class OQActorDialog extends foundry.applications.api.HandlebarsApplicatio
   static async onSubmit(event, form, formData) {
     if (!this.actor.isOwner) return;
     await this.actor.update(formData.object);
+  }
+}
+
+/** An actor dialog that is re-rendered when the actor, its items or its effects change, so it never shows old data. */
+export class OQLiveActorDialog extends OQActorDialog {
+  /** Core sets the title only on the first render; here it follows a renamed actor. */
+  _configureRenderOptions(options) {
+    super._configureRenderOptions(options);
+    options.window = { ...options.window, title: this.title };
+  }
+
+  async _onFirstRender(context, options) {
+    await super._onFirstRender(context, options);
+    this.actor.apps[this.id] = this;
+  }
+
+  _onClose(options) {
+    super._onClose(options);
+    delete this.actor.apps[this.id];
   }
 }

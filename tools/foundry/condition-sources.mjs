@@ -2,8 +2,9 @@
 // linked character and two unlinked tokens of one NPC on a temporary scene the canvas shows meanwhile. The three HUD
 // states with their badges, left and right clicks, and that the HUD follows effect and item changes. The view: its
 // rows, inactive records with their reason, ending a source with and without confirming, the standalone marker, opened
-// rules texts across a re-render, and that ending a source reaches no other token. The sheet's chips and row
-// conditions, and unmarking defeated in the tracker. Real reloads and a player's client are not covered.
+// rules texts across a re-render, and that ending a source reaches no other token; a view reopened
+// while closing, and a confirmation whose effect is already gone. The sheet's chips and row conditions, and unmarking
+// defeated in the tracker. Real reloads and a player's client are not covered.
 import { fixtureActors } from './fixture-actors.mjs';
 import { cutOffButtons } from './visible-buttons.mjs';
 
@@ -150,10 +151,9 @@ export default async function conditionSources({ check, defer, until, section, n
       check(`${label}: the name has most of the row`, nameWidth > row.offsetWidth / 2, `${nameWidth} px`);
       row.querySelector('details').open = true;
       check(`${label}: and has the rules text`, text(row.querySelector('.rules-text')) === 'QA venom rules');
-      check(
-        `${label}: the buttons are visible`,
-        !cutOffButtons(view.element, view.element.querySelectorAll('button[data-action=addMarker]')),
-      );
+      const buttons = view.element.querySelectorAll('button[data-action=addMarker]');
+      const cutOff = cutOffButtons(view.element, buttons);
+      check(`${label}: the button adding a marker is visible`, buttons.length === 1 && !cutOff, cutOff);
 
       await closeViews();
       rightClick(icon('paralysis'));
@@ -260,6 +260,39 @@ export default async function conditionSources({ check, defer, until, section, n
     await item.delete();
     await hudShows('disease', 'off');
     check('the HUD follows item changes', true);
+    await closeViews();
+    await canvas.tokens.hud.close();
+  });
+
+  await section('reopening and conflicts', async () => {
+    const effect = await addEffect(character, { name: 'QA venom', statuses: ['paralysis'] });
+    await openHud(linked);
+    icon('paralysis').click();
+    const first = await viewOpen(character, 'paralysis');
+    const closing = first.close();
+    await until(() => !first.rendered, 5000, 'the view to start closing');
+    icon('paralysis').click();
+    await closing;
+    const second = await until(
+      () => views().find((view) => view.rendered && view !== first && rows(view, 'active-sources').length === 1),
+      5000,
+      'the view opened again',
+    );
+    await character.update({ name: 'QA sources renamed' });
+    const title = () => text(second.element.querySelector('.window-title'));
+    await until(() => title().includes('QA sources renamed'), 5000, 'the new name in the title');
+    check('a view reopened while closing follows changes', second.rendered, title());
+    rowOf(second, effect).querySelector('[data-action=endEffect]').click();
+    const yes = await until(
+      () => globalThis.document.querySelector('.application.dialog button[data-action=yes]'),
+      5000,
+      'the confirmation',
+    );
+    await effect.delete();
+    await until(() => !rows(second, 'active-sources').length, 5000, 'the view without the effect');
+    yes.click();
+    await until(() => !yes.isConnected, 5000, 'the confirmation to close');
+    check('confirming the end of an effect already gone closes the confirmation', true);
     await closeViews();
     await canvas.tokens.hud.close();
   });

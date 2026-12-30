@@ -1,20 +1,20 @@
 import { ConditionPalette } from '../consts/conditions-config.js';
 import { deleteEffectAfterConfirmation, editEffect } from '../sheet/effect/effect-list-actions.js';
-import { conditionOf, hasStandaloneMarker } from '../utils/condition-sources.js';
-import { OQActorDialog } from './actor-dialog.js';
+import { conditionOf, hasStandaloneMarker, isPaletteCondition } from '../utils/condition-sources.js';
+import { OQLiveActorDialog } from './actor-dialog.js';
 
 /**
  * The condition sources view: what supplies one condition of one actor, and the effects that carry it without working,
  * with their reason. Its actions need the right to edit the actor; anyone else only reads it. It is re-rendered when
  * the actor, its effects or its items change. An item's passive can be opened here, not ended.
  */
-export class ConditionSourcesDialog extends OQActorDialog {
+export class ConditionSourcesDialog extends OQLiveActorDialog {
   static DEFAULT_OPTIONS = {
     classes: ['condition-sources'],
     position: { width: 480 },
     actions: {
       editEffect: ConditionSourcesDialog.onEditEffect,
-      endEffect: ConditionSourcesDialog.onEndEffect,
+      endEffect: deleteEffectAfterConfirmation,
       addMarker: ConditionSourcesDialog.onAddMarker,
       removeMarker: ConditionSourcesDialog.onRemoveMarker,
     },
@@ -60,7 +60,7 @@ export class ConditionSourcesDialog extends OQActorDialog {
     const context = await super._prepareContext(options);
     const records = this.actor.conditionRecords;
     const { sources, inactive, ...condition } = conditionOf(ConditionPalette, records, this.statusId);
-    const inPalette = ConditionPalette.some(({ id }) => id === this.statusId);
+    const inPalette = isPaletteCondition(ConditionPalette, this.statusId);
     return Object.assign(context, {
       condition,
       editable: this.isEditable,
@@ -91,22 +91,14 @@ export class ConditionSourcesDialog extends OQActorDialog {
     );
   }
 
-  async _onFirstRender(context, options) {
-    await super._onFirstRender(context, options);
-    this.actor.apps[this.id] = this;
-  }
-
-  _onClose(options) {
-    super._onClose(options);
-    delete this.actor.apps[this.id];
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    // Only document sheets handle core's button that reveals a secret block.
+    for (const block of this.element.querySelectorAll('secret-block')) block.revealable = false;
   }
 
   static onEditEffect(event, target) {
     if (this.isEditable) editEffect.call(this, event, target);
-  }
-
-  static async onEndEffect(event, target) {
-    await deleteEffectAfterConfirmation.call(this, event, target);
   }
 
   static async onAddMarker() {

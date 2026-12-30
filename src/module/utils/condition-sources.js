@@ -41,6 +41,11 @@ function conditionInfo(palette, statusId, record) {
     : { id: statusId, label: statusId, rulesSummary: '', img: record?.img ?? '' };
 }
 
+/** Whether the condition is in the palette. Only then does it have a standalone marker. */
+export function isPaletteCondition(palette, statusId) {
+  return palette.some(({ id }) => id === statusId);
+}
+
 /** Only the actor's effect with the palette's fixed ID is the standalone marker: it alone is what core toggles. */
 function isStandalone(palette, statusId, record) {
   return record.owner.kind === 'actor' && palette.some(({ id, _id }) => id === statusId && _id === record.id);
@@ -182,7 +187,7 @@ export function effectIcons(palette, records, defeatedStatus, localize) {
  *   the palette, which has no standalone marker
  */
 export function standaloneTogglePlan(palette, records, statusId, active) {
-  if (!palette.some(({ id }) => id === statusId)) return undefined;
+  if (!isPaletteCondition(palette, statusId)) return undefined;
   const marked = hasStandaloneMarker(palette, records, statusId);
   const switchOn = active ?? !marked;
   if (switchOn) return { action: marked ? 'none' : 'create', remaining: [] };
