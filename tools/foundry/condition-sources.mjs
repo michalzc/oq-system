@@ -6,7 +6,8 @@
 // while closing, and a confirmation whose effect is already gone. The sheet's chips and row conditions, and unmarking
 // defeated in the tracker. Real reloads and a player's client are not covered.
 import { fixtureActors } from './fixture-actors.mjs';
-import { cutOffButtons } from './visible-buttons.mjs';
+import { cutOffButtons, squeezedText } from './layout.mjs';
+import { viewedScene } from './viewed-scene.mjs';
 
 const PARALYSED_MARKER = 'oqConditionParal';
 const text = (element) => element?.textContent.replace(/\s+/g, ' ').trim() ?? '';
@@ -35,21 +36,7 @@ export default async function conditionSources({ check, defer, until, section, n
 
   const character = await createActor('QA sources character', 'character');
   const npc = await createActor('QA sources NPC', 'npc');
-  const previous = canvas.scene;
-  const scene = await foundry.documents.Scene.implementation.create({
-    name: 'QA scene of condition sources',
-    active: false,
-    navigation: false,
-  });
-  defer(async () => {
-    await canvas.tokens.hud.close();
-    // Core's animations of the effects' names would go on, and throw, on a canvas that is gone.
-    const { CanvasAnimation } = foundry.canvas.animation;
-    await until(() => !Reflect.ownKeys(CanvasAnimation.animations).length, 10000, 'the canvas animations to end');
-    if (previous) await previous.view();
-    await scene.delete();
-  });
-  note('scene', { sceneId: scene.id });
+  const { scene, view: viewScene } = await viewedScene({ defer, until, note }, 'QA scene of condition sources');
   const tokens = [];
   for (const [actor, name, actorLink] of [
     [character, 'QA sources linked', true],
@@ -60,12 +47,7 @@ export default async function conditionSources({ check, defer, until, section, n
     const token = await actor.getTokenDocument({ name, actorLink, ...position }, { parent: scene });
     tokens.push(...(await scene.createEmbeddedDocuments('Token', [token.toObject()])));
   }
-  await scene.view();
-  await until(
-    () => canvas.ready && canvas.scene === scene && tokens.every(({ object }) => object),
-    15000,
-    'the canvas',
-  );
+  await viewScene();
   const [linked, goblin, otherGoblin] = tokens;
 
   const openHud = async (token) => {
@@ -147,8 +129,8 @@ export default async function conditionSources({ check, defer, until, section, n
         text(row.querySelector('.source-kind')),
       );
       check(`${label}: a name is shown as text`, text(rowOf(view, web).querySelector('.source-name')) === web.name);
-      const nameWidth = row.querySelector('.source-info').offsetWidth;
-      check(`${label}: the name has most of the row`, nameWidth > row.offsetWidth / 2, `${nameWidth} px`);
+      const squeezed = squeezedText(view.element);
+      check(`${label}: no text is squeezed`, !squeezed, squeezed);
       row.querySelector('details').open = true;
       check(`${label}: and has the rules text`, text(row.querySelector('.rules-text')) === 'QA venom rules');
       const buttons = view.element.querySelectorAll('button[data-action=addMarker]');

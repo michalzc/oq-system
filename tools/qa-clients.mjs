@@ -73,6 +73,8 @@ function problemText({ method, params }) {
 async function openClient(targetId) {
   const { send, events, close } = await connect(`${DEBUG_URL.replace('http', 'ws')}/devtools/page/${targetId}`);
   for (const domain of ['Runtime', 'Page', 'Log']) await send(`${domain}.enable`);
+  // Enabling a domain replays what the page logged before.
+  events.length = 0;
 
   /**
    * Runs a function in the page with one JSON argument and returns its JSON result. Return plain data: a document or

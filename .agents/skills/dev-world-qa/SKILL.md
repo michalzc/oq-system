@@ -134,7 +134,8 @@ later suite writes.
      `await new Promise((r) => game.socket.emit('modifyDocument', { type: 'Actor', action: 'get', operation: { query:
      {}, pack } }, r))` returns the raw sources in `.result` (omit `pack` for world documents).
    - Layout, before the first screenshot: in one script, list the changed elements that overflow (`scrollHeight >
-     offsetHeight` or `scrollWidth > offsetWidth`), with long names in them, on every sheet type they appear on. The
+     offsetHeight` or `scrollWidth > offsetWidth`) or squeeze their text into a column a letter wide
+     (`squeezedText` in `tools/foundry/layout.mjs`), with long names in them, on every sheet type they appear on. The
      right column of the NPC sheet is the narrowest place an actor's rows are shown.
    - `take_screenshot` with `format: 'jpeg', quality: 70` and without `filePath`, then `Read` the returned path: a
      1400×900 JPEG is about 110 KB, the same PNG 1.4 MB. Before the first one, set a small viewport with `emulate`
