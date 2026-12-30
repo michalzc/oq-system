@@ -87,3 +87,8 @@ export class FakeActiveEffect extends OperationCallbacks {
     return !this.disabled && !this.isSuppressed;
   }
 }
+
+/** What the module of the actor dialogs, which the actor documents import, reads of `foundry.applications` to load. */
+export const fakeApplications = {
+  api: { ApplicationV2: class {}, HandlebarsApplicationMixin: (Base) => class extends Base {} },
+};

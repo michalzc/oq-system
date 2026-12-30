@@ -6,7 +6,7 @@
 // card, and that the buttons of a dialog taller than the screen stay visible. No card is posted: a hook keeps its
 // content and prevents the message.
 import { fixtureActors } from './fixture-actors.mjs';
-import { cutOffButtons } from './visible-buttons.mjs';
+import { cutOffButtons } from './layout.mjs';
 
 const SKILL = 'QA Lift';
 const DIALOGS = [

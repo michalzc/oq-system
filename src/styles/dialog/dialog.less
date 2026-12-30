@@ -313,3 +313,88 @@
     align-items: center;
   }
 }
+
+// The condition sources view.
+.oq.oq-dialog.condition-sources {
+  .npc {
+    .npc-themed-icons();
+  }
+
+  .dialog-header h1 {
+    display: flex;
+    gap: 0.35em;
+    align-items: center;
+
+    img {
+      width: 32px;
+      height: 32px;
+      border: 0;
+    }
+  }
+
+  .dialog-body {
+    font-size: var(--font-size-14);
+  }
+
+  .condition-carriers {
+    margin: 0 0 0.5em;
+    padding: 0;
+    list-style: none;
+  }
+
+  .condition-source {
+    display: grid;
+    grid-template-columns: 32px 1fr auto;
+    gap: 0.2em 0.5em;
+    align-items: center;
+    padding: 0.3em 0;
+
+    & + .condition-source {
+      border-top: 1px solid @unimportant-color;
+    }
+  }
+
+  .source-icon {
+    width: 32px;
+    height: 32px;
+    border: 0;
+  }
+
+  .source-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .source-name {
+    font-weight: bold;
+  }
+
+  .source-origin {
+    font-weight: normal;
+  }
+
+  .source-kind {
+    font-size: var(--font-size-12);
+  }
+
+  .source-actions {
+    display: flex;
+    gap: 0.5em;
+  }
+
+  .source-rules {
+    grid-column: 2 / -1;
+
+    summary {
+      cursor: pointer;
+    }
+
+    .rules-text {
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .inactive-sources .source-icon {
+    opacity: 0.5;
+  }
+}

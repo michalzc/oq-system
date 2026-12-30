@@ -8,7 +8,7 @@
 import { appliedEffectId, castSnapshot } from '../../src/module/utils/applied-effects.js';
 import { castCards } from './cast-cards.mjs';
 import { assertSession, fixtureActors } from './fixture-actors.mjs';
-import { cutOffButtons } from './visible-buttons.mjs';
+import { cutOffButtons } from './layout.mjs';
 
 const FIXTURE_NAME = 'QA apply effect';
 

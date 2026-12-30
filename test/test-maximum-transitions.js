@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { passive as passiveData, effect as effectData } from './helpers/effects.js';
-import { FakeActiveEffect, FakeActor, FakeItem } from './helpers/foundry.js';
+import { fakeApplications, FakeActiveEffect, FakeActor, FakeItem } from './helpers/foundry.js';
 
 const globals = ['Actor', 'Item', 'CONFIG', 'game', 'foundry'];
 const ME = 'me';
@@ -180,7 +180,7 @@ describe('Item-driven maximum transitions', function () {
     savedGlobals = Object.fromEntries(globals.map((key) => [key, globalThis[key]]));
     globalThis.Actor = FakeActor;
     globalThis.Item = FakeItem;
-    globalThis.foundry = { documents: { ActiveEffect: FakeActiveEffect } };
+    globalThis.foundry = { applications: fakeApplications, documents: { ActiveEffect: FakeActiveEffect } };
     ({ OQBaseActor } = await import('../src/module/document/actor/base-actor.js'));
     ({ OQBaseItem } = await import('../src/module/document/item/base-item.js'));
     ({ OQActiveEffect } = await import('../src/module/document/active-effect.js'));

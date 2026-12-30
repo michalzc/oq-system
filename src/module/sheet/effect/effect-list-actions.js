@@ -1,7 +1,7 @@
 /**
- * Action handlers of the effects lists on actor and item sheets, called with the sheet as `this`. Each row carries
- * `data-effect-id`, naming an effect of the sheet's document or, with `data-item-id`, of that item of the sheet's
- * actor.
+ * Action handlers of the effects lists on actor and item sheets, called with the sheet as `this`; the condition sources
+ * view, which has the same `document` and `isEditable`, calls them too. Each row carries `data-effect-id`, naming an
+ * effect of the sheet's document or, with `data-item-id`, of that item of the sheet's actor.
  */
 
 /**
@@ -26,6 +26,14 @@ export async function deleteEffect(event, target) {
   event.preventDefault();
   if (!this.isEditable) return;
   await effectFromElement(this, target)?.delete();
+}
+
+export async function deleteEffectAfterConfirmation(event, target) {
+  event.preventDefault();
+  if (!this.isEditable) return;
+  // Someone else may end the effect, or take the right to, while the confirmation is open.
+  const callback = () => (this.isEditable ? effectFromElement(this, target)?.delete() : undefined);
+  await effectFromElement(this, target)?.deleteDialog({ yes: { callback } });
 }
 
 export async function toggleEffect(event, target) {

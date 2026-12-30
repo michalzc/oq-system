@@ -33,7 +33,8 @@
 {{#if effect.markers.length}}
   <div class="effect-conditions{{#if effect.inactiveReason}} effect-disabled{{/if}}">
     {{#each effect.markers as |marker|}}
-      <span class="condition-marker"><img src="{{marker.img}}" alt="">{{ localize marker.label }}</span>
+      <a class="condition-marker" data-action="openConditionSources" data-condition-id="{{marker.id}}"
+         data-tooltip="{{ localize 'OQ.Conditions.OpenSourcesHint' }}"><img src="{{marker.img}}" alt="">{{ localize marker.label }}</a>
     {{/each}}
   </div>
 {{/if}}

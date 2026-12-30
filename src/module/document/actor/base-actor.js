@@ -1,4 +1,5 @@
 import _ from 'lodash-es';
+import { ConditionSourcesDialog } from '../../application/condition-sources-dialog.js';
 import { ConditionPalette } from '../../consts/conditions-config.js';
 import { getDefaultItemsForActor } from '../../utils/compendium-utils.js';
 import { standaloneTogglePlan } from '../../utils/condition-sources.js';
@@ -309,26 +310,16 @@ export class OQBaseActor extends Actor {
   }
 
   /**
-   * Core toggles only the standalone marker of a palette condition. When other effects still supply the condition
-   * after it is switched off, a notification names them, so it is clear why the condition still shows.
+   * Core toggles only the standalone marker of a palette condition. When the condition is switched off, as by the
+   * tracker's defeated toggle, while other effects still supply it, the condition sources view opens, whether or not
+   * there was a marker to remove: it shows why the condition remains.
    * @override
    */
   async toggleStatusEffect(statusId, options = {}) {
     const plan = standaloneTogglePlan(ConditionPalette, this.conditionRecords, statusId, options.active);
     const result = await super.toggleStatusEffect(statusId, options);
-    if (plan?.remaining.length) this.#notifyRemainingSources(statusId, plan.remaining);
+    if (plan?.remaining.length) await ConditionSourcesDialog.open(this, { statusId });
     return result;
-  }
-
-  #notifyRemainingSources(statusId, sources) {
-    const { name } = ConditionPalette.find(({ id }) => id === statusId);
-    ui.notifications.info('OQ.Conditions.StillSupplied', {
-      format: {
-        actor: this.token?.name ?? this.name,
-        condition: game.i18n.localize(name),
-        sources: game.i18n.getListFormatter().format(sources.map((source) => source.name)),
-      },
-    });
   }
 
   /**

@@ -1,0 +1,30 @@
+{{!-- One effect carrying the condition, in the condition sources view. --}}
+<li class="condition-source {{source.kind}}" data-effect-id="{{source.id}}"
+    {{#if source.itemId}}data-item-id="{{source.itemId}}"{{/if}}>
+  <img class="source-icon" src="{{source.img}}" alt="">
+  <div class="source-info">
+    <div class="source-name">{{source.name}}{{#if source.sourceName}} <span class="source-origin">({{source.sourceName}})</span>{{/if}}</div>
+    <div class="source-kind">{{source.kindLabel}}{{#if source.reasonLabel}} &middot; <span class="inactive-reason">{{ localize source.reasonLabel }}</span>{{/if}}</div>
+  </div>
+  {{#if @root.editable}}
+    <div class="source-actions">
+      <a data-action="editEffect" data-tooltip="{{ localize 'OQ.Conditions.OpenEffect' }}"
+         aria-label="{{ localize 'OQ.Conditions.OpenEffect' }}"><i class="fas fa-edit"></i></a>
+      {{#if (eq source.kind 'standalone')}}
+        <a data-action="removeMarker" data-tooltip="{{ localize 'OQ.Conditions.RemoveMarker' }}"
+           aria-label="{{ localize 'OQ.Conditions.RemoveMarker' }}"><i class="fas fa-trash"></i></a>
+      {{else if (eq source.kind 'actorEffect')}}
+        <a data-action="endEffect" data-tooltip="{{ localize 'OQ.Conditions.EndEffect' }}"
+           aria-label="{{ localize 'OQ.Conditions.EndEffect' }}"><i class="fas fa-trash"></i></a>
+      {{/if}}
+    </div>
+  {{/if}}
+  <details class="source-rules" data-sync="{{source.itemId}}-{{source.id}}">
+    <summary>{{ localize 'OQ.Effects.RulesText' }}</summary>
+    {{#if source.enrichedRulesText}}
+      <div class="rules-text">{{{source.enrichedRulesText}}}</div>
+    {{else}}
+      <p class="hint">{{ localize 'OQ.Effects.NoRulesText' }}</p>
+    {{/if}}
+  </details>
+</li>

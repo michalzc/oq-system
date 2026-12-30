@@ -1,0 +1,30 @@
+<div class="actor-dialog {{actor.type}}">
+  <header class="dialog-header">
+    <h1>{{#if condition.img}}<img src="{{condition.img}}" alt="">{{/if}}{{ localize condition.label }}</h1>
+  </header>
+  <section class="dialog-body">
+    {{#if condition.rulesSummary}}<p class="rules-summary">{{ localize condition.rulesSummary }}</p>{{/if}}
+    <h2>{{ localize 'OQ.Conditions.Sources' }}</h2>
+    <ul class="condition-carriers active-sources">
+      {{#each sources as |source|}}
+        {{> systems/oq/templates/applications/parts/condition-source.hbs source=source}}
+      {{else}}
+        <li class="hint">{{ localize 'OQ.Conditions.NoSources' }}</li>
+      {{/each}}
+    </ul>
+    {{#if inactive.length}}
+      <h2>{{ localize 'OQ.Conditions.Inactive' }}</h2>
+      <p class="hint">{{ localize 'OQ.Conditions.InactiveHint' }}</p>
+      <ul class="condition-carriers inactive-sources">
+        {{#each inactive as |source|}}
+          {{> systems/oq/templates/applications/parts/condition-source.hbs source=source}}
+        {{/each}}
+      </ul>
+    {{/if}}
+    {{#if offersMarker}}
+      <div class="flexrow">
+        <button type="button" data-action="addMarker"><i class="fas fa-plus"></i> {{ localize 'OQ.Conditions.AddMarker' }}</button>
+      </div>
+    {{/if}}
+  </section>
+</div>

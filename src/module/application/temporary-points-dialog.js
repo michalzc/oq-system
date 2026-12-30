@@ -1,13 +1,13 @@
 import { availableTemporaryPoints, parsePointAmount } from '../utils/resource-points.js';
-import { OQActorDialog } from './actor-dialog.js';
+import { OQLiveActorDialog } from './actor-dialog.js';
 
 /**
  * The pool editor of a resource's temporary points: lists the pools in spending order, corrects a pool's remaining
  * amount, removes a pool and grants new points. Every change is saved at once through the actor's pool methods.
- * Unlike the other actor dialogs it is re-rendered when the actor changes, so it never shows spent or removed pools;
- * a grant being typed when someone else changes the actor is cleared.
+ * It is re-rendered when the actor changes, so it never shows spent or removed pools; a grant being typed when someone
+ * else changes the actor is cleared.
  */
-export class TemporaryPointsDialog extends OQActorDialog {
+export class TemporaryPointsDialog extends OQLiveActorDialog {
   static DEFAULT_OPTIONS = {
     classes: ['temporary-points'],
     position: { width: 420 },
@@ -54,16 +54,6 @@ export class TemporaryPointsDialog extends OQActorDialog {
       pools,
       total: availableTemporaryPoints(pools),
     });
-  }
-
-  async _onFirstRender(context, options) {
-    await super._onFirstRender(context, options);
-    this.actor.apps[this.id] = this;
-  }
-
-  _onClose(options) {
-    super._onClose(options);
-    delete this.actor.apps[this.id];
   }
 
   async _onRender(context, options) {

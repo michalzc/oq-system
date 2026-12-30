@@ -5,6 +5,10 @@ import { systemMeta } from './tools/vite-plugin-system-meta.mjs';
 export default defineConfig({
   publicDir: 'src/public',
   plugins: [systemMeta(), cleanOutput()],
+  css: {
+    // Divides only in parentheses, so that CSS such as `grid-column: 2 / -1` stays as written.
+    preprocessorOptions: { less: { math: 'parens-division' } },
+  },
   build: {
     outDir: 'build/',
     // cleanOutput removes stale output itself, sparing compiled packs.

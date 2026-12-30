@@ -236,10 +236,13 @@ pages:
         <p>When the actor has active conditions, the list opens with a <strong>condition summary</strong>: one chip per
             condition, with its icon and name. Hover over a chip to read the condition's rules summary and what supplies it:
             its standalone marker, another effect in the list, or an effect of one of the actor's items,
-            with the item's name. A condition supplied by several effects has one chip.</p>
-        <p>The conditions an effect carries are shown under its row. A disabled effect still shows them there, but supplies no
-            chip. A status that is not one of the OpenQuest conditions, such as one stored by an earlier version of the system,
-            is shown under its stored ID (<code>stun</code>) with the effect's own icon. See the <em>Conditions</em> page.</p>
+            with the item's name. A condition supplied by several effects has one chip. Click a chip to open the condition's
+            sources, where you can read them and, if you can edit the actor, open them and end those that
+            do not come from an item; see <em>Condition sources</em> on the <em>Conditions</em> page.</p>
+        <p>The conditions an effect carries are shown under its row; clicking one opens its sources too. A disabled effect still
+            shows them there, but supplies no chip. A status that is not one of the OpenQuest conditions, such as one stored by
+            an earlier version of the system, is shown under its stored ID (<code>stun</code>) with the effect's own icon. See
+            the <em>Conditions</em> page.</p>
         <p>The <strong>+</strong> button creates a new effect and opens it in the editor. Anyone who can edit the actor can
             manage its effects. On an unlinked token's sheet the effects belong to that token only; on a linked token they
             belong to the actor.</p>
@@ -1199,6 +1202,13 @@ pages:
         <p>Dead is not shown as an icon: the row is marked as defeated instead, and the GM's skull button lights up. See
             <em>Dead and defeated</em> on the <em>Conditions</em> page.</p>
 
+        <h3>Defeated combatants</h3>
+        <p>The GM's skull button marks a combatant defeated and adds the standalone Dead marker to its actor; clicking it again
+            clears both. If another active effect still supplies Dead, the combatant stays defeated and the <strong>condition
+            sources</strong> window opens. It lists every effect that supplies Dead with its rules text, and lets you open or
+            end each one, except the effect of an item, which it only opens. The combatant is back once no source supplies Dead
+            any more. See <em>Condition sources</em> on the <em>Conditions</em> page.</p>
+
         <h3>Special cases</h3>
         <p>Blank or deleted actions use modifier-only initiative. Actorless participants use zero. Participants added during
             execution are shown as <em>Awaiting next round</em> and join the next round. Foundry's defeated-participant
@@ -1226,9 +1236,8 @@ pages:
             <li>Click a condition to mark the creature. This adds a <strong>standalone marker</strong>: an effect with the
                 condition's name, icon and rules summary, and no changes. It is listed among the actor's effects and stays,
                 also after a reload, until someone removes it.</li>
-            <li>Click the condition again to remove its marker. Only the standalone marker is removed, never another effect
-                that causes the same condition. If other active effects still supply it, a notification names
-                them.</li>
+            <li>Click the condition again to remove its marker. While another effect causes the same condition, the click
+                lists the sources instead and removes nothing.</li>
         </ol>
         <p>Players can mark and unmark the tokens of characters they own. On an unlinked token the marker belongs to that token
             only: its base actor and the other tokens of that actor do not change.</p>
@@ -1250,8 +1259,66 @@ pages:
                 that adds 3 armour points and carries Prone still adds 3 when you also mark the creature Prone from the
                 HUD.</li>
         </ul>
-        <p>Create a separate effect for a cause instead of editing a standalone marker: clicking the condition in the HUD
-            deletes the marker with everything you added to it.</p>
+        <p>Create a separate effect for a cause instead of editing a standalone marker: while the marker is the only source,
+            clicking the condition in the HUD deletes it with everything you added to it.</p>
+
+        <h2>Conditions in the token HUD</h2>
+        <p>The HUD shows what supplies each condition, and a click depends on it:</p>
+        <table>
+        <thead>
+        <tr>
+        <th>In the HUD</th>
+        <th>Meaning</th>
+        <th>Click</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+        <td>Dimmed</td>
+        <td>Nothing active supplies the condition. Disabled and expired effects do not count, nor does the effect of an item in
+            no eligible state.</td>
+        <td>Adds the standalone marker.</td>
+        </tr>
+        <tr>
+        <td>Bright</td>
+        <td>Only the standalone marker supplies it.</td>
+        <td>Removes the marker.</td>
+        </tr>
+        <tr>
+        <td>Bright and outlined, with a number</td>
+        <td>At least one other effect supplies it. The number counts all its active sources, the standalone marker
+            included.</td>
+        <td>Opens the condition sources and deletes nothing.</td>
+        </tr>
+        </tbody>
+        </table>
+        <p>A right-click does the same, but adds the marker as an overlay: a large icon over the whole token. If you disabled
+            the standalone marker instead of removing it and nothing else supplies the condition, the condition is dimmed and a
+            click opens the condition sources, where you can remove the marker or open it to enable it.</p>
+
+        <h2>Condition sources</h2>
+        <p>The <strong>condition sources</strong> window shows one condition of one creature: its rules summary, every active
+            source, and under <strong>Not active</strong> the effects that carry the condition without supplying it now, with
+            the reason. Each row has the effect's name and source, whether it is the standalone marker, another effect on the
+            actor or the effect of an item, and its rules text, which you can expand. The window follows changes to the
+            creature while it is open. Open it:</p>
+        <ul>
+            <li>from the token HUD, as described above;</li>
+            <li>from the actor sheet, by clicking a chip of the condition summary or a condition under an effect's row. The
+                latter also reaches a condition that only disabled effects carry;</li>
+            <li>by removing the standalone marker while other effects still supply the condition, for example with the skull
+                button of the combat tracker: the window then opens by itself.</li>
+        </ul>
+        <p>Anyone who can edit the actor can use these controls; others only read the window.</p>
+        <ul>
+            <li>The <strong>edit</strong> icon opens the effect in the effect editor.</li>
+            <li>The <strong>trash</strong> icon ends the effect: it is deleted after you confirm. On the standalone marker it
+                removes the marker at once. The effect of an item has no trash icon here: open it, or change it on the
+                item.</li>
+            <li><strong>Add standalone marker</strong> marks the condition in addition to its other sources.</li>
+        </ul>
+        <p>When two effects paralyse a creature and you end one, it stays Paralysed and the number in the HUD drops from 2 to 1;
+            ending the other clears the condition. On an unlinked token only that token's creature changes.</p>
 
         <h2>What a marker does not do</h2>
         <ul>
@@ -1266,11 +1333,12 @@ pages:
         <h2>Dead and defeated</h2>
         <p>Dead is the one condition Foundry acts on: a combatant marked Dead counts as defeated, the skull button the GM has in
             the combat tracker lights up, and the turn is skipped when <em>Skip Defeated</em> is on. That button also marks the
-            creature Dead, and clears the mark again. To bring a combatant back, use the button rather than the token HUD, which
-            leaves the combatant defeated if the tracker marked it; any other effect that carries Dead, such as one from an
-            earlier version, must also be disabled or deleted, or have Dead unticked in the effect editor. When you clear Dead,
-            a notification names it. Only a person sets or clears Dead: a creature at zero Hit Points is not marked, because a
-            non-lethal blow, a Fortune point or quick healing may still save it.</p>
+            creature Dead, and clears the mark again. To bring a combatant back, use the button rather than the token HUD or the
+            condition sources, which leave the combatant defeated if the tracker marked it; any other effect that carries Dead,
+            such as one from an earlier version, must also be disabled or deleted, or have Dead unticked in the effect editor.
+            When you clear Dead with the button and such effects remain, the condition sources open and list them. Only a person
+            sets or clears Dead: a creature at zero Hit Points is not marked, because a non-lethal blow, a Fortune point or
+            quick healing may still save it.</p>
 
         <h2>Conditions</h2>
         <p>References are to sections of the OpenQuest SRD.</p>
@@ -1376,8 +1444,9 @@ pages:
             effects, but have no entry in the token HUD. Delete them from that list when they end. The effect editor shows such
             a status by its stored ID (<code>stun</code>) under <strong>Other stored statuses</strong>: saving the effect keeps
             it, and the trash icon next to it removes it from the effect.</p>
-        <p>The HUD shows and removes only the new markers. A marker placed before version 0.9, even of a condition in the table,
-            ends from the list of effects: disable or delete it there, or untick its condition in the effect editor.</p>
+        <p>A marker placed before version 0.9, even of a condition in the table, counts as an effect that supplies the
+            condition, not as its standalone marker: the HUD shows it with a number, and you end it from the condition sources
+            or the list of effects.</p>
 
         <h2>Recipes</h2>
         <p>Spells such as Hinder, Truth Seeker and Demoralise are not conditions and have no entry in the token HUD: each is

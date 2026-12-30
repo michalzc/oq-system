@@ -1,15 +1,7 @@
-import { execFileSync } from 'node:child_process';
+import { currentBranch, PROTECTED_BRANCH, TOPIC_BRANCH_HINT } from './current-branch.mjs';
 
-let branch = '';
-try {
-  branch = execFileSync('git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
-} catch {
-  // A detached HEAD has no branch name; let Git's own checks handle it.
-}
-
-if (branch === 'master') {
-  console.error(
-    'Refusing commit on protected branch master. Create a topic branch first, e.g. git switch -c feature/OQ-<N>-<slug>.',
-  );
+// A detached HEAD has no branch name; let Git's own checks handle it.
+if (currentBranch() === PROTECTED_BRANCH) {
+  console.error(`Refusing commit on protected branch ${PROTECTED_BRANCH}. ${TOPIC_BRANCH_HINT}`);
   process.exitCode = 1;
 }

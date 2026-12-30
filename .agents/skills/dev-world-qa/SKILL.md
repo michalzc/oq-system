@@ -31,6 +31,8 @@ Each suite's header comment says what it covers; keep that description there onl
 instead of driving the dialogs by hand:
 
 - `roll-dialog` (`tools/foundry/roll-dialog.mjs`): test, cast and ability dialogs, quick rolls, their cards.
+- `condition-sources` (`tools/foundry/condition-sources.mjs`): conditions on the token HUD, the condition sources view,
+  its entry points on the sheet and in the tracker.
 - `effect` (`tools/foundry/apply-effect.mjs`): applying effect templates from a cast card.
 - `effect-editor` (`tools/foundry/effect-editor.mjs`): conditions and Show icon in the effect editor, conditions of an
   applied template, tracker icons.
@@ -132,7 +134,8 @@ later suite writes.
      `await new Promise((r) => game.socket.emit('modifyDocument', { type: 'Actor', action: 'get', operation: { query:
      {}, pack } }, r))` returns the raw sources in `.result` (omit `pack` for world documents).
    - Layout, before the first screenshot: in one script, list the changed elements that overflow (`scrollHeight >
-     offsetHeight` or `scrollWidth > offsetWidth`), with long names in them, on every sheet type they appear on. The
+     offsetHeight` or `scrollWidth > offsetWidth`) or squeeze their text into a column a letter wide
+     (`squeezedText` in `tools/foundry/layout.mjs`), with long names in them, on every sheet type they appear on. The
      right column of the NPC sheet is the narrowest place an actor's rows are shown.
    - `take_screenshot` with `format: 'jpeg', quality: 70` and without `filePath`, then `Read` the returned path: a
      1400×900 JPEG is about 110 KB, the same PNG 1.4 MB. Before the first one, set a small viewport with `emulate`
